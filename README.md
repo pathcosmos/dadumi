@@ -118,12 +118,12 @@
 ## 요구 사항
 
 - **Apple Silicon Mac** (arm64)
-- **macOS 26 이상** — 지금 앱에 넣는 ffmpeg가 Homebrew 빌드를 복사한 것이라서입니다. 더 낮은 macOS를 지원하는 배포용 ffmpeg 빌드는 준비 중입니다([docs/runtime-deps.md](docs/runtime-deps.md)).
+- **macOS 13 (Ventura) 이상** — 배포용 LGPL ffmpeg를 넣은 빌드 기준입니다([docs/runtime-deps.md](docs/runtime-deps.md)). 로컬 개발용 빌드(Homebrew ffmpeg 복사)는 빌드한 Mac의 macOS 버전 이상에서만 동작합니다.
 - 사용자가 따로 설치할 것은 없습니다. ffmpeg·ffprobe가 앱 안에 들어 있습니다.
 
 ## 빌드
 
-개발 도구: Node.js + pnpm, Rust, Python 3, Homebrew `ffmpeg`(앱에 넣을 ffmpeg의 원본).
+개발 도구: Node.js + pnpm, Rust, Python 3. 로컬 개발용 빌드에는 Homebrew `ffmpeg`도 필요합니다.
 
 ```bash
 cd app
@@ -134,7 +134,19 @@ pnpm install
 pnpm build:app
 ```
 
-`build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다. 결과: `app/src-tauri/target/release/bundle/macos/MiniCut.app`.
+`build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다(로컬 개발용, GPL). 결과: `app/src-tauri/target/release/bundle/macos/MiniCut.app`.
+
+**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 압축 파일 옆의 `.sha256`으로 검증합니다.
+
+```bash
+python3 scripts/bundle-ffmpeg.py --prebuilt minicut-ffmpeg-9.0.2-lgpl-arm64.tar.gz
+```
+
+```bash
+pnpm tauri build --bundles app
+```
+
+LGPL 빌드에는 x264·x265가 없어 "소프트웨어 2-pass" 방식은 숨겨집니다. 기본 방식(하드웨어 HEVC 자동 화질)에는 영향이 없습니다.
 
 개발 모드로 실행:
 
@@ -177,5 +189,5 @@ docs/               설계·개선 계획, 배포·공개 점검, 런타임 의�
 ## 라이선스와 고지
 
 - MiniCut 코드의 라이선스는 아직 정하지 않았습니다.
-- 앱에 함께 들어가는 FFmpeg는 별도 프로그램으로 실행되며, 지금 빌드는 x264·x265를 포함한 **GPLv3** 빌드입니다. 배포할 때는 GPL 전문과 소스 정보를 함께 제공해야 합니다.
+- 앱에 함께 들어가는 FFmpeg는 별도 프로그램으로 실행됩니다. 배포용 빌드는 **LGPL** ffmpeg이며, 라이선스 전문과 빌드 정보(`Contents/Resources/licenses/`)를 함께 넣습니다. 로컬 개발용 빌드의 Homebrew ffmpeg는 x264·x265를 포함한 **GPLv3**라 배포에 쓰지 않습니다.
 - MiniCut은 Blackmagic Design 및 DaVinci Resolve와 관련이 없습니다. 같은 이름의 다른 오픈소스 프로젝트([fwcd/mini-cut](https://github.com/fwcd/mini-cut))와도 별개입니다.
