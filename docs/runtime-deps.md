@@ -110,6 +110,7 @@
 | VMAF 일치 | 같은 4K 샘플 인코딩에 Homebrew판과 새 빌드 모두 85.066242 → 자동 화질이 고르는 값이 바뀌지 않음 |
 | 앱에 넣어 실행 | 앱 실행 파일 최소 macOS 13.0, 환경 점검: ffmpeg 9.0.2-minicut(당시 이름)·하드웨어 H.265/H.264·VMAF 정상, 소프트웨어 인코더 "포함되지 않음"(2-pass 숨김) |
 | CI (macos-15 러너) | [첫 실행](https://github.com/pathcosmos/dadumi/actions/runs/45804786434) 성공, 약 2분. 러너에서도 하드웨어 인코딩까지 검사 통과. 받은 결과물을 이 Mac에서 체크섬 확인·재검사 통과 |
+| CI 재실행 (이름 변경 후) | [실행 45811687990](https://github.com/pathcosmos/dadumi/actions/runs/45811687990) 성공 → `dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz`(ffmpeg 9.0.2-dadumi). 이 Mac에서 체크섬·`verify-ffmpeg.sh` 전부 통과 → 릴리스 [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1)에 올림 (아티팩트와 달리 만료 없음) |
 | 구형 macOS(13~25)에서 실제 실행 | **미확인** (그런 Mac이 없음) |
 
 ### 발견: `eq` 필터는 GPL → `lutyuv`로 교체
@@ -129,9 +130,13 @@
 app/scripts/build-ffmpeg.sh app/src-tauri/target/ffmpeg-dist
 # 앱에 넣기
 python3 app/scripts/bundle-ffmpeg.py --prebuilt app/src-tauri/target/ffmpeg-dist/dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
-# CI 릴리스: 태그 push
-git tag ffmpeg-9.0.2-1 && git push origin ffmpeg-9.0.2-1
+# 올라간 릴리스에서 받기 (다른 기기에서도)
+gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi -D app/src-tauri/target/ffmpeg-dist
+# 새 릴리스: 태그 push → CI가 빌드해 같은 이름의 릴리스에 올림
+git tag ffmpeg-9.0.2-2 && git push origin ffmpeg-9.0.2-2
 ```
+
+릴리스에 이미 파일이 있으면 CI는 덮어쓰지 않습니다(검사를 마친 파일을 직접 올린 경우 보호).
 
 ### 남은 것
 - 크기 줄이기(선택): ffmpeg·ffprobe가 같은 라이브러리를 각각 품고 있음 → 공유 라이브러리 빌드로 바꾸거나 쓰지 않는 인코더·먹서를 빼면 줄어듦

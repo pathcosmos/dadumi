@@ -140,7 +140,11 @@ pnpm build:app
 
 `build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다(로컬 개발용, GPL). 결과: `app/src-tauri/target/release/bundle/macos/Dadumi.app`.
 
-**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 압축 파일 옆의 `.sha256`으로 검증합니다.
+**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 검사를 마친 파일이 릴리스 [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1)에 있고, 압축 파일 옆의 `.sha256`으로 검증합니다.
+
+```bash
+gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi
+```
 
 ```bash
 python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
