@@ -1,0 +1,55 @@
+# 배포용 ffmpeg(LGPL, arm64, macOS 13+) 빌드
+# - 수동 실행(Actions 탭 > Build ffmpeg > Run workflow): 결과를 아티팩트로 올림
+# - `ffmpeg-*` 태그 push (예: ffmpeg-9.0.2-1): 같은 이름의 릴리스에 tar.gz와 sha256도 올림
+# 앱에 넣기: python3 app/scripts/bundle-ffmpeg.py --prebuilt <tar.gz>
+name: Build ffmpeg
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["ffmpeg-*"]
+
+permissions:
+  contents: write # 태그일 때 릴리스에 올리기
+
+jobs:
+  build:
+    runs-on: macos-14 # Apple Silicon
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build tools
+        run: brew install meson ninja pkgconf
+
+      - name: Cache source tarballs
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/ffbuild/dl
+          key: ffmpeg-src-${{ hashFiles('app/scripts/build-ffmpeg.sh') }}
+
+      - name: Build and verify
+        env:
+          WORK: ${{ runner.temp }}/ffbuild
+          # GitHub의 macOS 러너는 가상 머신이라 하드웨어 영상 인코더가 없을 수 있다.
+          # 하드웨어 시험은 bundle-ffmpeg.py --prebuilt 로 앱에 넣을 때 실제 Mac에서 다시 한다.
+          ALLOW_NO_HW: "1"
+        run: app/scripts/build-ffmpeg.sh dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: minicut-ffmpeg
+          path: dist/*
+          if-no-files-found: error
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/ffmpeg-')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          gh release view "$tag" >/dev/null 2>&1 \
+            || gh release create "$tag" --title "ffmpeg for MiniCut (${tag#ffmpeg-})" \
+                 --notes "LGPL ffmpeg/ffprobe for MiniCut (arm64, macOS 13+). License and build info are inside the archive (LICENSE.md, BUILDINFO.txt)."
+          gh release upload "$tag" dist/* --clobber

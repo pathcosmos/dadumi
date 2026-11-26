@@ -1,5 +1,5 @@
 import { describe as d, expect, it } from "vitest";
-import { colorParams, cssFilter, describe, eqFilter, escapeFilterPath, isIdentity, isNight, LIMITS, resolveStyle, summarize, TARGET } from "./color";
+import { colorParams, cssFilter, describe, colorFilter, escapeFilterPath, isIdentity, isNight, LIMITS, resolveStyle, summarize, TARGET } from "./color";
 
 d("색 보정 값 계산", () => {
   it("중앙값으로 대표값 (튀는 장면 하나에 흔들리지 않음)", () => {
@@ -30,7 +30,11 @@ d("색 보정 값 계산", () => {
   });
   it("필터 문자열, 미리보기 CSS, 요약", () => {
     const p = { contrast: 1.12, brightness: 0.02, saturation: 1.08 };
-    expect(eqFilter(p)).toBe("eq=contrast=1.12:brightness=0.02:saturation=1.08");
+    expect(colorFilter(p)).toBe("lutyuv=y=trunc(val*4587/4096)-13:u=trunc(val*4423/4096)-11:v=trunc(val*4423/4096)-11");
+    // ffmpeg eq와 같은 정수 계산 (eq=contrast=1.12:brightness=0.02:saturation=1.08 과 비트 단위로 같음을 실제 영상으로 확인)
+    expect(colorFilter({ contrast: 0.9, brightness: -0.03, saturation: 0.8 })).toBe("lutyuv=y=trunc(val*3686/4096)+4:u=trunc(val*3276/4096)+25:v=trunc(val*3276/4096)+25");
+    expect(colorFilter({ contrast: 1.05, brightness: 0, saturation: 1 })).toBe("lutyuv=y=trunc(val*4300/4096)-7");
+    expect(colorFilter({ contrast: 1, brightness: 0, saturation: 1 })).toBe("null");
     expect(cssFilter(p)).toBe("contrast(1.12) brightness(1.04) saturate(1.08)");
     expect(describe(p)).toBe("대비 +12% · 밝기 +2 · 채도 +8%");
   });

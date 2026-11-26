@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { COLOR_STYLES, colorParams, describe, eqFilter, isIdentity, resolveStyle, type ColorStats, type ColorStyle } from "../core/color";
+import { COLOR_STYLES, colorParams, describe, colorFilter, isIdentity, resolveStyle, type ColorStats, type ColorStyle } from "../core/color";
 
 export type CompareTarget = "clip" | "selection" | "project";
 import { formatTime } from "../core/editor";
@@ -45,7 +45,7 @@ export function ColorCompare({
     void (async () => {
       for (const o of options) {
         const p = o.id === "none" ? null : colorParams(stats, strength, o.id);
-        const filter = p && !isIdentity(p) ? eqFilter(p) : "";
+        const filter = p && !isIdentity(p) ? colorFilter(p) : "";
         try {
           const file = await invoke<string>("render_frame", { path, time, filter, name: `cmp-${o.id}-${nonce}` });
           if (alive) setImgs((m) => ({ ...m, [o.id]: `${convertFileSrc(file)}?v=${nonce}` }));

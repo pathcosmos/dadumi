@@ -85,7 +85,7 @@ export function colorParams(st: ColorStats, strength: number, style: ColorStyle 
   const k = Math.min(1, Math.max(0, strength));
   const span = Math.max(0.05, st.hi - st.lo);
   const c = clamp((TARGET.hi - TARGET.lo) / span, o.contrast);
-  // eq의 대비는 0.5를 중심으로 늘린다 → 늘린 뒤 평균이 목표 밝기에 오도록 밝기를 맞춘다
+  // 대비는 0.5를 중심으로 늘린다 (ffmpeg eq와 같은 방식, colorFilter 참고) → 늘린 뒤 평균이 목표 밝기에 오도록 밝기를 맞춘다
   const meanAfter = (st.avg - 0.5) * c + 0.5;
   const b = clamp(TARGET.avg - meanAfter, o.brightness);
   const s = clamp((TARGET.sat * o.satTarget) / Math.max(1, st.sat), o.saturation);
@@ -94,7 +94,23 @@ export function colorParams(st: ColorStats, strength: number, style: ColorStyle 
 
 export const isIdentity = (p: ColorParams) => Math.abs(p.contrast - 1) < 1e-3 && Math.abs(p.brightness) < 1e-3 && Math.abs(p.saturation - 1) < 1e-3;
 
-export const eqFilter = (p: ColorParams) => `eq=contrast=${p.contrast}:brightness=${p.brightness}:saturation=${p.saturation}`;
+/**
+ * 대비·밝기·채도 보정 필터.
+ * ffmpeg의 eq 필터는 GPL 코드라 배포용 LGPL ffmpeg에는 없다. 그래서 eq가 쓰는 정수 계산(vf_eq.h process_c,
+ * 값은 float로 저장)을 LGPL인 lutyuv로 그대로 옮겼다. 같은 값이면 eq와 비트 단위로 같은 결과가 나온다.
+ * 대비·밝기는 휘도(y)에, 채도는 색차(u, v)에 "대비"로 적용된다(eq와 같음). 변화가 없는 성분은 생략.
+ */
+export function colorFilter(p: ColorParams): string {
+  const term = (gain: number, bright: number) => {
+    const g = Math.trunc(Math.fround(gain) * 4096);
+    const b = Math.trunc((Math.trunc(100 * Math.fround(bright) + 100) * 511) / 200) - 128 - Math.trunc(g / 32);
+    return `trunc(val*${g}/4096)${b < 0 ? "" : "+"}${b}`;
+  };
+  const parts: string[] = [];
+  if (p.contrast !== 1 || p.brightness !== 0) parts.push(`y=${term(p.contrast, p.brightness)}`);
+  if (p.saturation !== 1) parts.push(`u=${term(p.saturation, 0)}`, `v=${term(p.saturation, 0)}`);
+  return parts.length ? `lutyuv=${parts.join(":")}` : "null";
+}
 
 /** 미리보기용 CSS 필터 근사 (영상 재생 화면에서 보정 느낌을 보여 주기 위한 것, 인코딩 결과와 완전히 같지는 않음) */
 export const cssFilter = (p: ColorParams) => `contrast(${p.contrast}) brightness(${r3(1 + p.brightness * 2)}) saturate(${p.saturation})`;

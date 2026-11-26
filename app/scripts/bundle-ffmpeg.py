@@ -1,15 +1,21 @@
 #!/usr/bin/env python3
-"""로컬(Homebrew)에 설치된 ffmpeg/ffprobe와 의존 dylib를 src-tauri/resources에 복사하고
-@loader_path 기준으로 경로를 다시 연결한 뒤 ad-hoc 서명한다. 다운로드 없음.
+"""앱에 넣을 ffmpeg/ffprobe를 src-tauri/resources에 준비한다. 다운로드 없음.
 
-사용: python3 scripts/bundle-ffmpeg.py
-결과: src-tauri/resources/bin/{ffmpeg,ffprobe}, src-tauri/resources/lib/*.dylib
+1) 배포용 (권장): scripts/build-ffmpeg.sh 또는 CI(Build ffmpeg 워크플로)가 만든 LGPL 빌드를 넣는다.
+   python3 scripts/bundle-ffmpeg.py --prebuilt minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz
+   → 옆의 .sha256 파일(또는 --sha256)로 검증, 외부 라이브러리 없음 확인, 서명, verify-ffmpeg.sh 검사.
+   결과: resources/bin/{ffmpeg,ffprobe}, resources/licenses/{LICENSE.md,BUILDINFO.txt}
+
+2) 로컬 개발용: Homebrew에 설치된 ffmpeg와 의존 dylib를 복사하고 @loader_path로 경로를 바꾼 뒤 ad-hoc 서명한다.
+   python3 scripts/bundle-ffmpeg.py
+   → GPL이고 이 Mac의 macOS 버전 이상에서만 동작하므로 배포에 쓰지 않는다.
+   결과: resources/bin/{ffmpeg,ffprobe}, resources/lib/*.dylib
 """
-import os, re, shutil, subprocess, sys
+import argparse, hashlib, os, re, shutil, subprocess, sys, tarfile, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "src-tauri", "resources")
-BIN, LIB = os.path.join(OUT, "bin"), os.path.join(OUT, "lib")
+BIN, LIB, LIC = os.path.join(OUT, "bin"), os.path.join(OUT, "lib"), os.path.join(OUT, "licenses")
 
 
 def run(*a):
@@ -25,7 +31,56 @@ def is_system(d):
     return d.startswith("/System/") or d.startswith("/usr/lib/")
 
 
-def main():
+def reset_out():
+    shutil.rmtree(OUT, ignore_errors=True)
+    for d in (BIN, LIB, LIC):
+        os.makedirs(d)
+
+
+def prebuilt(archive, sha256):
+    if not sha256:
+        side = archive + ".sha256"
+        if not os.path.exists(side):
+            sys.exit(f"체크섬이 없습니다: {side} 파일을 두거나 --sha256 을 지정하세요")
+        sha256 = open(side).read().split()[0]
+    h = hashlib.sha256(open(archive, "rb").read()).hexdigest()
+    if h != sha256.lower():
+        sys.exit(f"체크섬 불일치: {h} != {sha256}")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        with tarfile.open(archive) as t:
+            t.extractall(tmp, filter="data")  # 압축 밖 경로·링크 차단
+        tops = [n for n in os.listdir(tmp) if not n.startswith("._")]  # macOS tar의 확장 속성 파일 무시
+        if len(tops) != 1:
+            sys.exit(f"예상한 압축 구조가 아닙니다: {tops}")
+        root = os.path.join(tmp, tops[0])
+        reset_out()
+        for n in ("ffmpeg", "ffprobe"):
+            src = os.path.join(root, "bin", n)
+            if not os.path.isfile(src):
+                sys.exit(f"{n} 가 압축 안에 없습니다")
+            dst = os.path.join(BIN, n)
+            shutil.copy2(src, dst)
+            os.chmod(dst, 0o755)
+        for f in ("LICENSE.md", "BUILDINFO.txt"):
+            src = os.path.join(root, f)
+            if not os.path.isfile(src):
+                sys.exit(f"{f} 가 압축 안에 없습니다 (LGPL 배포에는 라이선스 동봉이 필요)")
+            shutil.copy2(src, os.path.join(LIC, f))
+
+    bad = [(n, d) for n in ("ffmpeg", "ffprobe") for d in deps(os.path.join(BIN, n)) if not is_system(d)]
+    if bad:
+        sys.exit(f"외부 라이브러리를 참조합니다: {bad}")
+    for n in ("ffmpeg", "ffprobe"):
+        run("codesign", "-f", "-s", "-", os.path.join(BIN, n))
+    r = subprocess.run([os.path.join(ROOT, "scripts", "verify-ffmpeg.sh"), BIN])
+    if r.returncode != 0:
+        sys.exit("검사 실패 (위 결과 참고)")
+    size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs)
+    print(f"OK: 배포용 ffmpeg, 총 {size / 1e6:.0f}MB → {OUT}")
+
+
+def homebrew():
     srcs = {}
     for n in ("ffmpeg", "ffprobe"):
         p = shutil.which(n)
@@ -33,9 +88,9 @@ def main():
             sys.exit(f"{n} 를 찾을 수 없습니다")
         srcs[n] = os.path.realpath(p)
 
-    shutil.rmtree(OUT, ignore_errors=True)
-    os.makedirs(BIN)
-    os.makedirs(LIB)
+    reset_out()
+    with open(os.path.join(LIC, "README.txt"), "w") as f:
+        f.write("로컬 개발용: Homebrew ffmpeg(GPL) 복사본. 배포 빌드에는 bundle-ffmpeg.py --prebuilt 로 LGPL 빌드를 넣을 것.\n")
 
     libs = {}  # 참조된 install name -> 복사된 파일명
     todo = list(srcs.values())
@@ -78,7 +133,18 @@ def main():
     if bad:
         sys.exit(f"외부 경로가 남음: {bad}")
     size = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(OUT) for f in fs)
-    print(f"OK: {len(libs)}개 라이브러리, 총 {size / 1e6:.0f}MB → {OUT}")
+    print(f"OK (로컬 개발용, GPL): {len(libs)}개 라이브러리, 총 {size / 1e6:.0f}MB → {OUT}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description="앱에 넣을 ffmpeg 준비")
+    ap.add_argument("--prebuilt", metavar="TAR_GZ", help="build-ffmpeg.sh/CI가 만든 배포용 압축 파일")
+    ap.add_argument("--sha256", help="압축 파일의 SHA-256 (없으면 옆의 .sha256 파일 사용)")
+    a = ap.parse_args()
+    if a.prebuilt:
+        prebuilt(os.path.abspath(a.prebuilt), a.sha256)
+    else:
+        homebrew()
 
 
 main()

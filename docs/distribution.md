@@ -12,6 +12,7 @@
 | 키체인의 인증서 | "Apple Development" 2개뿐 — 개발용이라 외부 배포(공증)에 못 씀. "Developer ID Application" 없음 [확인] |
 | 공증 도구 | `xcrun notarytool` 있음 (계정과 인증서가 생기면 바로 사용 가능) [확인] |
 | 번들 ffmpeg | `--enable-gpl --enable-version3`, libx264·libx265 포함 → GPLv3 바이너리 [확인] |
+| 배포용 ffmpeg | LGPL·macOS 13+·외부 라이브러리 없는 빌드를 만드는 스크립트와 CI 준비됨: `bundle-ffmpeg.py --prebuilt`로 넣음 (`docs/runtime-deps.md` 6절) [확인] |
 | 최소 macOS | 번들 ffmpeg와 라이브러리가 macOS 26.0 이상용(Homebrew 빌드). 앱 표시는 10.13 → 26 미만 Mac에서는 인코딩 실패 예상 [확인 / 실제 구형 OS 실행은 미확인] |
 | 아키텍처 | arm64만 (Intel Mac 불가) [확인] |
 | 저장소 | 비공개 GitHub 저장소 `minicut`(main)로 올림 [확인] |
@@ -36,7 +37,7 @@
 3. **라이선스**:
    - MiniCut 코드 자체의 라이선스를 정해야 합니다(MIT 등). ffmpeg를 별도 프로그램으로 실행하는 구조라 MiniCut 코드까지 GPL일 필요는 없다는 해석이 일반적입니다 [일반, 법률 검토는 아님].
    - 번들 ffmpeg(GPLv3)를 함께 배포하므로: GPL 전문 동봉, ffmpeg·x264·x265 해당 버전 소스(또는 정확한 소스 링크와 빌드 옵션) 제공 의무.
-4. **ffmpeg 다시 빌드**(배포용): 지금은 이 Mac의 Homebrew 라이브러리를 복사한 것이라 macOS 26 이상 전용. 배포용은 낮은 최소 버전(예: macOS 13)으로 ffmpeg를 직접 빌드하거나, 최소 버전을 26으로 명시해야 합니다. Intel 지원이 필요하면 유니버설 빌드.
+4. **ffmpeg 다시 빌드**(배포용): ~~지금은 macOS 26 이상 전용~~ → `app/scripts/build-ffmpeg.sh`(또는 CI)로 LGPL·macOS 13+ 빌드를 만들고 `bundle-ffmpeg.py --prebuilt`로 넣습니다. 이 경우 GPL 의무 대신 LGPL 의무(라이선스 동봉·소스 위치, 자동으로 `licenses/`에 들어감)만 남습니다. Intel 지원이 필요하면 유니버설 빌드 추가.
 5. **릴리스 업로드**: `gh release create v0.1.0 MiniCut_0.1.0_aarch64.dmg` (공개 게시이므로 실행 전 확인 필요).
 
 ## 3. App Store 배포 — 가능하지만 추가 작업이 큼

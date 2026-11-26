@@ -1,6 +1,6 @@
 import type { OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
-import { colorParams, eqFilter, escapeFilterPath, isIdentity } from "./color";
+import { colorParams, colorFilter, escapeFilterPath, isIdentity } from "./color";
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -49,14 +49,14 @@ export function resolveSegments(
 const f = (n: number) => String(Math.round(n * 1000) / 1000);
 
 /**
- * 클립(입력)별 색 보정 필터. 자동: 그 파일을 분석한 고정 eq 값(강도 반영) / LUT: lut3d.
+ * 클립(입력)별 색 보정 필터. 자동: 그 파일을 분석한 고정 보정값(강도 반영) / LUT: lut3d.
  * 프레임마다 바뀌지 않아 깜빡임이 없고, 파일마다 다른 촬영 조건을 따로 맞춘다.
  */
 function clipColorFilter(o: OutputSettings, clip: Project["clips"][number]): string | null {
   if (clip.colorStyle === "none") return null; // 이 파일은 보정 없음 (LUT 모드에서도)
   if (o.color === "auto" && clip.colorStats) {
     const p = colorParams(clip.colorStats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
-    return isIdentity(p) ? null : eqFilter(p);
+    return isIdentity(p) ? null : colorFilter(p);
   }
   if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
   return null;

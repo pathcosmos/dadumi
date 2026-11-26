@@ -49,7 +49,7 @@
    - 나중에 줄일 때 반드시 남길 것 (코드의 ffmpeg 인자에서 확인) [확인]:
      - 먹서: `mp4`(출력, 화질 샘플), `null`(1-pass 분석, 색 분석, VMAF), `image2`와 `mjpeg` 인코더(색 비교 미리보기 JPG)
      - 인코더: `hevc_videotoolbox`, `h264_videotoolbox`, `aac`
-     - 필터 17종: scale, pad, setsar, fps, format, concat, setpts, eq, lut3d, signalstats, metadata, apad, afade, atrim, aresample, aformat, libvmaf
+     - 필터 17종: scale, pad, setsar, fps, format, concat, setpts, lutyuv(원래 eq — 6절 참고), lut3d, signalstats, metadata, apad, afade, atrim, aresample, aformat, libvmaf
      - 그 밖에: `file`·`pipe` 프로토콜(진행률은 `pipe:1`), 파서, 비트스트림 필터, swscale, swresample, ffprobe
    - **합격 기준**: 지금은 환경변수가 있을 때만 도는 실제 영상 e2e 테스트를 CI에서 만든 바이너리로 실행해 통과해야 넣습니다.
    - 두 가지 판: **LGPL판**(App Store·기본) / **GPL판**(x265 포함, 소프트웨어 2-pass를 쓰는 GitHub 배포용). LGPL판에는 소프트웨어 인코더(x264·x265)가 없으므로 그 모드는 앱에서 숨깁니다(4절의 인코더 감지).
@@ -81,6 +81,59 @@
 ## 5. 제안 순서
 
 1. ~~첫 실행 점검 화면~~ **구현함 (2026-11-26)**: `self_check` 명령 + `core/selfCheck.ts` + `components/SelfCheck.tsx`. 앱 시작 때 조용히 점검하고, 첫 실행이거나 실패 항목이 있으면 창을 띄움. 도움말 > 환경 점검…, 출력 설정 "이 Mac" > 환경 점검…으로 언제든 열 수 있음. 점검 결과로 추천 설정을 고치고, 이 Mac에서 쓸 수 없는 방식·코덱은 선택지에서 막고 큐 추가를 막음. 앱에서 확인한 것: 모두 정상인 경우, 번들 ffmpeg를 뺀 경우(시스템 설치본 경고). 구형 macOS·LGPL판 경우는 단위 테스트로만 확인
-2. 배포용 ffmpeg CI 빌드 (LGPL판 먼저, macOS 13 이상, arm64) → `bundle-ffmpeg` 교체
+2. ~~배포용 ffmpeg CI 빌드~~ **구현함 (2026-11-26)**: 6절 참고. CI 첫 실행은 아직 안 함
 3. 미리보기 불가 형식(mkv·avi·mts) 프록시 재생
 4. 서명·공증(가입 후) / App Store 샌드박스 대응은 그다음
+
+## 6. 배포용 ffmpeg 빌드 (구현 결과, 2026-11-26)
+
+### 구성
+| 파일 | 역할 |
+|---|---|
+| `app/scripts/build-ffmpeg.sh` | 소스를 받아(SHA-256 고정) libvmaf 정적 빌드 → ffmpeg LGPL 빌드 → 검사 → `minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz`와 `.sha256` 생성. 로컬과 CI 공용 |
+| `app/scripts/verify-ffmpeg.sh` | 결과물 검사: 외부 라이브러리 없음, 최소 macOS, arm64, LGPL, 앱이 쓰는 인코더·필터·먹서, 실제 인코딩(하드웨어 HEVC 10bit·H.264+AAC)·VMAF·JPG·색 분석, mkv·mts·avi·mov 디코딩 |
+| `.github/workflows/ffmpeg.yml` | macos-14(Apple Silicon) 러너. 수동 실행 → 아티팩트, `ffmpeg-*` 태그 push → 같은 이름의 릴리스에 tar.gz·sha256 첨부. 러너가 가상 머신이라 하드웨어 인코더가 없을 수 있어 그 시험만 건너뜀(`ALLOW_NO_HW=1`), 실제 하드웨어 시험은 `--prebuilt`로 넣을 때 실제 Mac에서 다시 함 |
+| `app/scripts/bundle-ffmpeg.py --prebuilt <tar.gz>` | 체크섬 검증 → 압축 해제(경로 탈출 차단) → 외부 의존 확인 → 서명 → `verify-ffmpeg.sh` → `resources/bin`, `resources/licenses`. 옵션 없이 실행하면 예전처럼 Homebrew 복사(로컬 개발용, GPL) |
+| `tauri.conf.json` | `bundle.macOS.minimumSystemVersion` 13.0, `resources/licenses/` → 앱의 `Contents/Resources/licenses/` |
+
+### 빌드 내용
+- FFmpeg 9.0.2(공식 tarball, 릴리스 서명 확인), libvmaf 3.2.1(Homebrew와 같은 버전, 내장 모델)
+- `--disable-autodetect` 후 VideoToolbox·AudioToolbox·zlib·bzlib·iconv(모두 macOS 기본)만 켬, 네트워크·avdevice·ffplay 끔
+- 결과: ffmpeg·ffprobe 단일 실행 파일(시스템 라이브러리만 참조), 최소 macOS 13.0, arm64. 압축 21MB, 앱 안에서 46MB(두 실행 파일이 각각 라이브러리를 정적으로 포함). 이 Mac에서 빌드 약 1분
+- 압축 안에 `LICENSE.md`(LGPL 2.1 전문 + FFmpeg LICENSE + libvmaf 라이선스)와 `BUILDINFO.txt`(소스 URL·SHA-256·configure 옵션) 포함 → 앱의 `licenses/` 폴더로 들어감
+
+### 검증 결과 [확인]
+| 항목 | 결과 |
+|---|---|
+| `verify-ffmpeg.sh` | 전부 통과 |
+| 실제 영상 e2e (PATH 앞에 새 ffmpeg) | 렌더, 색 보정, 여러 파일 합치기+음악 교체, 자동 화질(VMAF 보정) **통과**. 소프트웨어 2-pass **실패 — 예상대로** (x265가 없어 `-preset` 옵션을 받을 인코더가 없음) |
+| VMAF 일치 | 같은 4K 샘플 인코딩에 Homebrew판과 새 빌드 모두 85.066242 → 자동 화질이 고르는 값이 바뀌지 않음 |
+| 앱에 넣어 실행 | 앱 실행 파일 최소 macOS 13.0, 환경 점검: ffmpeg 9.0.2-minicut·하드웨어 H.265/H.264·VMAF 정상, 소프트웨어 인코더 "포함되지 않음"(2-pass 숨김) |
+| 구형 macOS(13~25)에서 실제 실행 | **미확인** (그런 Mac이 없음) |
+
+### 발견: `eq` 필터는 GPL → `lutyuv`로 교체
+- FFmpeg의 `eq`(대비·밝기·채도)는 GPL 코드라 LGPL 빌드에 없음. 자동 색 보정이 이 필터를 써서 그대로면 LGPL판에서 색 보정이 실패함(검사 스크립트가 잡음)
+- `color.ts`의 `colorFilter`가 `eq`의 정수 계산(arm64에서 쓰는 `process_c`, 값은 float로 저장)을 LGPL인 `lutyuv` 식으로 그대로 옮김. 9가지 값 × 실제 영상 2장면에서 **`eq`와 비트 단위로 같음**을 확인 → 지금까지의 색 보정 결과가 바뀌지 않음
+- 같은 이유로 GPL인 다른 필터(boxblur, hqdn3d, delogo 등)는 앞으로도 쓰지 않거나 LGPL 대체를 써야 함
+
+### LGPL 배포 의무 (GitHub 릴리스·App Store 공통) [일반, 법률 검토 아님]
+- 라이선스 전문 동봉: 앱의 `Contents/Resources/licenses/LICENSE.md` (자동으로 들어감)
+- 소스 제공: `BUILDINFO.txt`의 공식 소스 URL·SHA-256과 `build-ffmpeg.sh`로 같은 바이너리를 다시 만들 수 있음. 저장소가 비공개인 동안은 릴리스에 소스 tarball을 함께 올리거나 요청 시 제공하는 방식 필요
+- FFmpeg를 수정하지 않았고, 별도 실행 파일로 호출하므로 MiniCut 코드 자체에는 LGPL 의무가 없음
+- 앱 정보나 README에 "FFmpeg(LGPL)를 사용" 표기 권장
+
+### 쓰는 법
+```bash
+# 로컬 빌드 (meson, ninja, pkg-config 필요)
+app/scripts/build-ffmpeg.sh app/src-tauri/target/ffmpeg-dist
+# 앱에 넣기
+python3 app/scripts/bundle-ffmpeg.py --prebuilt app/src-tauri/target/ffmpeg-dist/minicut-ffmpeg-9.0.2-lgpl-arm64.tar.gz
+# CI 릴리스: 태그 push
+git tag ffmpeg-9.0.2-1 && git push origin ffmpeg-9.0.2-1
+```
+
+### 남은 것
+- CI에서 실제 실행 (사용자 확인 후, 비공개 저장소의 macOS Actions 시간 사용)
+- 크기 줄이기(선택): ffmpeg·ffprobe가 같은 라이브러리를 각각 품고 있음 → 공유 라이브러리 빌드로 바꾸거나 쓰지 않는 인코더·먹서를 빼면 줄어듦
+- GPL판(x265 포함, 소프트웨어 2-pass용)은 만들지 않음. 필요하면 같은 스크립트에 옵션 추가
+- 정식 서명(Developer ID, hardened runtime)은 가입 후

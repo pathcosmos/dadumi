@@ -79,7 +79,7 @@ describe("buildCommand", () => {
     p.output.musicRepeat = false;
     expect(buildCommand(p).warnings.join()).toContain("무음");
   });
-  it("색 보정 자동: 클립마다 자기 통계로 만든 eq를 이어 붙이기 전에 적용, normalize는 쓰지 않음", () => {
+  it("색 보정 자동: 클립마다 자기 통계로 만든 보정 필터를 이어 붙이기 전에 적용, normalize는 쓰지 않음", () => {
     const p = base();
     p.output.color = "auto";
     p.output.colorStrength = 1;
@@ -88,9 +88,9 @@ describe("buildCommand", () => {
     const g = buildCommand(p).args[buildCommand(p).args.indexOf("-filter_complex") + 1];
     expect(g).not.toContain("normalize");
     const parts = g.split(";");
-    expect(parts[0]).toContain("eq=contrast=1.3"); // a 첫 구간
-    expect(parts[1]).toContain("eq=contrast=1.3"); // a 둘째 구간 (같은 파일 = 같은 값)
-    expect(parts[2]).not.toContain("eq="); // b
+    expect(parts[0]).toContain("lutyuv=y=trunc(val*5324/4096)"); // a 첫 구간 (대비 1.3)
+    expect(parts[1]).toContain("lutyuv=y=trunc(val*5324/4096)"); // a 둘째 구간 (같은 파일 = 같은 값)
+    expect(parts[2]).not.toContain("lutyuv"); // b
   });
   it("색 분석 전 파일은 보정 없이 + 경고, LUT 모드는 lut3d", () => {
     const p = base();
@@ -115,10 +115,12 @@ describe("buildCommand", () => {
     p.output.colorStyle = "vivid";
     const viv = graph();
     expect(std[0]).not.toEqual(viv[0]);
-    expect(viv[0]).toContain("saturation=1.35");
+    expect(viv[0]).toContain("u=trunc(val*5529/4096)"); // 채도 1.35
+    p.output.colorStyle = "night";
+    const night = graph();
     p.output.colorStyle = "auto";
     const auto = graph();
-    expect(auto[2]).toMatch(/brightness=(0|-)/); // 야간 파일은 밝기를 올리지 않음
+    expect(auto[2]).toEqual(night[2]); // 어두운 파일은 야간 스타일 (밝기를 올리지 않음)
     expect(auto[0]).toEqual(std[0]); // 밝은 파일은 표준과 같음
   });
   it("파일별 스타일 지정이 프로젝트 설정보다 우선, none이면 그 파일만 보정 없음(LUT 모드 포함)", () => {
@@ -131,10 +133,10 @@ describe("buildCommand", () => {
     p.clips[1].colorStyle = "vivid";
     const g = () => { const a = buildCommand(p).args; return a[a.indexOf("-filter_complex") + 1].split(";"); };
     let parts = g();
-    expect(parts[2]).toContain("saturation=1.35"); // b만 선명하게
-    expect(parts[0]).not.toContain("saturation=1.35");
+    expect(parts[2]).toContain("u=trunc(val*5529/4096)"); // b만 선명하게 (채도 1.35)
+    expect(parts[0]).not.toContain("u=trunc(val*5529/4096)");
     p.clips[1].colorStyle = "none";
-    expect(g()[2]).not.toContain("eq=");
+    expect(g()[2]).not.toContain("lutyuv");
     p.output.color = "lut";
     p.output.lutPath = "/l.cube";
     parts = g();
