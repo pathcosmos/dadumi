@@ -108,7 +108,7 @@ describe("buildCommand: 새 옵션", () => {
     expect(pre).not.toContain("/m.mp3"); // 선행 패스에는 음악 입력이 없다
     expect(pre).not.toContain("[aout]");
     expect(b.args.join(" ")).toContain("-pass 2");
-    expect(b.passLogPrefix).toMatch(/^\/tmp\/minicut-/);
+    expect(b.passLogPrefix).toMatch(/^\/tmp\/dadumi-/);
   });
   it("하드웨어 코덱에 멀티패스를 켜면 경고하고 1-pass", () => {
     const p = proj();

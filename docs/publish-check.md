@@ -1,4 +1,6 @@
-# GitHub 공개 업로드 점검 (MiniCut)
+# GitHub 공개 업로드 점검 (Dadumi, 이전 이름 MiniCut)
+
+> **2026-11-26 이름 변경**: 6절 조사 결과에 따라 앱 이름을 **Dadumi(다듬이)**, 식별자를 `com.pathcosmos.dadumi`, 저장소를 `pathcosmos/dadumi`로 바꿨다. 아래 1~5절과 6절은 MiniCut 시절의 점검 기록이다.
 
 작성일: 2026-11-26 · 이후 비공개 저장소 `minicut`(main)로 올림, 공개 전환은 아직 안 함
 
@@ -88,22 +90,50 @@
 
 App Store에 같은 이름의 앱이 있는 이름(Snipwise, Reelsmith, Clipfold 등)과 "SPLICE" 상표와 겹치는 이름(Splicely 등)은 뺐다. 일본·중국은 개별로 확인하지 않았다.
 
-#### 권장
+#### 결정 (2026-11-26)
+이 조사에 따라 **Dadumi(다듬이)로 이름을 바꿨다.**
+
+#### 당시 권장
 - **지금(비공개·개인 사용)**: MiniCut 그대로 사용해도 문제없음.
 - **GitHub 공개**: 사용 가능. 다만 README 첫 줄에 기존 `fwcd/mini-cut`과 다른 프로젝트임을 짧게 밝히는 것을 권장.
 - **정식 배포·App Store**: 이름 변경 권장. 바꾸려면 공개 전, 앱 식별자(`com.lanco.minicut`)를 정할 때 함께 바꾸는 것이 가장 쌈(나중에 바꾸면 앱 데이터 폴더와 권한이 새로 시작됨).
+
+## 6-1. Dadumi(다듬이) 이름 조사
+
+조사일 2026-11-26 · 정보 조사이며 법률 자문 아님. 출원을 고려하면 변리사 선행조사(9·42류, 필요하면 41류) 권장.
+
+**결론: 9류(소프트웨어)·42류·41류에서 충돌하는 살아 있는 상표를 찾지 못함 → GitHub 배포 위험 낮음, App Store 브랜드 위험 낮음~중간.** 변수는 "다듬이"가 일반 단어라는 점과 다른 류의 선등록.
+
+| DB | 결과 |
+|---|---|
+| KIPRIS "DADUMI" | 0건 |
+| KIPRIS "다듬이" | 9·42류 유효 상표 없음, 41류는 거절 1건뿐. 다른 류 등록: 40류 "다듬이(DADEUMI)"(소재 가공, 법인), 18·21류 "다듬:이(Dadum:e)"(법인), 38류(통신) "먼지다듬이 카페", 05·31류 등 |
+| USPTO "dadumi/dadeumi" | 0건 |
+| WIPO Global Brand DB "dadumi" | 0건 ("dadeumi"는 위 40류 한국 건과 동일) |
+| TMview (EU 등) | 화면이 열리지 않아 미확인 |
+
+| 항목 | 결과 |
+|---|---|
+| App Store (US·KR, iOS·Mac) | "Dadumi" 앱 없음 |
+| Google Play (KR) | 같은 이름 앱 없음 (페이지 텍스트 수준 확인) |
+| GitHub | 사용자 계정 `dadumi` 있음(저장소 0개, 2020년 생성), 관련 프로젝트 없음 |
+| dadumi.com | 2015년부터 등록, 주차 도메인으로 보임 (내용 확인 못 함) |
+| dadumi.net · .io · .kr · .co.kr | 등록 안 됨 (whois) |
+| dadumi.app | DNS 응답 없음 → 미등록 가능성 높음 (미확정) |
+
+미확인: TMview(EU·일본 등), 철자 변형(Dadoomi 등), 18·21류 건의 지정상품 상세.
 
 ## 7. 올리기 전에 꼭 할 것
 
 1. `.gitignore` 정리 (2절의 제외 대상 + `.DS_Store`)
 2. 커밋 이메일을 GitHub noreply로 (이 저장소만)
 3. 라이선스 결정 후 LICENSE 추가 (예: MIT — 소스만 올리므로 무난)
-4. 앱 메타데이터·README 정리: `Cargo.toml`의 `name = "app"`, `description = "A Tauri App"`, `authors = ["you"]`, `package.json`의 `"name": "app"`, `app/README.md`가 Tauri 템플릿 문구 그대로
+4. ~~앱 메타데이터·README 정리~~ 완료 (Cargo·package 이름 `dadumi`, 설명·제작자, README)
 
 ## 8. 하면 좋은 것
 
-- 앱 식별자 `com.lanco.minicut` → 공개용으로 바꿀지 결정 (예: `io.github.<계정>.minicut`). 바꾸면 앱 데이터 폴더가 달라져 기존 큐·자동 보관이 새로 시작됨
-- 저장소 이름에서 DaVinci Resolve 제거 (예: `minicut`)
+- ~~앱 식별자 결정~~ `com.pathcosmos.dadumi`로 변경. 기존 `com.lanco.minicut`의 큐·자동 보관·설정은 처음 실행 때 새 폴더로 복사
+- 저장소 이름: `pathcosmos/dadumi`
 - 기본 Tauri 아이콘 → 자체 아이콘 (브랜딩)
 - README: 무엇을 하는지, 설치·빌드 방법(`pnpm install`, `python3 scripts/bundle-ffmpeg.py`, `pnpm tauri build`), Apple Silicon·macOS 요건, ffmpeg 라이선스 안내, Resolve와 무관 문구
 - 테스트 예시의 "제주 1일차"·"파리"는 그대로 두어도 무방

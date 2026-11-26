@@ -58,7 +58,7 @@ export function SelfCheck({
           </div>
         )}
         <div className="checkfoot">
-          <span className="small dim mono" title={report?.ffmpegPath}>{report ? report.ffmpegPath.replace(/^.*\/Contents\//, "MiniCut.app/Contents/") : ""}</span>
+          <span className="small dim mono" title={report?.ffmpegPath}>{report ? report.ffmpegPath.replace(/^.*\/Contents\//, "Dadumi.app/Contents/") : ""}</span>
           <button onClick={onRerun} disabled={running}>다시 점검</button>
           <button onClick={onClose}>닫기</button>
         </div>

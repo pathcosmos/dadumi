@@ -4,9 +4,9 @@
 # 로컬과 GitHub Actions에서 같이 쓴다.
 #
 # 사용: app/scripts/build-ffmpeg.sh [출력 폴더]
-#   출력: minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz 와 .sha256
+#   출력: dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz 와 .sha256
 #   필요: Xcode 명령줄 도구, meson, ninja, pkg-config (brew install meson ninja pkg-config)
-#   환경변수: WORK (작업 폴더, 기본 $TMPDIR/minicut-ffmpeg-build), JOBS (병렬 수)
+#   환경변수: WORK (작업 폴더, 기본 $TMPDIR/dadumi-ffmpeg-build), JOBS (병렬 수)
 set -euo pipefail
 
 FFMPEG_VERSION=9.0.2
@@ -20,9 +20,9 @@ ARCH=arm64
 
 HERE="$(cd "$(dirname "$0")" && pwd)"
 OUT="$(mkdir -p "${1:-$PWD}" && cd "${1:-$PWD}" && pwd)"
-WORK="${WORK:-${TMPDIR:-/tmp}/minicut-ffmpeg-build}"
+WORK="${WORK:-${TMPDIR:-/tmp}/dadumi-ffmpeg-build}"
 JOBS="${JOBS:-$(sysctl -n hw.ncpu)}"
-NAME="minicut-ffmpeg-${FFMPEG_VERSION}-lgpl-${ARCH}"
+NAME="dadumi-ffmpeg-${FFMPEG_VERSION}-lgpl-${ARCH}"
 PREFIX="$WORK/prefix"
 
 [ "$(uname -m)" = "$ARCH" ] || { echo "arm64 Mac에서 실행해야 합니다 (지금: $(uname -m))" >&2; exit 1; }
@@ -63,7 +63,7 @@ CONFIGURE=(
   --prefix="$PREFIX" --arch="$ARCH" --target-os=darwin --cc=clang --cxx=clang++
   --enable-static --disable-shared --pkg-config-flags=--static
   --extra-cflags="$FLAGS" --extra-cxxflags="$FLAGS" --extra-ldflags="$FLAGS" --extra-libs="-lc++ -liconv"
-  --extra-version=minicut
+  --extra-version=dadumi
   # 자동 감지를 끄고 필요한 것만 명시 (Homebrew의 SDL·lzma 등이 끼어들지 않게)
   --disable-autodetect
   --enable-videotoolbox --enable-audiotoolbox --enable-zlib --enable-bzlib --enable-iconv
@@ -82,7 +82,7 @@ cp "$FSRC/ffmpeg" "$FSRC/ffprobe" "$PKG/bin/"
 strip -x "$PKG/bin/ffmpeg" "$PKG/bin/ffprobe"
 codesign -f -s - "$PKG/bin/ffmpeg" "$PKG/bin/ffprobe"
 {
-  echo "# ffmpeg (MiniCut 배포용 빌드) 라이선스"
+  echo "# ffmpeg (Dadumi 배포용 빌드) 라이선스"
   echo
   echo "이 폴더의 ffmpeg와 ffprobe는 FFmpeg ${FFMPEG_VERSION}을 GNU LGPL 2.1 이상 조건으로 빌드한 것입니다 (GPL 구성요소 없음)."
   echo "libvmaf ${VMAF_VERSION}(BSD-2-Clause-Patent)을 정적으로 포함합니다."
@@ -98,7 +98,7 @@ codesign -f -s - "$PKG/bin/ffmpeg" "$PKG/bin/ffprobe"
   echo "  sha256 ${FFMPEG_SHA256}"
   echo "libvmaf ${VMAF_VERSION}: ${VMAF_URL}"
   echo "  sha256 ${VMAF_SHA256}"
-  echo "build script: app/scripts/build-ffmpeg.sh (MiniCut repository)"
+  echo "build script: app/scripts/build-ffmpeg.sh (Dadumi repository)"
   echo "arch ${ARCH}, minimum macOS ${MIN_MACOS}, built on macOS $(sw_vers -productVersion), $(clang --version | head -1)"
   echo
   echo "configure:"

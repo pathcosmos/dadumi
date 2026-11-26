@@ -39,7 +39,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: minicut-ffmpeg
+          name: dadumi-ffmpeg
           path: dist/*
           if-no-files-found: error
 
@@ -50,6 +50,6 @@ jobs:
         run: |
           tag="${GITHUB_REF_NAME}"
           gh release view "$tag" >/dev/null 2>&1 \
-            || gh release create "$tag" --title "ffmpeg for MiniCut (${tag#ffmpeg-})" \
-                 --notes "LGPL ffmpeg/ffprobe for MiniCut (arm64, macOS 13+). License and build info are inside the archive (LICENSE.md, BUILDINFO.txt)."
+            || gh release create "$tag" --title "ffmpeg for Dadumi (${tag#ffmpeg-})" \
+                 --notes "LGPL ffmpeg/ffprobe for Dadumi (arm64, macOS 13+). License and build info are inside the archive (LICENSE.md, BUILDINFO.txt)."
           gh release upload "$tag" dist/* --clobber

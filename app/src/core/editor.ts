@@ -211,7 +211,7 @@ export interface UiSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 반복해서 채우기 */
   musicRepeat: boolean;
-  /** 출력 폴더. null이면 기본 폴더(~/Movies/MiniCut) */
+  /** 출력 폴더. null이면 기본 폴더(~/Movies/Dadumi) */
   outputDir: string | null;
   /** 출력 파일명 규칙 (예: "{name}_edit", "{date}_{project}") */
   nameRule: string;

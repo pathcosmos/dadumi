@@ -60,7 +60,7 @@
 4. **실행 시 확인**: 아래 4절의 첫 실행 점검이 ffmpeg가 제대로 동작하는지 검사
 
 ### B안을 고르는 경우
-- 앱 크기를 아주 작게 해야 할 때만. 이때는 GitHub 릴리스에 ffmpeg 압축본을 함께 올리고, 앱에 SHA-256을 고정해 내려받은 파일을 검증한 뒤 `~/Library/Application Support/MiniCut/ffmpeg/<버전>`에 둡니다. App Store판에는 쓸 수 없으므로 결국 A안도 따로 필요합니다.
+- 앱 크기를 아주 작게 해야 할 때만. 이때는 GitHub 릴리스에 ffmpeg 압축본을 함께 올리고, 앱에 SHA-256을 고정해 내려받은 파일을 검증한 뒤 `~/Library/Application Support/Dadumi/ffmpeg/<버전>`에 둡니다. App Store판에는 쓸 수 없으므로 결국 A안도 따로 필요합니다.
 
 ## 4. "첫 실행 점검" 화면 (어느 방식이든 권장)
 
@@ -90,7 +90,7 @@
 ### 구성
 | 파일 | 역할 |
 |---|---|
-| `app/scripts/build-ffmpeg.sh` | 소스를 받아(SHA-256 고정) libvmaf 정적 빌드 → ffmpeg LGPL 빌드 → 검사 → `minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz`와 `.sha256` 생성. 로컬과 CI 공용 |
+| `app/scripts/build-ffmpeg.sh` | 소스를 받아(SHA-256 고정) libvmaf 정적 빌드 → ffmpeg LGPL 빌드 → 검사 → `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`와 `.sha256` 생성. 로컬과 CI 공용 |
 | `app/scripts/verify-ffmpeg.sh` | 결과물 검사: 외부 라이브러리 없음, 최소 macOS, arm64, LGPL, 앱이 쓰는 인코더·필터·먹서, 실제 인코딩(하드웨어 HEVC 10bit·H.264+AAC)·VMAF·JPG·색 분석, mkv·mts·avi·mov 디코딩 |
 | `.github/workflows/ffmpeg.yml` | macos-15(Apple Silicon) 러너. 수동 실행 → 아티팩트, `ffmpeg-*` 태그 push → 같은 이름의 릴리스에 tar.gz·sha256 첨부. 러너가 가상 머신이라 하드웨어 인코더가 없을 수 있어 그 시험만 건너뜀(`ALLOW_NO_HW=1`), 실제 하드웨어 시험은 `--prebuilt`로 넣을 때 실제 Mac에서 다시 함 |
 | `app/scripts/bundle-ffmpeg.py --prebuilt <tar.gz>` | 체크섬 검증 → 압축 해제(경로 탈출 차단) → 외부 의존 확인 → 서명 → `verify-ffmpeg.sh` → `resources/bin`, `resources/licenses`. 옵션 없이 실행하면 예전처럼 Homebrew 복사(로컬 개발용, GPL) |
@@ -108,8 +108,8 @@
 | `verify-ffmpeg.sh` | 전부 통과 |
 | 실제 영상 e2e (PATH 앞에 새 ffmpeg) | 렌더, 색 보정, 여러 파일 합치기+음악 교체, 자동 화질(VMAF 보정) **통과**. 소프트웨어 2-pass **실패 — 예상대로** (x265가 없어 `-preset` 옵션을 받을 인코더가 없음) |
 | VMAF 일치 | 같은 4K 샘플 인코딩에 Homebrew판과 새 빌드 모두 85.066242 → 자동 화질이 고르는 값이 바뀌지 않음 |
-| 앱에 넣어 실행 | 앱 실행 파일 최소 macOS 13.0, 환경 점검: ffmpeg 9.0.2-minicut·하드웨어 H.265/H.264·VMAF 정상, 소프트웨어 인코더 "포함되지 않음"(2-pass 숨김) |
-| CI (macos-15 러너) | [첫 실행](https://github.com/pathcosmos/minicut/actions/runs/45804786434) 성공, 약 2분. 러너에서도 하드웨어 인코딩까지 검사 통과. 받은 결과물을 이 Mac에서 체크섬 확인·재검사 통과 |
+| 앱에 넣어 실행 | 앱 실행 파일 최소 macOS 13.0, 환경 점검: ffmpeg 9.0.2-minicut(당시 이름)·하드웨어 H.265/H.264·VMAF 정상, 소프트웨어 인코더 "포함되지 않음"(2-pass 숨김) |
+| CI (macos-15 러너) | [첫 실행](https://github.com/pathcosmos/dadumi/actions/runs/45804786434) 성공, 약 2분. 러너에서도 하드웨어 인코딩까지 검사 통과. 받은 결과물을 이 Mac에서 체크섬 확인·재검사 통과 |
 | 구형 macOS(13~25)에서 실제 실행 | **미확인** (그런 Mac이 없음) |
 
 ### 발견: `eq` 필터는 GPL → `lutyuv`로 교체
@@ -120,7 +120,7 @@
 ### LGPL 배포 의무 (GitHub 릴리스·App Store 공통) [일반, 법률 검토 아님]
 - 라이선스 전문 동봉: 앱의 `Contents/Resources/licenses/LICENSE.md` (자동으로 들어감)
 - 소스 제공: `BUILDINFO.txt`의 공식 소스 URL·SHA-256과 `build-ffmpeg.sh`로 같은 바이너리를 다시 만들 수 있음. 저장소가 비공개인 동안은 릴리스에 소스 tarball을 함께 올리거나 요청 시 제공하는 방식 필요
-- FFmpeg를 수정하지 않았고, 별도 실행 파일로 호출하므로 MiniCut 코드 자체에는 LGPL 의무가 없음
+- FFmpeg를 수정하지 않았고, 별도 실행 파일로 호출하므로 Dadumi 코드 자체에는 LGPL 의무가 없음
 - 앱 정보나 README에 "FFmpeg(LGPL)를 사용" 표기 권장
 
 ### 쓰는 법
@@ -128,7 +128,7 @@
 # 로컬 빌드 (meson, ninja, pkg-config 필요)
 app/scripts/build-ffmpeg.sh app/src-tauri/target/ffmpeg-dist
 # 앱에 넣기
-python3 app/scripts/bundle-ffmpeg.py --prebuilt app/src-tauri/target/ffmpeg-dist/minicut-ffmpeg-9.0.2-lgpl-arm64.tar.gz
+python3 app/scripts/bundle-ffmpeg.py --prebuilt app/src-tauri/target/ffmpeg-dist/dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
 # CI 릴리스: 태그 push
 git tag ffmpeg-9.0.2-1 && git push origin ffmpeg-9.0.2-1
 ```

@@ -14,7 +14,7 @@ const good: CheckReport = {
   h264Error: null,
   vmafScore: 99.5,
   vmafError: null,
-  outDir: "/Users/a/Movies/MiniCut",
+  outDir: "/Users/a/Movies/Dadumi",
   outError: null,
   outFreeBytes: 500 * 1024 ** 3,
 };

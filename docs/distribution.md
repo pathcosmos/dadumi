@@ -1,4 +1,4 @@
-# MiniCut 배포 안내 (GitHub 릴리스 → App Store)
+# Dadumi 배포 안내 (GitHub 릴리스 → App Store)
 
 작성일: 2026-11-26 · 이 Mac에서 직접 확인한 것은 **[확인]**, 문서나 일반 규칙 기준은 **[일반]**, 확인하지 못한 것은 **[미확인]**으로 표시했습니다.
 
@@ -15,7 +15,7 @@
 | 배포용 ffmpeg | LGPL·macOS 13+·외부 라이브러리 없는 빌드를 만드는 스크립트와 CI 준비됨: `bundle-ffmpeg.py --prebuilt`로 넣음 (`docs/runtime-deps.md` 6절) [확인] |
 | 최소 macOS | 번들 ffmpeg와 라이브러리가 macOS 26.0 이상용(Homebrew 빌드). 앱 표시는 10.13 → 26 미만 Mac에서는 인코딩 실패 예상 [확인 / 실제 구형 OS 실행은 미확인] |
 | 아키텍처 | arm64만 (Intel Mac 불가) [확인] |
-| 저장소 | 비공개 GitHub 저장소 `minicut`(main)로 올림 [확인] |
+| 저장소 | 비공개 GitHub 저장소 `dadumi`(main, 이전 이름 dadumi)로 올림 [확인] |
 | 설치에 필요한 것 | 사용자가 따로 설치할 구성요소 없음(ffmpeg 번들). 배포용 ffmpeg 빌드 방식은 `docs/runtime-deps.md` 참고 |
 | 앱 정보 | Cargo `authors = ["you"]`, `description = "A Tauri App"` 그대로 [확인] |
 
@@ -35,18 +35,18 @@
 1. **저장소 정리**: `git init`, `.gitignore`에 `src-tauri/target/`, `src-tauri/resources/`(ffmpeg 바이너리), `node_modules/`, 상위 `sample-mov/`(9.5GB) 제외. 공개/비공개 결정.
 2. **앱 정보 정리**: 제작자, 설명, 버전, 저작권 문구, 아이콘.
 3. **라이선스**:
-   - MiniCut 코드 자체의 라이선스를 정해야 합니다(MIT 등). ffmpeg를 별도 프로그램으로 실행하는 구조라 MiniCut 코드까지 GPL일 필요는 없다는 해석이 일반적입니다 [일반, 법률 검토는 아님].
+   - Dadumi 코드 자체의 라이선스를 정해야 합니다(MIT 등). ffmpeg를 별도 프로그램으로 실행하는 구조라 Dadumi 코드까지 GPL일 필요는 없다는 해석이 일반적입니다 [일반, 법률 검토는 아님].
    - 번들 ffmpeg(GPLv3)를 함께 배포하므로: GPL 전문 동봉, ffmpeg·x264·x265 해당 버전 소스(또는 정확한 소스 링크와 빌드 옵션) 제공 의무.
 4. **ffmpeg 다시 빌드**(배포용): ~~지금은 macOS 26 이상 전용~~ → `app/scripts/build-ffmpeg.sh`(또는 CI)로 LGPL·macOS 13+ 빌드를 만들고 `bundle-ffmpeg.py --prebuilt`로 넣습니다. 이 경우 GPL 의무 대신 LGPL 의무(라이선스 동봉·소스 위치, 자동으로 `licenses/`에 들어감)만 남습니다. Intel 지원이 필요하면 유니버설 빌드 추가.
-5. **릴리스 업로드**: `gh release create v0.1.0 MiniCut_0.1.0_aarch64.dmg` (공개 게시이므로 실행 전 확인 필요).
+5. **릴리스 업로드**: `gh release create v0.1.0 Dadumi_0.1.0_aarch64.dmg` (공개 게시이므로 실행 전 확인 필요).
 
 ## 3. App Store 배포 — 가능하지만 추가 작업이 큼
 
-| 요건 | MiniCut에 미치는 영향 |
+| 요건 | Dadumi에 미치는 영향 |
 |---|---|
 | Apple Developer Program 가입, "Apple Distribution"·"Mac Installer Distribution" 인증서, 프로비저닝 프로파일, App Store Connect 앱 등록, 심사 | 필수 [일반] |
 | **App Sandbox 필수** | 사용자가 고른 파일만 접근 가능. 다시 켰을 때 예전 경로(자동 보관된 프로젝트의 원본, 외장·네트워크 볼륨)를 열려면 **보안 범위 북마크** 저장이 필요 → 프로젝트·자동 보관 구조 수정 필요 |
-| 출력 폴더 | `~/Movies/MiniCut`은 Movies 폴더 접근 권한(entitlement)으로 가능, 그 밖의 폴더는 사용자가 고른 폴더 + 북마크 |
+| 출력 폴더 | `~/Movies/Dadumi`은 Movies 폴더 접근 권한(entitlement)으로 가능, 그 밖의 폴더는 사용자가 고른 폴더 + 북마크 |
 | 번들 ffmpeg 실행 | 앱 안의 실행 파일은 샌드박스 상속(inherit) 권한으로 서명하면 실행 가능 [일반]. `/bin/sh` 감시 프로세스, `kill`, `open -R`, `sysctl` 호출은 샌드박스에서 동작 여부 확인 필요 → 일부는 네이티브 API로 교체해야 할 수 있음 [미확인] |
 | **GPL ffmpeg** | App Store 이용 조건과 GPL이 충돌한다는 것이 일반적인 해석(과거 VLC 사례). → x264·x265를 뺀 **LGPL ffmpeg**로 다시 빌드해야 함. 기본 경로(VideoToolbox 하드웨어 인코딩)는 그대로 가능하지만, "소프트웨어 2-pass(x265)" 모드는 빼거나 다른 방식으로 대체 [일반, 법률 검토는 아님] |
 | 개인정보 매니페스트 | 파일 시각·디스크 용량·UserDefaults 같은 API 사용 이유 신고(PrivacyInfo.xcprivacy) [일반] |

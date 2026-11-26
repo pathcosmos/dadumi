@@ -4,11 +4,18 @@ import type { ClipColorStyle, ColorStats } from "./color";
 const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "night", "none"];
 
 /** 프로젝트 파일 확장자 (내용은 JSON) */
-export const PROJECT_EXT = "minicut";
+export const PROJECT_EXT = "dadumi";
+/** 이전 이름(MiniCut) 때의 확장자. 계속 열 수 있다. */
+export const LEGACY_PROJECT_EXT = "minicut";
+export const PROJECT_EXTS = [PROJECT_EXT, LEGACY_PROJECT_EXT];
+/** 프로젝트 파일 경로인지 (.dadumi 또는 예전 .minicut) */
+export const isProjectPath = (p: string) => PROJECT_EXTS.some((e) => p.toLowerCase().endsWith(`.${e}`));
+/** 파일 안의 앱 이름. 예전 이름으로 저장된 파일도 받는다. */
+const APP_NAMES = ["Dadumi", "MiniCut"];
 
 /** 편집 상태를 담는 가벼운 프로젝트: 업로드 영상 1편 = 프로젝트 1개 */
 export interface ProjectDoc {
-  app: "MiniCut";
+  app: "Dadumi";
   version: 1;
   name: string;
   clips: EditorClip[];
@@ -17,7 +24,7 @@ export interface ProjectDoc {
 }
 
 export function makeDoc(name: string, clips: EditorClip[], music: MusicItem[], settings: UiSettings): ProjectDoc {
-  return { app: "MiniCut", version: 1, name, clips, music, settings };
+  return { app: "Dadumi", version: 1, name, clips, music, settings };
 }
 
 export const serializeProject = (d: ProjectDoc) => JSON.stringify(d, null, 2);
@@ -35,7 +42,7 @@ export function parseProject(text: string): ProjectDoc {
   } catch {
     throw new Error("프로젝트 파일을 읽을 수 없습니다 (JSON 형식이 아님)");
   }
-  if (!v || v.app !== "MiniCut") throw new Error("MiniCut 프로젝트 파일이 아닙니다");
+  if (!v || !APP_NAMES.includes(v.app as string)) throw new Error("Dadumi 프로젝트 파일이 아닙니다");
   if (v.version !== 1) throw new Error(`지원하지 않는 프로젝트 버전입니다: ${String(v.version)}`);
   if (!Array.isArray(v.clips) || !Array.isArray(v.music)) throw new Error("프로젝트 파일이 손상되었습니다 (클립/음악 목록 없음)");
   const clips: EditorClip[] = v.clips.map((c: Record<string, unknown>, i: number) => {
@@ -69,11 +76,11 @@ export function parseProject(text: string): ProjectDoc {
   return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings);
 }
 
-/** "/a/b/여행.minicut" → "여행" */
-export const projectNameFromPath = (p: string) => basename(p).replace(new RegExp(`\\.${PROJECT_EXT}$`), "");
+/** "/a/b/여행.dadumi" → "여행" (예전 .minicut도) */
+export const projectNameFromPath = (p: string) => basename(p).replace(new RegExp(`\\.(${PROJECT_EXTS.join("|")})$`, "i"), "");
 
-/** 저장 경로에 확장자가 없으면 붙인다 */
-export const withProjectExt = (p: string) => (p.endsWith(`.${PROJECT_EXT}`) ? p : `${p}.${PROJECT_EXT}`);
+/** 저장 경로에 확장자가 없으면 붙인다 (예전 .minicut 파일은 그 이름 그대로 저장) */
+export const withProjectExt = (p: string) => (isProjectPath(p) ? p : `${p}.${PROJECT_EXT}`);
 
 /** 프로젝트에서 참조하는 모든 원본 경로 (원본 없음 확인용) */
 export const referencedPaths = (d: Pick<ProjectDoc, "clips" | "music">) => [...d.clips.map((c) => c.path), ...d.music.map((m) => m.path)];

@@ -172,7 +172,7 @@ export function OutputPanel({
           <div className="row">
             <span className="mono small path" title={outDir}>{s.askEachTime ? "매번 묻기" : short(outDir)}</span>
             <button onClick={onPickDir} disabled={s.askEachTime}>변경…</button>
-            {s.outputDir && !s.askEachTime && <button onClick={() => set("outputDir", null)} title="기본 폴더 (~/Movies/MiniCut)">기본</button>}
+            {s.outputDir && !s.askEachTime && <button onClick={() => set("outputDir", null)} title="기본 폴더 (~/Movies/Dadumi)">기본</button>}
           </div>
           <label className="small dim">파일 이름 규칙
             <input value={s.nameRule} onChange={(e) => set("nameRule", e.target.value)} title={NAME_TOKENS.map(([t, d]) => `${t}  ${d}`).join("\n")} disabled={s.askEachTime} />

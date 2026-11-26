@@ -274,7 +274,7 @@ describe("자동 화질 분석", () => {
     await r.add(p, "a");
     await until(() => f.started.length === 1);
     expect(f.started[0].passes).toHaveLength(2);
-    expect(f.started[0].log).toMatch(/^\/tmp\/mc\/minicut-/);
+    expect(f.started[0].log).toMatch(/^\/tmp\/mc\/dadumi-/);
   });
 
   it("출력은 .part 임시 파일로 쓰고 최종 경로를 함께 넘긴다", async () => {

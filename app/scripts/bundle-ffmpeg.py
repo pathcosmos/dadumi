@@ -2,7 +2,7 @@
 """앱에 넣을 ffmpeg/ffprobe를 src-tauri/resources에 준비한다. 다운로드 없음.
 
 1) 배포용 (권장): scripts/build-ffmpeg.sh 또는 CI(Build ffmpeg 워크플로)가 만든 LGPL 빌드를 넣는다.
-   python3 scripts/bundle-ffmpeg.py --prebuilt minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz
+   python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz
    → 옆의 .sha256 파일(또는 --sha256)로 검증, 외부 라이브러리 없음 확인, 서명, verify-ffmpeg.sh 검사.
    결과: resources/bin/{ffmpeg,ffprobe}, resources/licenses/{LICENSE.md,BUILDINFO.txt}
 

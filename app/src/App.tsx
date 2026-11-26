@@ -12,7 +12,7 @@ import { tauriBackend } from "./core/tauriBackend";
 import { recommend, type SystemInfo } from "./core/recommend";
 import { deletePreset, parsePresets, savePreset, type Preset } from "./core/presets";
 import * as H from "./core/history";
-import { makeDoc, parseProject, PROJECT_EXT, projectNameFromPath, referencedPaths, serializeProject, withProjectExt, type ProjectDoc } from "./core/projectDoc";
+import { isProjectPath, makeDoc, parseProject, PROJECT_EXT, PROJECT_EXTS, projectNameFromPath, referencedPaths, serializeProject, withProjectExt, type ProjectDoc } from "./core/projectDoc";
 import { ProjectBar } from "./components/ProjectBar";
 import { EnqueueBar } from "./components/EnqueueBar";
 import { ErrorBanner } from "./components/ErrorBanner";
@@ -122,7 +122,7 @@ export default function App() {
     setSettings((st) => ({ ...st, ...rec.settings }));
     if (check) firstRun.current = false; // 점검 결과까지 반영했으면 이후엔 사용자 설정을 건드리지 않는다
   }, [rec, check]);
-  // 검증용 자동 적재: MINICUT_SMOKE_DIR 환경변수가 있을 때만 동작 (평소에는 아무 일도 하지 않음)
+  // 검증용 자동 적재: DADUMI_SMOKE_DIR 환경변수가 있을 때만 동작 (평소에는 아무 일도 하지 않음)
   const smokeDone = useRef(false);
   // 오른쪽 열 탭: 출력 설정 / 인코딩 큐
   const [rightTab, setRightTab] = useState<"settings" | "queue">(() => (localStorage.getItem("rightTab") === "queue" ? "queue" : "settings"));
@@ -226,7 +226,7 @@ export default function App() {
   const confirmDiscard = async (action: string) => {
     if (!dirty || (!clips.length && !projectPath)) return true;
     return ask(`현재 프로젝트의 변경 내용이 파일로 저장되지 않았습니다. 그래도 ${action}할까요?`, {
-      title: "MiniCut", kind: "warning", okLabel: action, cancelLabel: "취소",
+      title: "Dadumi", kind: "warning", okLabel: action, cancelLabel: "취소",
     });
   };
 
@@ -245,7 +245,7 @@ export default function App() {
 
   const openProject = async (p?: string) => {
     if (!(await confirmDiscard("열기"))) return;
-    const path = p ?? (await open({ multiple: false, filters: [{ name: "MiniCut 프로젝트", extensions: [PROJECT_EXT] }] }));
+    const path = p ?? (await open({ multiple: false, filters: [{ name: "Dadumi 프로젝트", extensions: PROJECT_EXTS }] }));
     if (typeof path === "string") await openPath(path);
   };
 
@@ -261,7 +261,7 @@ export default function App() {
       const dir = localStorage.getItem("lastProjectDir");
       const r = await save({
         defaultPath: `${dir ? dir + "/" : ""}${projectName || UNTITLED}.${PROJECT_EXT}`,
-        filters: [{ name: "MiniCut 프로젝트", extensions: [PROJECT_EXT] }],
+        filters: [{ name: "Dadumi 프로젝트", extensions: [PROJECT_EXT] }],
       });
       if (!r) return;
       p = withProjectExt(r);
@@ -323,7 +323,7 @@ export default function App() {
         "",
         "합치기(컴파운드): 가위로 나눈 조각을 다시 하나로. 나뉜 상태로 인코딩해도 이음새 없이 이어 붙습니다.",
       ].join("\n"),
-      { title: "MiniCut 단축키와 사용법" },
+      { title: "Dadumi 단축키와 사용법" },
     );
 
   // 메뉴 명령 → 최신 상태의 처리기를 부른다
@@ -378,7 +378,7 @@ export default function App() {
   useEffect(() => {
     const un = listen("exit-requested", async () => {
       const yes = await ask("인코딩 중인 작업이 있습니다. 지금 종료하면 진행 중인 작업이 중단되고 미완성 파일은 삭제됩니다.", {
-        title: "MiniCut 종료",
+        title: "Dadumi 종료",
         kind: "warning",
         okLabel: "종료",
         cancelLabel: "계속 인코딩",
@@ -395,7 +395,7 @@ export default function App() {
     started.current = true;
     void (async () => {
       const files = await invoke<string[]>("startup_files");
-      const proj = files.find((f) => f.endsWith(`.${PROJECT_EXT}`));
+      const proj = files.find(isProjectPath);
       if (proj) {
         await handlers.current.openProject(proj);
       } else {
@@ -410,7 +410,7 @@ export default function App() {
         }
       }
       restored.current = true;
-      const media = files.filter((f) => !f.endsWith(`.${PROJECT_EXT}`));
+      const media = files.filter((f) => !isProjectPath(f));
       if (media.length) await addPaths(media);
     })();
   }, [addPaths, applyDoc]);
@@ -640,7 +640,7 @@ export default function App() {
       for (const j of changed)
         sendNotification({ title: j.status === "done" ? "인코딩 완료" : "인코딩 실패", body: j.status === "done" ? j.name : `${j.name}: ${(j.error ?? "").slice(0, 80)}` });
       if (!queue.some((j) => j.status === "queued" || j.status === "running"))
-        sendNotification({ title: "MiniCut", body: "큐의 모든 작업이 끝났습니다" });
+        sendNotification({ title: "Dadumi", body: "큐의 모든 작업이 끝났습니다" });
     })().catch(() => undefined);
   }, [queue]);
 

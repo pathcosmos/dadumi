@@ -1,10 +1,12 @@
-# MiniCut
+# Dadumi (다듬이)
+
+> **Cut. Refine. Create.** — 가볍게 자르고, 다듬고, 완성하는 macOS 영상 편집기 · by pathcosmos
 
 **여러 영상을 이어 붙이고, 필요 없는 부분을 잘라내고, 원음 대신 음악을 깔고, 색을 자동으로 맞춰 인코딩까지 — 한 화면에서 끝내는 가벼운 macOS 영상 편집기.**
 
 여행·주행 영상처럼 "찍은 파일 여러 개 → 하나의 업로드용 영상"으로 만드는 반복 작업을 위해 만들었습니다. 무거운 편집 프로그램에서 매번 하던 컴파운드 클립 만들기, 자르기, 음성 트랙 지우기, 음악 이어 붙이고 길이 맞추기, 자동 색 보정, 렌더 큐 적재를 몇 번의 클릭으로 줄였습니다.
 
-![MiniCut 메인 화면](docs/images/main.jpg)
+![Dadumi 메인 화면](docs/images/main.jpg)
 
 > 왼쪽: 영상 파일과 음악 목록 · 가운데: 미리보기와 하나의 타임라인 · 오른쪽: 출력 설정과 인코딩 큐
 
@@ -12,7 +14,7 @@
 
 ## 한눈에 보기
 
-| 하던 일 (일반 편집 프로그램) | MiniCut에서 |
+| 하던 일 (일반 편집 프로그램) | Dadumi에서 |
 |---|---|
 | 파일을 타임라인에 올리고 컴파운드 클립으로 묶기 | 파일을 끌어다 놓으면 순서대로 하나의 타임라인에 이어짐 |
 | 블레이드로 자르고 지운 뒤 빈틈 당기기 | `B`로 자르고 `Delete` — 뒤 조각이 자동으로 앞으로 붙음 |
@@ -68,7 +70,7 @@
 
 ### 5. 프로젝트와 안전장치
 
-- **프로젝트 파일(`.minicut`)**: 편집 상태·음악·출력 설정을 저장하고 다시 엽니다. 최근 프로젝트 목록 제공.
+- **프로젝트 파일(`.dadumi`)**: 편집 상태·음악·출력 설정을 저장하고 다시 엽니다. 최근 프로젝트 목록 제공. 이전 이름(MiniCut) 때 만든 `.minicut` 파일도 그대로 열립니다.
 - **자동 보관**: 저장하지 않아도 마지막 편집 상태가 남아, 앱을 다시 켜면 이어서 작업합니다.
 - **원본 없음 처리**: 외장 드라이브 분리나 파일 이동으로 원본이 없으면 표시하고, "다시 연결"로 새 위치를 지정합니다.
 - **프리셋**: 출력 설정과 음악 목록을 이름 붙여 저장합니다.
@@ -134,12 +136,12 @@ pnpm install
 pnpm build:app
 ```
 
-`build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다(로컬 개발용, GPL). 결과: `app/src-tauri/target/release/bundle/macos/MiniCut.app`.
+`build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다(로컬 개발용, GPL). 결과: `app/src-tauri/target/release/bundle/macos/Dadumi.app`.
 
-**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 압축 파일 옆의 `.sha256`으로 검증합니다.
+**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 압축 파일 옆의 `.sha256`으로 검증합니다.
 
 ```bash
-python3 scripts/bundle-ffmpeg.py --prebuilt minicut-ffmpeg-9.0.2-lgpl-arm64.tar.gz
+python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
 ```
 
 ```bash
@@ -188,6 +190,10 @@ docs/               설계·개선 계획, 배포·공개 점검, 런타임 의�
 
 ## 라이선스와 고지
 
-- MiniCut 코드의 라이선스는 아직 정하지 않았습니다.
+- Dadumi 코드의 라이선스는 아직 정하지 않았습니다.
 - 앱에 함께 들어가는 FFmpeg는 별도 프로그램으로 실행됩니다. 배포용 빌드는 **LGPL** ffmpeg이며, 라이선스 전문과 빌드 정보(`Contents/Resources/licenses/`)를 함께 넣습니다. 로컬 개발용 빌드의 Homebrew ffmpeg는 x264·x265를 포함한 **GPLv3**라 배포에 쓰지 않습니다.
-- MiniCut은 Blackmagic Design 및 DaVinci Resolve와 관련이 없습니다. 같은 이름의 다른 오픈소스 프로젝트([fwcd/mini-cut](https://github.com/fwcd/mini-cut))와도 별개입니다.
+- Dadumi는 Blackmagic Design 및 DaVinci Resolve와 관련이 없습니다.
+
+## 이름
+
+"다듬이"는 옷감을 두드려 매끈하게 다듬던 우리 전통 도구이자, '다듬다'에서 온 말입니다. 찍어 둔 영상을 자르고 이어 붙여 하나로 다듬는 이 앱의 일에서 이름을 따왔습니다. 개발 초기 이름은 MiniCut이었습니다(같은 이름의 앱·프로젝트가 있어 변경, [docs/publish-check.md](docs/publish-check.md) 6절).

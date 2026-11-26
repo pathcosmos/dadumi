@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "MiniCut",
+  "productName": "Dadumi",
   "version": "0.1.0",
-  "identifier": "com.lanco.minicut",
+  "identifier": "com.pathcosmos.dadumi",
   "build": {
     "beforeDevCommand": "pnpm dev",
     "devUrl": "http://localhost:1420",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "MiniCut",
+        "title": "Dadumi",
         "width": 1360,
         "height": 860,
         "minWidth": 1000,

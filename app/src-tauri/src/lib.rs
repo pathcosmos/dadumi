@@ -38,7 +38,7 @@ fn spawn_reaper(app_pid: u32, child_pid: u32, part: Option<&str>) {
     let script = r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done
 if ! kill -0 "$1" 2>/dev/null; then kill -9 "$2" 2>/dev/null; [ -n "$3" ] && rm -f "$3"; fi"#;
     let _ = Command::new("/bin/sh")
-        .args(["-c", script, "minicut-reaper", &app_pid.to_string(), &child_pid.to_string(), part.unwrap_or("")])
+        .args(["-c", script, "dadumi-reaper", &app_pid.to_string(), &child_pid.to_string(), part.unwrap_or("")])
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -177,7 +177,7 @@ fn has_running(app: &AppHandle) -> bool {
 
 /// 임시 작업 폴더 (샘플 인코딩, 2-pass 로그). 이 폴더 밖의 파일은 삭제/조회하지 않는다.
 fn work_dir() -> std::path::PathBuf {
-    let d = std::env::temp_dir().join("minicut");
+    let d = std::env::temp_dir().join("dadumi");
     let _ = std::fs::create_dir_all(&d);
     d
 }
@@ -458,7 +458,7 @@ fn check_out_dir(dir: &str) -> (Option<String>, Option<u64>) {
     if let Err(e) = ensure_dir(dir.to_string()) {
         return (Some(e), None);
     }
-    let probe = std::path::Path::new(dir).join(format!(".minicut-check-{}", std::process::id()));
+    let probe = std::path::Path::new(dir).join(format!(".dadumi-check-{}", std::process::id()));
     if let Err(e) = std::fs::write(&probe, b"ok") {
         return (Some(format!("쓸 수 없습니다: {e}")), None);
     }
@@ -565,27 +565,67 @@ fn load_queue(app: AppHandle) -> Result<String, String> {
     Ok(std::fs::read_to_string(path).unwrap_or_else(|_| "[]".to_string()))
 }
 
-/// 검증용: MINICUT_SMOKE_DIR 환경변수가 있으면 실행 인자 영상으로 작업 1개를 자동 적재한다 (평소에는 None)
+/// 검증용: DADUMI_SMOKE_DIR 환경변수가 있으면 실행 인자 영상으로 작업 1개를 자동 적재한다 (평소에는 None)
 #[tauri::command]
 fn smoke_dir() -> Option<String> {
-    std::env::var("MINICUT_SMOKE_DIR").ok().filter(|d| !d.is_empty())
+    std::env::var("DADUMI_SMOKE_DIR").ok().filter(|d| !d.is_empty())
 }
 
 // ───────── 프로젝트 파일 ─────────
 
-const PROJECT_EXT: &str = ".minicut";
+/// 프로젝트 파일 확장자. 이전 이름(MiniCut) 때 만든 .minicut 파일도 열고 저장할 수 있다.
+const PROJECT_EXTS: [&str; 2] = [".dadumi", ".minicut"];
 
 fn project_path_ok(path: &str) -> Result<(), String> {
-    if path.ends_with(PROJECT_EXT) && path.len() > PROJECT_EXT.len() {
+    if PROJECT_EXTS.iter().any(|e| path.ends_with(e) && path.len() > e.len()) {
         Ok(())
     } else {
-        Err(format!("프로젝트 파일({PROJECT_EXT})이 아닙니다"))
+        Err("프로젝트 파일(.dadumi)이 아닙니다".into())
+    }
+}
+
+// ───────── 이전 이름(MiniCut)에서 옮기기 ─────────
+
+/// 앱 식별자 (tauri.conf.json의 identifier와 같아야 함 — 테스트로 확인)
+const APP_ID: &str = "com.pathcosmos.dadumi";
+/// 이전 이름(MiniCut) 때의 식별자
+const LEGACY_ID: &str = "com.lanco.minicut";
+
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for e in std::fs::read_dir(from)? {
+        let e = e?;
+        let t = e.file_type()?;
+        let dst = to.join(e.file_name());
+        if t.is_dir() {
+            copy_dir(&e.path(), &dst)?;
+        } else if t.is_file() {
+            std::fs::copy(e.path(), &dst)?;
+        }
+    }
+    Ok(())
+}
+
+/// 이전 식별자의 앱 데이터(큐·자동 보관은 Application Support, 설정·프리셋·최근 프로젝트는 WebKit 저장소)를
+/// 새 식별자 폴더로 한 번 복사한다. 새 폴더가 이미 있으면 아무것도 하지 않고, 원래 폴더는 그대로 둔다.
+/// 화면(WebView)이 저장소를 열기 전에 실행해야 하므로 run() 맨 앞에서 부른다.
+fn migrate_legacy_data(library: &std::path::Path) {
+    for sub in ["Application Support", "WebKit"] {
+        let (old, new) = (library.join(sub).join(LEGACY_ID), library.join(sub).join(APP_ID));
+        if old.is_dir() && !new.exists() {
+            let _ = copy_dir(&old, &new);
+        }
+    }
+    let support = library.join("Application Support").join(APP_ID);
+    let (o, n) = (support.join("current-project.minicut"), support.join("current-project.dadumi"));
+    if o.is_file() && !n.exists() {
+        let _ = std::fs::rename(o, n);
     }
 }
 
 /// 임시 파일에 쓴 뒤 이름 변경 (도중 종료돼도 기존 파일이 깨지지 않게)
 fn write_atomic(path: &std::path::Path, text: &str) -> Result<(), String> {
-    let tmp = path.with_extension("minicut-tmp");
+    let tmp = path.with_extension("dadumi-tmp");
     std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
     std::fs::rename(&tmp, path).map_err(|e| e.to_string())
 }
@@ -605,7 +645,7 @@ fn write_project_file(path: String, json: String) -> Result<(), String> {
 fn current_project_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
     let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
-    Ok(dir.join("current-project.minicut"))
+    Ok(dir.join("current-project.dadumi"))
 }
 
 /// 자동 저장 슬롯: 앱을 다시 켜면 마지막 편집 상태를 복원한다
@@ -630,24 +670,24 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
 fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
     let h = app.handle();
-    let item = |id: &str, label: &str, accel: Option<&str>| MenuItem::with_id(h, format!("minicut-{id}"), label, true, accel);
+    let item = |id: &str, label: &str, accel: Option<&str>| MenuItem::with_id(h, format!("dadumi-{id}"), label, true, accel);
     let sep = || P::separator(h);
 
     let app_menu = Submenu::with_items(
         h,
-        "MiniCut",
+        "Dadumi",
         true,
         &[
-            &P::about(h, Some("MiniCut 정보"), Some(AboutMetadata { name: Some("MiniCut".into()), ..Default::default() }))?,
+            &P::about(h, Some("Dadumi 정보"), Some(AboutMetadata { name: Some("Dadumi".into()), ..Default::default() }))?,
             &sep()?,
             &P::services(h, Some("서비스"))?,
             &sep()?,
-            &P::hide(h, Some("MiniCut 가리기"))?,
+            &P::hide(h, Some("Dadumi 가리기"))?,
             &P::hide_others(h, Some("기타 가리기"))?,
             &P::show_all(h, Some("모두 보기"))?,
             &sep()?,
             // macOS 기본 Quit은 종료 가로채기를 거치지 않으므로 일반 항목으로 (인코딩 중이면 확인)
-            &MenuItem::with_id(h, "minicut-quit", "MiniCut 종료", true, Some("CmdOrCtrl+Q"))?,
+            &MenuItem::with_id(h, "dadumi-quit", "Dadumi 종료", true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
     let file = Submenu::with_items(
@@ -730,10 +770,10 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
 
 // ───────── 출력 폴더 ─────────
 
-/// 기본 출력 폴더: ~/Movies/MiniCut
+/// 기본 출력 폴더: ~/Movies/Dadumi
 #[tauri::command]
 fn default_output_dir() -> Option<String> {
-    std::env::var("HOME").ok().map(|h| format!("{h}/Movies/MiniCut"))
+    std::env::var("HOME").ok().map(|h| format!("{h}/Movies/Dadumi"))
 }
 
 /// 출력 폴더가 없으면 만든다 (홈 폴더나 외장 볼륨 아래만)
@@ -836,7 +876,7 @@ async fn render_frame(path: String, time: f64, filter: String, name: String) -> 
     Ok(out_s)
 }
 
-/// 실행 인자로 받은 파일 경로 (예: `open -a MiniCut --args 파일.mp4`)
+/// 실행 인자로 받은 파일 경로 (예: `open -a Dadumi --args 파일.mp4`)
 #[tauri::command]
 fn startup_files() -> Vec<String> {
     std::env::args().skip(1).filter(|a| !a.starts_with('-') && std::path::Path::new(a).is_file()).collect()
@@ -844,6 +884,9 @@ fn startup_files() -> Vec<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    if let Ok(home) = std::env::var("HOME") {
+        migrate_legacy_data(&std::path::Path::new(&home).join("Library"));
+    }
     // 지난 실행에서 남은 분석용 임시 파일과 2-pass 로그 정리 (작업 폴더 안만)
     if let Ok(rd) = std::fs::read_dir(work_dir()) {
         for e in rd.flatten() {
@@ -865,13 +908,13 @@ pub fn run() {
         })
         .on_menu_event(|app, event| {
             let id = event.id().as_ref();
-            if id == "minicut-quit" {
+            if id == "dadumi-quit" {
                 if has_running(app) {
                     let _ = app.emit("exit-requested", ());
                 } else {
                     app.exit(0);
                 }
-            } else if let Some(cmd) = id.strip_prefix("minicut-") {
+            } else if let Some(cmd) = id.strip_prefix("dadumi-") {
                 // 프로젝트/편집 명령은 화면에서 처리
                 let _ = app.emit("menu-command", cmd.to_string());
             }
@@ -919,14 +962,47 @@ mod tests {
     }
 
     #[test]
+    fn app_id_matches_config() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["identifier"], APP_ID);
+    }
+
+    #[test]
+    fn migrates_legacy_data_once() {
+        let lib = std::env::temp_dir().join(format!("dadumi-migrate-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&lib);
+        let old_support = lib.join("Application Support").join(LEGACY_ID);
+        let old_web = lib.join("WebKit").join(LEGACY_ID).join("WebsiteData");
+        std::fs::create_dir_all(&old_support).unwrap();
+        std::fs::create_dir_all(&old_web).unwrap();
+        std::fs::write(old_support.join("queue.json"), "[1]").unwrap();
+        std::fs::write(old_support.join("current-project.minicut"), "{}").unwrap();
+        std::fs::write(old_web.join("ls.db"), "x").unwrap();
+        migrate_legacy_data(&lib);
+        let new_support = lib.join("Application Support").join(APP_ID);
+        assert_eq!(std::fs::read_to_string(new_support.join("queue.json")).unwrap(), "[1]");
+        assert!(new_support.join("current-project.dadumi").is_file());
+        assert!(!new_support.join("current-project.minicut").exists());
+        assert!(lib.join("WebKit").join(APP_ID).join("WebsiteData/ls.db").is_file());
+        assert!(old_support.join("queue.json").is_file()); // 원래 폴더는 그대로
+        // 새 폴더가 이미 있으면 덮어쓰지 않는다
+        std::fs::write(new_support.join("queue.json"), "[2]").unwrap();
+        std::fs::write(old_support.join("queue.json"), "[3]").unwrap();
+        migrate_legacy_data(&lib);
+        assert_eq!(std::fs::read_to_string(new_support.join("queue.json")).unwrap(), "[2]");
+        let _ = std::fs::remove_dir_all(&lib);
+    }
+
+    #[test]
     fn project_files_only() {
-        assert!(project_path_ok("/a/b.minicut").is_ok());
+        assert!(project_path_ok("/a/old.minicut").is_ok());
+        assert!(project_path_ok("/a/b.dadumi").is_ok());
         assert!(project_path_ok("/etc/hosts").is_err());
-        assert!(project_path_ok(".minicut").is_err());
+        assert!(project_path_ok(".dadumi").is_err());
         assert!(write_project_file("/tmp/x.txt".into(), "{}".into()).is_err());
-        let dir = std::env::temp_dir().join("minicut-test");
+        let dir = std::env::temp_dir().join("dadumi-test");
         std::fs::create_dir_all(&dir).unwrap();
-        let p = dir.join("t.minicut").to_string_lossy().into_owned();
+        let p = dir.join("t.dadumi").to_string_lossy().into_owned();
         write_project_file(p.clone(), "{\"a\":1}".into()).unwrap();
         assert_eq!(read_project_file(p.clone()).unwrap(), "{\"a\":1}");
         assert_eq!(paths_exist(vec![p, "/nonexistent/x.mp4".into()]), vec![true, false]);
@@ -934,11 +1010,11 @@ mod tests {
 
     #[test]
     fn ensure_dir_limits_location() {
-        assert!(ensure_dir("/etc/minicut".into()).is_err());
+        assert!(ensure_dir("/etc/dadumi".into()).is_err());
         assert!(ensure_dir("/System/x".into()).is_err());
-        let p = std::env::temp_dir().join("minicut-test/out/a/b");
+        let p = std::env::temp_dir().join("dadumi-test/out/a/b");
         // macOS temp_dir은 /var/folders/... 이므로 /private/tmp 아래로 시험
-        let q = format!("/private/tmp/minicut-ensure-{}", std::process::id());
+        let q = format!("/private/tmp/dadumi-ensure-{}", std::process::id());
         ensure_dir(format!("{q}/x/y")).unwrap();
         assert!(std::path::Path::new(&format!("{q}/x/y")).is_dir());
         let _ = std::fs::remove_dir_all(&q);
@@ -966,7 +1042,7 @@ mod tests {
     #[test]
     fn remove_part_refuses_non_part_files() {
         assert!(remove_part("/etc/hosts".into()).is_err());
-        let dir = std::env::temp_dir().join("minicut-test");
+        let dir = std::env::temp_dir().join("dadumi-test");
         std::fs::create_dir_all(&dir).unwrap();
         let p = dir.join("x.mp4.part");
         std::fs::write(&p, b"x").unwrap();
@@ -978,7 +1054,7 @@ mod tests {
 
     #[test]
     fn reaper_kills_child_and_removes_part_when_parent_dies() {
-        let dir = std::env::temp_dir().join("minicut-test");
+        let dir = std::env::temp_dir().join("dadumi-test");
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("reaper.mp4.part");
         std::fs::write(&part, b"x").unwrap();

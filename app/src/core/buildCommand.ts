@@ -118,7 +118,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const musicSeq = hasMusic ? (music.placements.length ? music.placements.map((x) => p.music[x.index]) : p.music) : [];
   const software = o.codec === "libx264" || o.codec === "libx265";
   const multiPass = !!o.multiPass && software;
-  const passLog = `${opts.tmpDir ?? "/tmp"}/minicut-${hash(o.path)}`;
+  const passLog = `${opts.tmpDir ?? "/tmp"}/dadumi-${hash(o.path)}`;
 
   const inputs = (withAudio: boolean): string[] => {
     const a: string[] = [];

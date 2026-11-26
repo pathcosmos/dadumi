@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./editor";
 import * as H from "./history";
-import { makeDoc, parseProject, projectNameFromPath, referencedPaths, serializeProject, withProjectExt } from "./projectDoc";
+import { isProjectPath, makeDoc, parseProject, projectNameFromPath, referencedPaths, serializeProject, withProjectExt } from "./projectDoc";
 
 const clips = () => E.addSegment(E.addClip([], { path: "/v/a.mp4", duration: 100, width: 3840, height: 2160, fps: 59.94, fpsExpr: "60000/1001" }, "a"), "a", 10, 20);
 const music = (): E.MusicItem[] => E.addMusic([], { path: "/m/1.mp3", duration: 30 }, "m");
@@ -12,25 +12,37 @@ describe("프로젝트 파일", () => {
     expect(parseProject(serializeProject(d))).toEqual(d);
   });
   it("설정이 일부 빠진 예전 파일도 기본값으로 채운다", () => {
-    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", clips: [], music: [], settings: { quality: "high" } });
+    const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", clips: [], music: [], settings: { quality: "high" } });
     const d = parseProject(raw);
     expect(d.settings.quality).toBe("high");
     expect(d.settings.encodeMode).toBe("auto");
   });
   it("잘못된 구간은 버리고 나머지는 살린다", () => {
-    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [{ start: 5, end: 2 }, { start: 1, end: 3 }, { start: "x", end: 4 }] }] });
+    const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [{ start: 5, end: 2 }, { start: 1, end: 3 }, { start: "x", end: 4 }] }] });
     expect(parseProject(raw).clips[0].segments).toEqual([{ start: 1, end: 3 }]);
   });
   it("형식 오류는 사람이 읽을 수 있는 메시지", () => {
     expect(() => parseProject("{bad")).toThrow("JSON");
-    expect(() => parseProject(JSON.stringify({ app: "Other" }))).toThrow("MiniCut 프로젝트 파일이 아닙니다");
-    expect(() => parseProject(JSON.stringify({ app: "MiniCut", version: 9 }))).toThrow("버전");
-    expect(() => parseProject(JSON.stringify({ app: "MiniCut", version: 1, clips: [{ path: 1 }], music: [] }))).toThrow("클립 1");
+    expect(() => parseProject(JSON.stringify({ app: "Other" }))).toThrow("Dadumi 프로젝트 파일이 아닙니다");
+    expect(() => parseProject(JSON.stringify({ app: "Dadumi", version: 9 }))).toThrow("버전");
+    expect(() => parseProject(JSON.stringify({ app: "Dadumi", version: 1, clips: [{ path: 1 }], music: [] }))).toThrow("클립 1");
   });
   it("이름/확장자/참조 경로", () => {
-    expect(projectNameFromPath("/x/여행 1일차.minicut")).toBe("여행 1일차");
-    expect(withProjectExt("/x/a")).toBe("/x/a.minicut");
-    expect(withProjectExt("/x/a.minicut")).toBe("/x/a.minicut");
+    expect(projectNameFromPath("/x/여행 1일차.dadumi")).toBe("여행 1일차");
+    expect(withProjectExt("/x/a")).toBe("/x/a.dadumi");
+    expect(withProjectExt("/x/a.dadumi")).toBe("/x/a.dadumi");
+  });
+
+  it("이전 이름(MiniCut)으로 만든 프로젝트도 연다", () => {
+    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "예전", clips: [], music: [], settings: {} });
+    const d = parseProject(raw);
+    expect(d.app).toBe("Dadumi"); // 다시 저장하면 새 이름으로
+    expect(d.name).toBe("예전");
+    expect(isProjectPath("/x/a.minicut")).toBe(true);
+    expect(isProjectPath("/x/a.DADUMI")).toBe(true);
+    expect(isProjectPath("/x/a.mp4")).toBe(false);
+    expect(projectNameFromPath("/x/여행.minicut")).toBe("여행");
+    expect(withProjectExt("/x/a.minicut")).toBe("/x/a.minicut"); // 예전 파일은 그 이름 그대로 저장
     expect(referencedPaths(makeDoc("x", clips(), music(), E.DEFAULT_SETTINGS))).toEqual(["/v/a.mp4", "/m/1.mp3"]);
   });
 });
@@ -91,7 +103,7 @@ describe("파일별 색 스타일", () => {
     c = E.setClipStyle(c, "a", undefined);
     expect("colorStyle" in c[0]).toBe(false);
     // 알 수 없는 값은 버린다
-    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], colorStyle: "weird" }] });
+    const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], colorStyle: "weird" }] });
     expect(parseProject(raw).clips[0].colorStyle).toBeUndefined();
   });
 });

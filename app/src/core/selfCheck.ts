@@ -180,7 +180,7 @@ export function checkRows(r: CheckReport, opts: { askEachTime: boolean; notifica
     rows.push(
       opts.notification
         ? { id: "notify", level: "ok", title: "완료 알림", detail: "허용됨" }
-        : { id: "notify", level: "info", title: "완료 알림", detail: "꺼져 있음", hint: "인코딩이 끝났을 때 알림을 받으려면 시스템 설정 > 알림 > MiniCut에서 허용하세요." },
+        : { id: "notify", level: "info", title: "완료 알림", detail: "꺼져 있음", hint: "인코딩이 끝났을 때 알림을 받으려면 시스템 설정 > 알림 > Dadumi에서 허용하세요." },
     );
   return rows;
 }
