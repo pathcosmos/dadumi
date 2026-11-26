@@ -25,6 +25,8 @@ import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
 import { deletePieces, hasSplits, mergeContiguous, mergePieces, removeRange, splitAt, trimPiece } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
+import { SelfCheck } from "./components/SelfCheck";
+import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import "./styles.css";
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|mkv|avi|mts|m2ts)$/i;
@@ -103,15 +105,23 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null);
   const [tool, setTool] = useState<{ path: string; bundled: boolean } | null>(null);
   useEffect(() => void invoke<{ path: string; bundled: boolean }>("tool_info").then(setTool), []);
-  const [rec, setRec] = useState<ReturnType<typeof recommend> | null>(null);
+  // 이 Mac 정보(인코더 목록) + 환경 점검(실제 시험 인코딩) → 추천 설정과 쓸 수 있는 기능
+  const [sysInfo, setSysInfo] = useState<SystemInfo | null>(null);
+  const [check, setCheck] = useState<CheckReport | null>(null);
+  const [checkRunning, setCheckRunning] = useState(false);
+  const [checkOpen, setCheckOpen] = useState(false);
+  const [notifyOk, setNotifyOk] = useState<boolean | null>(null);
+  const firstRun = useRef(!localStorage.getItem("settings"));
+  const info = useMemo(() => (sysInfo && check ? withCheck(sysInfo, check) : sysInfo), [sysInfo, check]);
+  const rec = useMemo(() => (info ? recommend(info) : null), [info]);
+  const caps = useMemo(() => (check ? capsOf(check) : sysInfo ? capsFromInfo(sysInfo) : null), [check, sysInfo]);
+  useEffect(() => void invoke<SystemInfo>("system_info").then(setSysInfo), []);
+  // 처음 실행(저장된 설정 없음)이면 이 Mac에 맞는 방식을 자동 적용 (점검 결과가 나오면 그것으로 한 번 더)
   useEffect(() => {
-    void invoke<SystemInfo>("system_info").then((info) => {
-      const r = recommend(info);
-      setRec(r);
-      // 처음 실행(저장된 설정 없음)이면 이 Mac에 맞는 방식을 자동 적용
-      if (!localStorage.getItem("settings")) setSettings((st) => ({ ...st, ...r.settings }));
-    });
-  }, []);
+    if (!firstRun.current || !rec) return;
+    setSettings((st) => ({ ...st, ...rec.settings }));
+    if (check) firstRun.current = false; // 점검 결과까지 반영했으면 이후엔 사용자 설정을 건드리지 않는다
+  }, [rec, check]);
   // 검증용 자동 적재: MINICUT_SMOKE_DIR 환경변수가 있을 때만 동작 (평소에는 아무 일도 하지 않음)
   const smokeDone = useRef(false);
   // 오른쪽 열 탭: 출력 설정 / 인코딩 큐
@@ -349,6 +359,7 @@ export default function App() {
       case "clear-finished": return void runner.clearFinished();
       case "recommend": return void (rec && setSettings((st) => ({ ...st, ...rec.settings })));
       case "shortcuts": return showShortcuts();
+      case "self-check": return void runCheck(true);
     }
   };
   useEffect(() => {
@@ -468,6 +479,8 @@ export default function App() {
   // 현재 설정으로 만들 수 있는지 검사 (에러/경고 표시)
   const issues = useMemo(() => {
     if (!clips.length) return { errors: [], warnings: [] };
+    const modeErr = caps ? modeProblem(settings, caps) : null;
+    if (modeErr) return { errors: [modeErr], warnings: [] };
     const miss = [...missing].filter((p) => clips.some((c) => c.path === p) || music.some((m) => m.path === p));
     if (miss.length)
       return { errors: [`원본을 찾을 수 없는 파일 ${miss.length}개: ${miss.map(E.basename).join(", ")} — 드라이브를 연결하거나 "다시 연결"로 바꿔 주세요`], warnings: [] };
@@ -477,7 +490,7 @@ export default function App() {
     } catch (e) {
       return { errors: [String(e instanceof Error ? e.message : e)], warnings: [] };
     }
-  }, [clips, music, settings, missing, withColor]);
+  }, [clips, music, settings, missing, withColor, caps]);
 
   const togglePause = () => {
     const next = !paused;
@@ -500,6 +513,34 @@ export default function App() {
 
   // ───────── 큐에 추가 (출력 폴더 + 파일명 규칙, 저장 창 없이) ─────────
   const outDir = settings.outputDir ?? defaultDir ?? "";
+
+  // ───────── 환경 점검 ─────────
+  const runCheck = useCallback(async (show: boolean) => {
+    if (show) setCheckOpen(true);
+    setCheckRunning(true);
+    try {
+      const r = await invoke<CheckReport>("self_check", { outDir: settings.askEachTime ? null : outDir || null });
+      setCheck(r);
+      const n = await isPermissionGranted().catch(() => null);
+      setNotifyOk(n);
+      // 첫 실행이거나 이대로는 인코딩할 수 없으면 자동으로 보여 준다
+      const worst = worstLevel(checkRows(r, { askEachTime: settings.askEachTime, notification: n }));
+      if (!localStorage.getItem("selfCheckSeen") || worst === "fail") setCheckOpen(true);
+      localStorage.setItem("selfCheckSeen", "1");
+    } catch (e) {
+      setError(`환경 점검 실패: ${String(e).slice(0, 200)}`);
+    } finally {
+      setCheckRunning(false);
+    }
+  }, [settings.askEachTime, outDir]);
+  const checkStarted = useRef(false);
+  useEffect(() => {
+    // 기본 출력 폴더를 알게 된 뒤 한 번 점검
+    if (checkStarted.current || defaultDir === null) return;
+    checkStarted.current = true;
+    void runCheck(false);
+  }, [defaultDir, runCheck]);
+  const problem = caps ? modeProblem(settings, caps) : null;
   const projectLabel = projectName === UNTITLED ? "" : projectName;
   const namePreview = useMemo(
     () => `${outDir}/${fileNameFromRule(settings.nameRule, { project: projectLabel, firstPath: clips[0]?.path ?? "", today: new Date() })}`,
@@ -690,6 +731,8 @@ export default function App() {
               onCompareColor={openCompare}
               presets={presets}
               tool={tool}
+              caps={caps}
+              onOpenCheck={() => void runCheck(true)}
               sysSummary={rec?.summary ?? null}
               onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
               onSavePreset={(name) => { setPresets((l) => savePreset(l, { name, settings, music })); setNotice(`프리셋 저장됨: ${name.trim()}`); }}
@@ -717,6 +760,18 @@ export default function App() {
         />
       </div>
     </div>
+    {checkOpen && (
+      <SelfCheck
+        report={check}
+        running={checkRunning}
+        askEachTime={settings.askEachTime}
+        notification={notifyOk}
+        modeProblem={problem}
+        onRerun={() => void runCheck(true)}
+        onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
+        onClose={() => setCheckOpen(false)}
+      />
+    )}
     {compare && (() => {
       const c = clips.find((x) => x.id === compare.clipId);
       const st = c && (c.colorStats ?? colorCache[c.path]);

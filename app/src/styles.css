@@ -185,3 +185,16 @@ label.check.inline { padding: 0; }
 .clip-style select { width: 100%; margin-top: 4px; background: #2a2e38; color: #c7cbd6; border: 1px solid #3a3f4b; border-radius: 5px; padding: 2px 4px; font-size: 11px; }
 .cmptarget { display: flex; gap: 6px; align-items: center; padding: 8px 12px 0; flex-wrap: wrap; }
 .cmptarget button.on { background: #3b6fe0; border-color: #4f84f5; }
+/* 환경 점검 */
+.modal.check { width: min(620px, 94vw); }
+.checkrows { list-style: none; margin: 0; padding: 8px 14px; display: grid; gap: 8px; }
+.checkrows li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
+.checkrows .mark { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #2a2e38; color: #8a90a0; }
+.checkrows li.ok .mark { background: #1f3a2a; color: #6fd39a; }
+.checkrows li.warn .mark { background: #3d3220; color: #f1b44c; }
+.checkrows li.fail .mark { background: #431f22; color: #ff8a8a; }
+.checkrows .hint { color: #b5bac6; margin-top: 2px; }
+.panel-head .ok { color: #6fd39a; } .panel-head .info { color: #b5bac6; } .panel-head .fail { color: #ff8a8a; }
+.checkfix { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 14px 8px; padding: 8px 10px; background: #2a2620; border-radius: 6px; }
+.checkfoot { display: flex; gap: 8px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid #2c3039; }
+.checkfoot .mono { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

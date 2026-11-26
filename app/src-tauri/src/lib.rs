@@ -9,7 +9,7 @@ fn bundled(name: &str) -> Option<std::path::PathBuf> {
     std::env::current_exe()
         .ok()
         .and_then(|e| e.parent().map(|d| d.join("../Resources/bin").join(name)))
-        .filter(|p| p.exists())
+        .and_then(|p| p.canonicalize().ok())
 }
 
 /// ffmpeg/ffprobe 위치: ① 앱에 번들된 것(Contents/Resources/bin) ② Homebrew/시스템 설치 순
@@ -358,6 +358,9 @@ struct SystemInfo {
     memory_gb: u32,
     apple_silicon: bool,
     hw_hevc: bool,
+    hw_h264: bool,
+    x265: bool,
+    x264: bool,
     has_vmaf: bool,
 }
 
@@ -381,14 +384,156 @@ fn ffmpeg_list(flag: &str) -> String {
 #[tauri::command]
 fn system_info() -> SystemInfo {
     let chip = sysctl("machdep.cpu.brand_string");
+    let enc = ffmpeg_list("-encoders");
     SystemInfo {
         apple_silicon: chip.starts_with("Apple"),
         chip,
         cores: sysctl("hw.ncpu").parse().unwrap_or(0),
         memory_gb: (sysctl("hw.memsize").parse::<u64>().unwrap_or(0) / (1024 * 1024 * 1024)) as u32,
-        hw_hevc: ffmpeg_list("-encoders").contains("hevc_videotoolbox"),
+        hw_hevc: enc.contains(" hevc_videotoolbox "),
+        hw_h264: enc.contains(" h264_videotoolbox "),
+        x265: enc.contains(" libx265 "),
+        x264: enc.contains(" libx264 "),
         has_vmaf: ffmpeg_list("-filters").contains("libvmaf"),
     }
+}
+
+// ───────── 환경 점검 (첫 실행 · 도움말 메뉴) ─────────
+
+/// 점검 대상 인코더 (앱이 쓰는 것)
+const CHECK_ENCODERS: [&str; 5] = ["hevc_videotoolbox", "h264_videotoolbox", "libx265", "libx264", "aac"];
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct CheckReport {
+    os_version: String,
+    ffmpeg_path: String,
+    bundled: bool,
+    /// `ffmpeg -version` 첫 줄. 실행 실패면 None
+    ffmpeg_version: Option<String>,
+    ffmpeg_error: Option<String>,
+    ffprobe_ok: bool,
+    /// CHECK_ENCODERS 중 이 ffmpeg에 있는 것
+    encoders: Vec<String>,
+    /// 하드웨어 인코딩 시험 결과: None = 성공, Some(이유) = 실패
+    hevc_error: Option<String>,
+    h264_error: Option<String>,
+    /// 같은 영상끼리 VMAF (정상이면 거의 100). 실패면 None
+    vmaf_score: Option<f64>,
+    vmaf_error: Option<String>,
+    /// 출력 폴더 쓰기 시험 (폴더가 주어진 경우만)
+    out_dir: Option<String>,
+    out_error: Option<String>,
+    out_free_bytes: Option<u64>,
+}
+
+/// stderr 끝부분 몇 줄 (오류 표시용)
+fn tail(bytes: &[u8]) -> String {
+    let s = String::from_utf8_lossy(bytes);
+    let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
+    lines[lines.len().saturating_sub(3)..].join("\n")
+}
+
+/// 짧은 시험 영상(테스트 패턴, 0.2초)을 실제로 인코딩해 본다. 인코더 목록에 있어도 기기가 지원하지 않으면 여기서 실패한다.
+fn try_encode(fmt: &str, codec_args: &[&str]) -> Option<String> {
+    let graph = format!("testsrc2=s=320x240:r=30:d=0.2,format={fmt}[v]");
+    match ffmpeg_cmd()
+        .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-filter_complex", &graph, "-map", "[v]"])
+        .args(codec_args)
+        .args(["-f", "null", "-"])
+        .output()
+    {
+        Ok(o) if o.status.success() => None,
+        Ok(o) => Some(tail(&o.stderr)),
+        Err(e) => Some(e.to_string()),
+    }
+}
+
+fn parse_vmaf_score(text: &str) -> Option<f64> {
+    text.lines().find_map(|l| l.split("VMAF score:").nth(1)).and_then(|v| v.trim().parse().ok())
+}
+
+/// 출력 폴더에 시험 파일을 썼다 지우고, 남은 용량을 잰다
+fn check_out_dir(dir: &str) -> (Option<String>, Option<u64>) {
+    if let Err(e) = ensure_dir(dir.to_string()) {
+        return (Some(e), None);
+    }
+    let probe = std::path::Path::new(dir).join(format!(".minicut-check-{}", std::process::id()));
+    if let Err(e) = std::fs::write(&probe, b"ok") {
+        return (Some(format!("쓸 수 없습니다: {e}")), None);
+    }
+    let _ = std::fs::remove_file(&probe);
+    (None, free_bytes(dir))
+}
+
+fn free_bytes(dir: &str) -> Option<u64> {
+    let c = std::ffi::CString::new(dir).ok()?;
+    let mut st: libc::statvfs = unsafe { std::mem::zeroed() };
+    if unsafe { libc::statvfs(c.as_ptr(), &mut st) } != 0 {
+        return None;
+    }
+    Some(st.f_bavail as u64 * st.f_frsize as u64)
+}
+
+/// 앱이 쓰는 구성요소가 이 Mac에서 실제로 동작하는지 점검한다 (1초 안팎)
+#[tauri::command]
+async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let (ffmpeg_version, ffmpeg_error) = match ffmpeg_cmd().args(["-hide_banner", "-version"]).output() {
+            Ok(o) if o.status.success() => (String::from_utf8_lossy(&o.stdout).lines().next().map(String::from), None),
+            Ok(o) => (None, Some(tail(&o.stderr))),
+            Err(e) => (None, Some(e.to_string())),
+        };
+        let ok = ffmpeg_version.is_some();
+        let ffprobe_ok = Command::new(bin("ffprobe")).arg("-version").output().is_ok_and(|o| o.status.success());
+        let list = if ok { ffmpeg_list("-encoders") } else { String::new() };
+        let encoders: Vec<String> = CHECK_ENCODERS.iter().filter(|e| list.contains(&format!(" {e} "))).map(|e| e.to_string()).collect();
+        let has = |e: &str| encoders.iter().any(|x| x == e);
+        let skip = || Some("인코더가 없습니다".to_string());
+        let hevc_error = if has("hevc_videotoolbox") {
+            try_encode("p010le", &["-c:v", "hevc_videotoolbox", "-q:v", "60", "-profile:v", "main10"])
+        } else {
+            skip()
+        };
+        let h264_error = if has("h264_videotoolbox") { try_encode("yuv420p", &["-c:v", "h264_videotoolbox", "-b:v", "2M"]) } else { skip() };
+        let (vmaf_score, vmaf_error) = if !ok {
+            (None, Some("ffmpeg를 실행할 수 없습니다".to_string()))
+        } else {
+            match ffmpeg_cmd()
+                .args(["-hide_banner", "-nostdin", "-filter_complex", "testsrc2=s=320x240:r=30:d=0.3,format=yuv420p,split[a][b];[a][b]libvmaf=n_threads=2"])
+                .args(["-f", "null", "-"])
+                .output()
+            {
+                Ok(o) => match parse_vmaf_score(&String::from_utf8_lossy(&o.stderr)) {
+                    Some(s) => (Some(s), None),
+                    None => (None, Some(tail(&o.stderr))),
+                },
+                Err(e) => (None, Some(e.to_string())),
+            }
+        };
+        let (out_error, out_free_bytes) = match out_dir.as_deref() {
+            Some(d) if !d.is_empty() => check_out_dir(d),
+            _ => (None, None),
+        };
+        CheckReport {
+            os_version: sysctl("kern.osproductversion"),
+            ffmpeg_path: bin("ffmpeg"),
+            bundled: bundled("ffmpeg").is_some(),
+            ffmpeg_version,
+            ffmpeg_error,
+            ffprobe_ok,
+            encoders,
+            hevc_error,
+            h264_error,
+            vmaf_score,
+            vmaf_error,
+            out_dir,
+            out_error,
+            out_free_bytes,
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[tauri::command]
@@ -574,7 +719,12 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
     )?;
     let view = Submenu::with_items(h, "보기", true, &[&P::fullscreen(h, Some("전체 화면"))?])?;
     let window = Submenu::with_items(h, "윈도우", true, &[&P::minimize(h, Some("최소화"))?, &P::maximize(h, Some("확대/축소"))?])?;
-    let help = Submenu::with_items(h, "도움말", true, &[&item("shortcuts", "단축키와 사용법", Some("CmdOrCtrl+/"))?])?;
+    let help = Submenu::with_items(
+        h,
+        "도움말",
+        true,
+        &[&item("shortcuts", "단축키와 사용법", Some("CmdOrCtrl+/"))?, &item("self-check", "환경 점검…", None)?],
+    )?;
     Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &window, &help])
 }
 
@@ -739,7 +889,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, save_queue, load_queue
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -760,6 +910,13 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vmaf_score_parse() {
+        assert_eq!(parse_vmaf_score("[Parsed_libvmaf_3 @ 0x1] VMAF score: 99.525191\n"), Some(99.525191));
+        assert_eq!(parse_vmaf_score("no score"), None);
+        assert_eq!(tail(b"a\n\nb\nc\nd\n"), "b\nc\nd");
+    }
 
     #[test]
     fn project_files_only() {

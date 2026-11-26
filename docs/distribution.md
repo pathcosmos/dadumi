@@ -14,7 +14,8 @@
 | 번들 ffmpeg | `--enable-gpl --enable-version3`, libx264·libx265 포함 → GPLv3 바이너리 [확인] |
 | 최소 macOS | 번들 ffmpeg와 라이브러리가 macOS 26.0 이상용(Homebrew 빌드). 앱 표시는 10.13 → 26 미만 Mac에서는 인코딩 실패 예상 [확인 / 실제 구형 OS 실행은 미확인] |
 | 아키텍처 | arm64만 (Intel Mac 불가) [확인] |
-| 저장소 | git 저장소 아님. `gh`는 로그인되어 있음(쓰기 권한 있음) [확인] |
+| 저장소 | 비공개 GitHub 저장소 `minicut`(main)로 올림 [확인] |
+| 설치에 필요한 것 | 사용자가 따로 설치할 구성요소 없음(ffmpeg 번들). 배포용 ffmpeg 빌드 방식은 `docs/runtime-deps.md` 참고 |
 | 앱 정보 | Cargo `authors = ["you"]`, `description = "A Tauri App"` 그대로 [확인] |
 
 ## 2. GitHub 릴리스로 배포 — 가능, 단 두 가지 수준

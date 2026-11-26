@@ -4,6 +4,7 @@ import { COLOR_STYLES, type ColorStyle } from "../core/color";
 import type { Preset } from "../core/presets";
 import { NAME_TOKENS } from "../core/naming";
 import type { VideoCodec } from "../core/project";
+import type { Caps } from "../core/selfCheck";
 
 const FPS = [23.976, 24, 25, 29.97, 30, 50, 59.94, 60];
 const CODECS: [VideoCodec, string][] = [
@@ -32,7 +33,7 @@ function Group({ id, title, summary, defaultOpen, children }: { id: string; titl
 
 /** 출력 설정 (탭 안). 큐에 추가 버튼은 오른쪽 열 아래 고정 영역에 있다. */
 export function OutputPanel({
-  s, onChange, presets, tool, sysSummary, onApplyRecommend, onSavePreset, onLoadPreset, onDeletePreset, outDir, namePreview, onPickDir, onPickLut, onCompareColor,
+  s, onChange, presets, tool, caps, onOpenCheck, sysSummary, onApplyRecommend, onSavePreset, onLoadPreset, onDeletePreset, outDir, namePreview, onPickDir, onPickLut, onCompareColor,
 }: {
   s: UiSettings;
   onChange: (s: UiSettings) => void;
@@ -45,6 +46,9 @@ export function OutputPanel({
   onCompareColor: () => void;
   presets: Preset[];
   tool: { path: string; bundled: boolean } | null;
+  /** 이 Mac에서 쓸 수 있는 인코더·기능 (환경 점검 결과). 없으면 모두 표시 */
+  caps: Caps | null;
+  onOpenCheck: () => void;
   sysSummary: string | null;
   onApplyRecommend: () => void;
   onSavePreset: (name: string) => void;
@@ -53,6 +57,10 @@ export function OutputPanel({
 }) {
   const [name, setName] = useState("");
   const [picked, setPicked] = useState("");
+  const codecOk = (c: VideoCodec) => !caps || { hevc_videotoolbox: caps.hwHevc, h264_videotoolbox: caps.hwH264, libx265: caps.x265, libx264: caps.x264 }[c];
+  const autoOk = !caps || (caps.hwHevc && caps.vmaf);
+  const softOk = !caps || caps.x265;
+  const NA = " — 이 Mac에서 사용 불가";
   const set = <K extends keyof UiSettings>(k: K, v: UiSettings[K]) => onChange({ ...s, [k]: v });
   const short = (p: string) => p.replace(/^\/Users\/[^/]+/, "~");
   const encSummary =
@@ -66,9 +74,12 @@ export function OutputPanel({
       <Group id="encode" title="인코딩" summary={encSummary} defaultOpen>
         <label>방식
           <select value={s.encodeMode} onChange={(e) => set("encodeMode", e.target.value as EncodeMode)}>
-            <option value="auto">자동 화질 (하드웨어, 권장)</option>
+            <option value="auto" disabled={!autoOk}>자동 화질 (하드웨어, 권장){autoOk ? "" : NA}</option>
             <option value="fixed">고정 비트레이트</option>
-            <option value="software">소프트웨어 2-pass (최고 효율, 매우 느림)</option>
+            {/* x265가 없는 ffmpeg(LGPL판)에서는 숨김. 지금 선택돼 있으면 사용 불가 표시로 남긴다 */}
+            {(softOk || s.encodeMode === "software") && (
+              <option value="software" disabled={!softOk}>소프트웨어 2-pass (최고 효율, 매우 느림){softOk ? "" : NA}</option>
+            )}
           </select>
         </label>
         {s.encodeMode === "auto" && (
@@ -86,7 +97,7 @@ export function OutputPanel({
         {s.encodeMode === "fixed" && (
           <label>코덱
             <select value={s.codec} onChange={(e) => set("codec", e.target.value as VideoCodec)}>
-              {CODECS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+              {CODECS.filter(([v]) => codecOk(v) || v === s.codec).map(([v, n]) => <option key={v} value={v} disabled={!codecOk(v)}>{n}{codecOk(v) ? "" : NA}</option>)}
             </select>
           </label>
         )}
@@ -190,6 +201,7 @@ export function OutputPanel({
         {sysSummary && <div className="small dim">{sysSummary}</div>}
         <button onClick={onApplyRecommend} title="이 Mac에 맞는 인코딩 방식으로 되돌림">추천 설정 적용</button>
         {tool && <div className="small dim" title={tool.path}>ffmpeg: {tool.bundled ? "앱에 포함됨" : "시스템 설치본 사용 중"}</div>}
+        <button onClick={onOpenCheck} title="ffmpeg·하드웨어 인코딩·화질 분석·출력 폴더·알림을 실제로 시험">환경 점검…</button>
       </Group>
     </section>
   );

@@ -8,6 +8,11 @@ export interface SystemInfo {
   appleSilicon: boolean;
   /** hevc_videotoolbox 사용 가능 */
   hwHevc: boolean;
+  /** h264_videotoolbox 사용 가능 (없으면 hwHevc와 같다고 봄) */
+  hwH264?: boolean;
+  /** 이 ffmpeg에 x265 / x264가 있는지 (LGPL 빌드에는 없음, 없으면 있다고 봄) */
+  x265?: boolean;
+  x264?: boolean;
   /** libvmaf 필터 사용 가능 (자동 화질 분석에 필요) */
   hasVmaf: boolean;
 }
@@ -29,8 +34,11 @@ export function recommend(info: SystemInfo): Recommendation {
     return { settings: { encodeMode: "auto", codec: "hevc_videotoolbox" }, summary: `${hw} — 하드웨어 HEVC + 영상별 자동 화질 분석` };
   if (info.hwHevc)
     return { settings: { encodeMode: "fixed", codec: "hevc_videotoolbox" }, summary: `${hw} — 하드웨어 HEVC (화질 분석 필터 없음, 고정 비트레이트)` };
-  return {
-    settings: { encodeMode: "software", codec: "libx265" },
-    summary: `${hw} — 하드웨어 HEVC 인코더 없음, 소프트웨어 x265 2-pass (느림)`,
-  };
+  if (info.hwH264 ?? false)
+    return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: `${hw} — 하드웨어 H.264 (HEVC 인코더 없음, 고정 비트레이트)` };
+  if (info.x265 ?? true)
+    return { settings: { encodeMode: "software", codec: "libx265" }, summary: `${hw} — 하드웨어 인코더 없음, 소프트웨어 x265 2-pass (느림)` };
+  if (info.x264 ?? true)
+    return { settings: { encodeMode: "fixed", codec: "libx264" }, summary: `${hw} — 하드웨어 인코더 없음, 소프트웨어 H.264 (느림)` };
+  return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: `${hw} — 쓸 수 있는 영상 인코더가 없습니다 (환경 점검 참고)` };
 }
