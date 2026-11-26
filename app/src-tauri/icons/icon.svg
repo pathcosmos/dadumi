@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <!-- Dadumi app icon: D자(딥 그린) 안에 타임라인 클립(민트)과 재생 헤드. macOS 아이콘 격자(824px 둥근 사각, 여백 100px) 기준 -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBFAF6"/>
+      <stop offset="1" stop-color="#ECE8DF"/>
+    </linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#245A4B"/>
+      <stop offset="1" stop-color="#1A4539"/>
+    </linearGradient>
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.22"/>
+    </filter>
+  </defs>
+
+  <!-- 배경: 오프화이트 둥근 사각 -->
+  <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" ry="184.5" fill="none" stroke="#000" stroke-opacity="0.06"/>
+
+  <!-- D: 왼쪽은 곧고 모서리만 둥글게, 오른쪽은 반원 -->
+  <path d="M 280 240 H 519.5 A 272.5 272.5 0 0 1 519.5 785 H 280 A 48 48 0 0 1 232 737 V 288 A 48 48 0 0 1 280 240 Z" fill="url(#d)"/>
+
+  <!-- 타임라인 클립 -->
+  <rect x="286" y="392" width="408" height="116" rx="30" fill="#D8F1E2"/>
+  <rect x="286" y="554" width="148" height="116" rx="30" fill="#D8F1E2"/>
+  <rect x="465" y="554" width="229" height="116" rx="30" fill="#8FCDA8"/>
+
+  <!-- 재생 헤드와 깃발 -->
+  <rect x="493.5" y="297" width="11" height="429" rx="5.5" fill="#FFFFFF"/>
+  <path d="M 499 297 L 561 331 Q 566 334 561 337 L 499 371 Z" fill="#FFFFFF"/>
+</svg>

@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/logo.png" width="128" alt="Dadumi 아이콘"></p>
+
 # Dadumi (다듬이)
 
 > **Cut. Refine. Create.** — 가볍게 자르고, 다듬고, 완성하는 macOS 영상 편집기 · by pathcosmos
