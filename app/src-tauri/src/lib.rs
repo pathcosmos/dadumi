@@ -1,0 +1,848 @@
+use serde::Serialize;
+use std::collections::{HashMap, VecDeque};
+use std::io::{BufRead, BufReader};
+use std::sync::{Arc, Mutex};
+use std::process::{Command, Stdio};
+use tauri::{AppHandle, Emitter, Manager, State};
+
+fn bundled(name: &str) -> Option<std::path::PathBuf> {
+    std::env::current_exe()
+        .ok()
+        .and_then(|e| e.parent().map(|d| d.join("../Resources/bin").join(name)))
+        .filter(|p| p.exists())
+}
+
+/// ffmpeg/ffprobe 위치: ① 앱에 번들된 것(Contents/Resources/bin) ② Homebrew/시스템 설치 순
+fn bin(name: &str) -> String {
+    if let Some(p) = bundled(name) {
+        return p.to_string_lossy().into_owned();
+    }
+    for dir in ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"] {
+        let p = format!("{dir}/{name}");
+        if std::path::Path::new(&p).exists() {
+            return p;
+        }
+    }
+    name.to_string()
+}
+
+/// ffmpeg 실행 명령
+fn ffmpeg_cmd() -> Command {
+    Command::new(bin("ffmpeg"))
+}
+
+/// 앱이 비정상 종료(강제 종료, 크래시)되면 ffmpeg가 고아로 남아 계속 돈다(ffmpeg는 SIGPIPE를 무시함).
+/// 그래서 작업마다 작은 감시 프로세스를 붙여, 앱 프로세스가 사라지면 ffmpeg를 종료하고 임시 출력(.part)을 지운다.
+/// ffmpeg가 먼저 끝나면 감시 프로세스도 곧 끝난다.
+fn spawn_reaper(app_pid: u32, child_pid: u32, part: Option<&str>) {
+    let script = r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done
+if ! kill -0 "$1" 2>/dev/null; then kill -9 "$2" 2>/dev/null; [ -n "$3" ] && rm -f "$3"; fi"#;
+    let _ = Command::new("/bin/sh")
+        .args(["-c", script, "minicut-reaper", &app_pid.to_string(), &child_pid.to_string(), part.unwrap_or("")])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn();
+}
+
+#[derive(Serialize)]
+struct ToolInfo {
+    path: String,
+    bundled: bool,
+}
+
+/// 사용 중인 ffmpeg 위치 (번들인지 시스템 설치인지 화면에 표시용)
+#[tauri::command]
+fn tool_info() -> ToolInfo {
+    ToolInfo { path: bin("ffmpeg"), bundled: bundled("ffmpeg").is_some() }
+}
+
+#[derive(Serialize)]
+struct MediaInfo {
+    duration: f64,
+    width: Option<u32>,
+    height: Option<u32>,
+    has_audio: bool,
+    fps: Option<f64>,
+    /// r_frame_rate 원문 (예: "60000/1001") — 출력 fps를 원본과 정확히 맞추는 데 사용
+    fps_expr: Option<String>,
+}
+
+#[tauri::command]
+fn probe(path: String) -> Result<MediaInfo, String> {
+    let out = Command::new(bin("ffprobe"))
+        .args(["-v", "error", "-show_streams", "-show_format", "-of", "json", &path])
+        .output()
+        .map_err(|e| e.to_string())?;
+    if !out.status.success() {
+        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
+    }
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
+    let streams = v["streams"].as_array().cloned().unwrap_or_default();
+    let video = streams.iter().find(|s| s["codec_type"] == "video");
+    Ok(MediaInfo {
+        duration: v["format"]["duration"].as_str().and_then(|d| d.parse().ok()).unwrap_or(0.0),
+        width: video.and_then(|s| s["width"].as_u64()).map(|x| x as u32),
+        height: video.and_then(|s| s["height"].as_u64()).map(|x| x as u32),
+        has_audio: streams.iter().any(|s| s["codec_type"] == "audio"),
+        fps_expr: video
+            .and_then(|s| s["r_frame_rate"].as_str())
+            .filter(|r| r.split_once('/').is_some_and(|(n, d)| n.parse::<u64>().is_ok() && d.parse::<u64>().is_ok_and(|d| d > 0)))
+            .map(String::from),
+        fps: video.and_then(|s| s["r_frame_rate"].as_str()).and_then(|r| {
+            let (n, d) = r.split_once('/')?;
+            let (n, d): (f64, f64) = (n.parse().ok()?, d.parse().ok()?);
+            if d > 0.0 { Some(n / d) } else { None }
+        }),
+    })
+}
+
+#[derive(Serialize, Clone)]
+struct Progress {
+    job_id: String,
+    /// 0.0 ~ 1.0
+    ratio: f64,
+    done: bool,
+    ok: bool,
+    /// 실패 시 ffmpeg stderr 마지막 줄들
+    error: Option<String>,
+}
+
+/// 실행 중인 작업의 pid (취소용)
+#[derive(Default)]
+struct Running(Mutex<HashMap<String, u32>>);
+
+/// 인코딩 중인 작업의 임시 출력(.part) 경로 — 앱 종료 시 정리용
+#[derive(Default)]
+struct Parts(Mutex<HashMap<String, String>>);
+
+/// 사용자가 "그래도 종료"를 선택했는지
+#[derive(Default)]
+struct AllowExit(std::sync::atomic::AtomicBool);
+
+/// 화면의 큐에 실행 중인 작업이 있는지 (분석 단계의 ffmpeg 실행 사이 틈까지 포함하기 위해 화면이 알려 준다)
+#[derive(Default)]
+struct QueueBusy(std::sync::atomic::AtomicBool);
+
+#[tauri::command]
+fn set_busy(state: State<'_, QueueBusy>, busy: bool) {
+    state.0.store(busy, std::sync::atomic::Ordering::SeqCst);
+}
+
+/// .part 경로가 맞는지 확인하고 최종 경로를 돌려준다 (임의 파일 삭제/이동 방지)
+fn final_of_part(part: &str) -> Option<String> {
+    part.strip_suffix(".part").filter(|f| !f.is_empty()).map(String::from)
+}
+
+/// 앱이 비정상 종료돼 남은 임시 출력(.part)을 지운다
+#[tauri::command]
+fn remove_part(path: String) -> Result<(), String> {
+    if final_of_part(&path).is_none() {
+        return Err(".part 파일이 아닙니다".into());
+    }
+    let p = std::path::Path::new(&path);
+    if p.is_file() {
+        std::fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+/// 실행 중인 ffmpeg를 모두 즉시 종료하고 임시 출력(.part)을 지운다 (앱 종료 시)
+fn kill_all_and_cleanup(app: &AppHandle) {
+    let pids: Vec<u32> = app.state::<Running>().0.lock().unwrap().values().copied().collect();
+    for pid in pids {
+        unsafe {
+            libc::kill(pid as i32, libc::SIGKILL);
+        }
+    }
+    let parts: Vec<String> = app.state::<Parts>().0.lock().unwrap().values().cloned().collect();
+    for p in parts {
+        let _ = std::fs::remove_file(p);
+    }
+}
+
+/// 사용자가 종료 확인 창에서 "종료"를 고른 뒤 호출
+#[tauri::command]
+fn quit_now(app: AppHandle) {
+    app.state::<AllowExit>().0.store(true, std::sync::atomic::Ordering::SeqCst);
+    kill_all_and_cleanup(&app);
+    app.exit(0);
+}
+
+fn has_running(app: &AppHandle) -> bool {
+    app.state::<QueueBusy>().0.load(std::sync::atomic::Ordering::SeqCst)
+        || !app.state::<Running>().0.lock().unwrap().is_empty()
+        || !app.state::<Parts>().0.lock().unwrap().is_empty()
+}
+
+/// 임시 작업 폴더 (샘플 인코딩, 2-pass 로그). 이 폴더 밖의 파일은 삭제/조회하지 않는다.
+fn work_dir() -> std::path::PathBuf {
+    let d = std::env::temp_dir().join("minicut");
+    let _ = std::fs::create_dir_all(&d);
+    d
+}
+
+#[tauri::command]
+fn temp_dir() -> String {
+    work_dir().to_string_lossy().into_owned()
+}
+
+fn in_work_dir(path: &str) -> Result<std::path::PathBuf, String> {
+    let p = std::path::PathBuf::from(path);
+    if p.starts_with(work_dir()) && !p.components().any(|c| c.as_os_str() == "..") {
+        Ok(p)
+    } else {
+        Err("임시 폴더 밖의 경로입니다".into())
+    }
+}
+
+#[tauri::command]
+fn file_size(path: String) -> Result<u64, String> {
+    std::fs::metadata(in_work_dir(&path)?).map(|m| m.len()).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn remove_temp_file(path: String) -> Result<(), String> {
+    let p = in_work_dir(&path)?;
+    if p.exists() {
+        std::fs::remove_file(p).map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+#[derive(Serialize)]
+struct RunResult {
+    ok: bool,
+    /// stderr 끝부분 (VMAF 점수, 오류 메시지 확인용)
+    output: String,
+}
+
+/// ffmpeg를 한 번 실행하고 끝날 때까지 기다린다 (화질 분석용). 취소 시 `cancel_render`가 같은 job_id로 종료시킨다.
+#[tauri::command]
+async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<String>) -> Result<RunResult, String> {
+    let mut child = ffmpeg_cmd()
+        .args(&args)
+        .stdout(Stdio::null())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    running.0.lock().unwrap().insert(job_id.clone(), child.id());
+    spawn_reaper(std::process::id(), child.id(), None);
+    let stderr = child.stderr.take().ok_or("no stderr")?;
+    let res = tauri::async_runtime::spawn_blocking(move || {
+        let mut text = String::new();
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            text.push_str(&line);
+            text.push('\n');
+            if text.len() > 8000 {
+                text = text[text.len() - 4000..].to_string();
+            }
+        }
+        let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+        (ok, text)
+    })
+    .await
+    .map_err(|e| e.to_string());
+    running.0.lock().unwrap().remove(&job_id);
+    let (ok, mut output) = res?;
+    if output.len() > 4000 {
+        output = output[output.len() - 4000..].to_string();
+    }
+    Ok(RunResult { ok, output })
+}
+
+/// 패스들을 순서대로 실행하고(마지막이 최종 출력) `render-progress` 이벤트로 전체 진행률을 보낸다.
+/// 인자 배열은 TS 명령 생성기가 만든다. 2-pass 로그 파일은 끝난 뒤 정리한다.
+#[tauri::command]
+fn render(
+    app: AppHandle,
+    job_id: String,
+    passes: Vec<Vec<String>>,
+    total_duration: f64,
+    pass_log_prefix: Option<String>,
+    output_part: String,
+    output_final: String,
+) -> Result<(), String> {
+    if passes.is_empty() {
+        return Err("실행할 패스가 없습니다".into());
+    }
+    if final_of_part(&output_part).as_deref() != Some(output_final.as_str()) {
+        return Err("임시 출력 경로가 올바르지 않습니다".into());
+    }
+    app.state::<Parts>().0.lock().unwrap().insert(job_id.clone(), output_part.clone());
+    let n = passes.len() as f64;
+    std::thread::spawn(move || {
+        let mut ok = true;
+        let mut error: Option<String> = None;
+        for (i, args) in passes.iter().enumerate() {
+            let mut child = match ffmpeg_cmd().args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+                Ok(c) => c,
+                Err(e) => {
+                    ok = false;
+                    error = Some(e.to_string());
+                    break;
+                }
+            };
+            app.state::<Running>().0.lock().unwrap().insert(job_id.clone(), child.id());
+            spawn_reaper(std::process::id(), child.id(), Some(&output_part));
+            let stdout = child.stdout.take().unwrap();
+            let stderr = child.stderr.take().unwrap();
+
+            // stderr는 반드시 비워야 파이프가 막히지 않는다. 마지막 20줄만 보관.
+            let tail: Arc<Mutex<VecDeque<String>>> = Arc::new(Mutex::new(VecDeque::new()));
+            let tail2 = tail.clone();
+            let reader = std::thread::spawn(move || {
+                for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                    let mut t = tail2.lock().unwrap();
+                    if t.len() >= 20 {
+                        t.pop_front();
+                    }
+                    t.push_back(line);
+                }
+            });
+
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                if let Some(us) = line.strip_prefix("out_time_us=").and_then(|x| x.trim().parse::<f64>().ok()) {
+                    let r = (us / 1e6 / total_duration).clamp(0.0, 1.0);
+                    let _ = app.emit(
+                        "render-progress",
+                        Progress { job_id: job_id.clone(), ratio: (i as f64 + r) / n, done: false, ok: true, error: None },
+                    );
+                }
+            }
+            let pass_ok = child.wait().map(|s| s.success()).unwrap_or(false);
+            let _ = reader.join();
+            app.state::<Running>().0.lock().unwrap().remove(&job_id);
+            if !pass_ok {
+                ok = false;
+                error = Some(tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n"));
+                break;
+            }
+        }
+        if let Some(prefix) = pass_log_prefix {
+            // 로그 파일 정리: 임시 폴더 안에서 접두사가 같은 파일만
+            let prefix = std::path::PathBuf::from(prefix);
+            if let (Some(dir), Some(name)) = (prefix.parent(), prefix.file_name().and_then(|n| n.to_str())) {
+                if dir == work_dir() {
+                    if let Ok(rd) = std::fs::read_dir(dir) {
+                        for e in rd.flatten() {
+                            if e.file_name().to_string_lossy().starts_with(name) {
+                                let _ = std::fs::remove_file(e.path());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // 성공하면 임시 파일을 최종 이름으로, 실패·취소면 임시 파일 삭제 (미완성 파일이 최종 이름으로 남지 않게)
+        if ok {
+            if let Err(e) = std::fs::rename(&output_part, &output_final) {
+                ok = false;
+                error = Some(format!("출력 파일 이름 변경 실패: {e}"));
+                let _ = std::fs::remove_file(&output_part);
+            }
+        } else {
+            let _ = std::fs::remove_file(&output_part);
+        }
+        app.state::<Parts>().0.lock().unwrap().remove(&job_id);
+        let _ = app.emit("render-progress", Progress { job_id, ratio: if ok { 1.0 } else { 0.0 }, done: true, ok, error });
+    });
+    Ok(())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct SystemInfo {
+    chip: String,
+    cores: u32,
+    memory_gb: u32,
+    apple_silicon: bool,
+    hw_hevc: bool,
+    has_vmaf: bool,
+}
+
+fn sysctl(key: &str) -> String {
+    Command::new("sysctl")
+        .args(["-n", key])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+fn ffmpeg_list(flag: &str) -> String {
+    Command::new(bin("ffmpeg"))
+        .args(["-hide_banner", flag])
+        .output()
+        .map(|o| String::from_utf8_lossy(&o.stdout).into_owned())
+        .unwrap_or_default()
+}
+
+/// 실행 중인 Mac의 칩/코어/메모리와 사용 가능한 인코더 (추천 설정 판단용)
+#[tauri::command]
+fn system_info() -> SystemInfo {
+    let chip = sysctl("machdep.cpu.brand_string");
+    SystemInfo {
+        apple_silicon: chip.starts_with("Apple"),
+        chip,
+        cores: sysctl("hw.ncpu").parse().unwrap_or(0),
+        memory_gb: (sysctl("hw.memsize").parse::<u64>().unwrap_or(0) / (1024 * 1024 * 1024)) as u32,
+        hw_hevc: ffmpeg_list("-encoders").contains("hevc_videotoolbox"),
+        has_vmaf: ffmpeg_list("-filters").contains("libvmaf"),
+    }
+}
+
+#[tauri::command]
+fn cancel_render(running: State<'_, Running>, job_id: String) -> Result<(), String> {
+    if let Some(pid) = running.0.lock().unwrap().get(&job_id) {
+        Command::new("kill").args(["-TERM", &pid.to_string()]).status().map_err(|e| e.to_string())?;
+    }
+    Ok(())
+}
+
+fn queue_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("queue.json"))
+}
+
+/// 큐를 파일에 저장 (임시 파일에 쓴 뒤 rename — 도중 종료돼도 깨지지 않게)
+#[tauri::command]
+fn save_queue(app: AppHandle, json: String) -> Result<(), String> {
+    let path = queue_file(&app)?;
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, json).map_err(|e| e.to_string())?;
+    std::fs::rename(tmp, path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn load_queue(app: AppHandle) -> Result<String, String> {
+    let path = queue_file(&app)?;
+    Ok(std::fs::read_to_string(path).unwrap_or_else(|_| "[]".to_string()))
+}
+
+/// 검증용: MINICUT_SMOKE_DIR 환경변수가 있으면 실행 인자 영상으로 작업 1개를 자동 적재한다 (평소에는 None)
+#[tauri::command]
+fn smoke_dir() -> Option<String> {
+    std::env::var("MINICUT_SMOKE_DIR").ok().filter(|d| !d.is_empty())
+}
+
+// ───────── 프로젝트 파일 ─────────
+
+const PROJECT_EXT: &str = ".minicut";
+
+fn project_path_ok(path: &str) -> Result<(), String> {
+    if path.ends_with(PROJECT_EXT) && path.len() > PROJECT_EXT.len() {
+        Ok(())
+    } else {
+        Err(format!("프로젝트 파일({PROJECT_EXT})이 아닙니다"))
+    }
+}
+
+/// 임시 파일에 쓴 뒤 이름 변경 (도중 종료돼도 기존 파일이 깨지지 않게)
+fn write_atomic(path: &std::path::Path, text: &str) -> Result<(), String> {
+    let tmp = path.with_extension("minicut-tmp");
+    std::fs::write(&tmp, text).map_err(|e| e.to_string())?;
+    std::fs::rename(&tmp, path).map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+fn read_project_file(path: String) -> Result<String, String> {
+    project_path_ok(&path)?;
+    std::fs::read_to_string(&path).map_err(|e| format!("프로젝트를 열 수 없습니다: {e}"))
+}
+
+#[tauri::command]
+fn write_project_file(path: String, json: String) -> Result<(), String> {
+    project_path_ok(&path)?;
+    write_atomic(std::path::Path::new(&path), &json).map_err(|e| format!("프로젝트를 저장할 수 없습니다: {e}"))
+}
+
+fn current_project_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    let dir = app.path().app_data_dir().map_err(|e| e.to_string())?;
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    Ok(dir.join("current-project.minicut"))
+}
+
+/// 자동 저장 슬롯: 앱을 다시 켜면 마지막 편집 상태를 복원한다
+#[tauri::command]
+fn save_current_project(app: AppHandle, json: String) -> Result<(), String> {
+    write_atomic(&current_project_file(&app)?, &json)
+}
+
+#[tauri::command]
+fn load_current_project(app: AppHandle) -> Result<Option<String>, String> {
+    Ok(std::fs::read_to_string(current_project_file(&app)?).ok())
+}
+
+/// 경로마다 파일이 있는지 (원본 없음 표시용: 외장 드라이브 분리, 삭제, 이동)
+#[tauri::command]
+fn paths_exist(paths: Vec<String>) -> Vec<bool> {
+    paths.iter().map(|p| std::path::Path::new(p).is_file()).collect()
+}
+
+/// 앱 메뉴: 카테고리별 구성. 앱 동작은 "menu-command" 이벤트로 화면에 전달한다.
+/// B·I·O·Delete 같은 한 글자 단축키는 메뉴에 걸면 입력칸 타이핑을 가로채므로 이름에 안내만 하고 실제 처리는 편집기가 한다.
+fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
+    let h = app.handle();
+    let item = |id: &str, label: &str, accel: Option<&str>| MenuItem::with_id(h, format!("minicut-{id}"), label, true, accel);
+    let sep = || P::separator(h);
+
+    let app_menu = Submenu::with_items(
+        h,
+        "MiniCut",
+        true,
+        &[
+            &P::about(h, Some("MiniCut 정보"), Some(AboutMetadata { name: Some("MiniCut".into()), ..Default::default() }))?,
+            &sep()?,
+            &P::services(h, Some("서비스"))?,
+            &sep()?,
+            &P::hide(h, Some("MiniCut 가리기"))?,
+            &P::hide_others(h, Some("기타 가리기"))?,
+            &P::show_all(h, Some("모두 보기"))?,
+            &sep()?,
+            // macOS 기본 Quit은 종료 가로채기를 거치지 않으므로 일반 항목으로 (인코딩 중이면 확인)
+            &MenuItem::with_id(h, "minicut-quit", "MiniCut 종료", true, Some("CmdOrCtrl+Q"))?,
+        ],
+    )?;
+    let file = Submenu::with_items(
+        h,
+        "파일",
+        true,
+        &[
+            &item("new", "새 프로젝트", Some("CmdOrCtrl+N"))?,
+            &item("open", "프로젝트 열기…", Some("CmdOrCtrl+O"))?,
+            &sep()?,
+            &item("save", "저장", Some("CmdOrCtrl+S"))?,
+            &item("save-as", "다른 이름으로 저장…", Some("Shift+CmdOrCtrl+S"))?,
+            &sep()?,
+            &item("add-video", "영상 파일 추가…", Some("Shift+CmdOrCtrl+I"))?,
+            &item("add-music", "음악 파일 추가…", Some("Shift+CmdOrCtrl+M"))?,
+            &sep()?,
+            &P::close_window(h, Some("창 닫기"))?,
+        ],
+    )?;
+    let edit = Submenu::with_items(
+        h,
+        "편집",
+        true,
+        &[
+            &item("undo", "실행 취소", Some("CmdOrCtrl+Z"))?,
+            &item("redo", "다시 실행", Some("Shift+CmdOrCtrl+Z"))?,
+            &sep()?,
+            &P::cut(h, Some("오려두기"))?,
+            &P::copy(h, Some("복사하기"))?,
+            &P::paste(h, Some("붙여넣기"))?,
+            &P::select_all(h, Some("전체 선택 (입력칸)"))?,
+            &sep()?,
+            &item("split", "재생 위치에서 자르기        B", None)?,
+            &item("delete-pieces", "선택한 조각 삭제        Delete", None)?,
+            &item("merge-selected", "선택한 조각 합치기 (컴파운드)", None)?,
+            &item("merge-all", "모두 합치기 (컴파운드)", None)?,
+            &sep()?,
+            &item("select-pieces", "모든 조각 선택", None)?,
+            &item("clear-selection", "선택 해제        Esc", None)?,
+        ],
+    )?;
+    let playback = Submenu::with_items(
+        h,
+        "재생",
+        true,
+        &[
+            &item("play", "재생 / 일시정지        Space", None)?,
+            &item("go-start", "처음으로        Home", None)?,
+            &item("go-end", "끝으로        End", None)?,
+            &sep()?,
+            &item("mark-in", "범위 시작점        I", None)?,
+            &item("mark-out", "범위 끝점        O", None)?,
+            &item("cut-range", "범위 잘라내기", None)?,
+        ],
+    )?;
+    let encode = Submenu::with_items(
+        h,
+        "인코딩",
+        true,
+        &[
+            &item("enqueue", "큐에 추가", Some("CmdOrCtrl+E"))?,
+            &item("enqueue-each", "파일마다 따로 큐에 추가", Some("Shift+CmdOrCtrl+E"))?,
+            &sep()?,
+            &item("queue-pause", "큐 일시정지 / 재개", None)?,
+            &item("clear-finished", "끝난 작업 정리", None)?,
+            &sep()?,
+            &item("recommend", "이 Mac에 맞는 추천 설정 적용", None)?,
+        ],
+    )?;
+    let view = Submenu::with_items(h, "보기", true, &[&P::fullscreen(h, Some("전체 화면"))?])?;
+    let window = Submenu::with_items(h, "윈도우", true, &[&P::minimize(h, Some("최소화"))?, &P::maximize(h, Some("확대/축소"))?])?;
+    let help = Submenu::with_items(h, "도움말", true, &[&item("shortcuts", "단축키와 사용법", Some("CmdOrCtrl+/"))?])?;
+    Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &window, &help])
+}
+
+// ───────── 출력 폴더 ─────────
+
+/// 기본 출력 폴더: ~/Movies/MiniCut
+#[tauri::command]
+fn default_output_dir() -> Option<String> {
+    std::env::var("HOME").ok().map(|h| format!("{h}/Movies/MiniCut"))
+}
+
+/// 출력 폴더가 없으면 만든다 (홈 폴더나 외장 볼륨 아래만)
+#[tauri::command]
+fn ensure_dir(path: String) -> Result<(), String> {
+    let home = std::env::var("HOME").unwrap_or_default();
+    let ok = (!home.is_empty() && path.starts_with(&format!("{home}/"))) || path.starts_with("/Volumes/") || path.starts_with("/private/tmp/") || path.starts_with("/tmp/");
+    if !ok || path.contains("/../") {
+        return Err("출력 폴더는 홈 폴더나 외장 드라이브 안이어야 합니다".into());
+    }
+    std::fs::create_dir_all(&path).map_err(|e| format!("출력 폴더를 만들 수 없습니다: {e}"))
+}
+
+/// Finder에서 파일 위치 보기
+#[tauri::command]
+fn reveal_in_finder(path: String) -> Result<(), String> {
+    if !std::path::Path::new(&path).exists() {
+        return Err("파일이 없습니다 (이동되었거나 삭제됨)".into());
+    }
+    Command::new("open").args(["-R", &path]).status().map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+// ───────── 색 분석 ─────────
+
+#[derive(Serialize, Debug, PartialEq)]
+struct ColorSample {
+    lo: f64,
+    hi: f64,
+    avg: f64,
+    sat: f64,
+}
+
+/// ffmpeg signalstats(metadata=print) 출력에서 밝기 10%/90%/평균, 평균 채도를 읽는다 (값/255)
+fn parse_signalstats(text: &str) -> Option<ColorSample> {
+    let get = |k: &str| -> Option<f64> {
+        let key = format!("lavfi.signalstats.{k}=");
+        text.lines().find_map(|l| l.split(&key).nth(1)).and_then(|v| v.trim().parse().ok())
+    };
+    Some(ColorSample { lo: get("YLOW")? / 255.0, hi: get("YHIGH")? / 255.0, avg: get("YAVG")? / 255.0, sat: get("SATAVG")? })
+}
+
+/// 파일의 여러 지점에서 프레임 하나씩 뽑아 색 통계를 잰다 (출력과 같은 리미티드 레인지로 변환 후).
+/// 파일을 넣을 때 백그라운드로 실행해 클립별 고정 보정값을 만든다.
+#[tauri::command]
+async fn analyze_color(path: String, duration: f64, samples: u32) -> Result<Vec<ColorSample>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let n = samples.clamp(1, 24);
+        let mut out = Vec::new();
+        for k in 0..n {
+            let t = duration * (k as f64 + 0.5) / n as f64;
+            let o = ffmpeg_cmd()
+                .args(["-hide_banner", "-nostdin", "-ss", &format!("{t:.3}"), "-i", &path, "-frames:v", "1", "-an"])
+                .args(["-vf", "scale=640:-2:out_range=limited,format=yuv420p,signalstats,metadata=print", "-f", "null", "-"])
+                .output()
+                .map_err(|e| e.to_string())?;
+            if let Some(s) = parse_signalstats(&String::from_utf8_lossy(&o.stderr)) {
+                out.push(s);
+            }
+        }
+        if out.is_empty() {
+            Err("색 분석 실패: 프레임을 읽을 수 없습니다".to_string())
+        } else {
+            Ok(out)
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 색 스타일 비교용: 원본 한 프레임에 필터를 적용해 JPG로 만든다 (실제 인코딩과 같은 ffmpeg 필터 → 정확한 미리보기).
+/// 결과는 작업 폴더(앱 시작 때 비워짐)에 저장하고 경로를 돌려준다.
+#[tauri::command]
+async fn render_frame(path: String, time: f64, filter: String, name: String) -> Result<String, String> {
+    if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
+        return Err("잘못된 이름".into());
+    }
+    let dir = work_dir().join("frames");
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let out = dir.join(format!("{name}.jpg"));
+    let out_s = out.to_string_lossy().into_owned();
+    let vf = if filter.is_empty() {
+        "scale=640:-2:out_range=limited,format=yuv420p".to_string()
+    } else {
+        format!("scale=640:-2:out_range=limited,format=yuv420p,{filter}")
+    };
+    let o2 = out_s.clone();
+    let st = tauri::async_runtime::spawn_blocking(move || {
+        ffmpeg_cmd()
+            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-y", "-ss", &format!("{time:.3}"), "-i", &path, "-frames:v", "1", "-an"])
+            .args(["-vf", &vf, "-q:v", "3", &o2])
+            .output()
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| e.to_string())?;
+    if !st.status.success() {
+        return Err(format!("프레임을 만들 수 없습니다: {}", String::from_utf8_lossy(&st.stderr)));
+    }
+    Ok(out_s)
+}
+
+/// 실행 인자로 받은 파일 경로 (예: `open -a MiniCut --args 파일.mp4`)
+#[tauri::command]
+fn startup_files() -> Vec<String> {
+    std::env::args().skip(1).filter(|a| !a.starts_with('-') && std::path::Path::new(a).is_file()).collect()
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    // 지난 실행에서 남은 분석용 임시 파일과 2-pass 로그 정리 (작업 폴더 안만)
+    if let Ok(rd) = std::fs::read_dir(work_dir()) {
+        for e in rd.flatten() {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
+        .plugin(tauri_plugin_notification::init())
+        .manage(Running::default())
+        .manage(Parts::default())
+        .manage(AllowExit::default())
+        .manage(QueueBusy::default())
+        .setup(|app| {
+            let menu = build_menu(app)?;
+            app.set_menu(menu)?;
+            Ok(())
+        })
+        .on_menu_event(|app, event| {
+            let id = event.id().as_ref();
+            if id == "minicut-quit" {
+                if has_running(app) {
+                    let _ = app.emit("exit-requested", ());
+                } else {
+                    app.exit(0);
+                }
+            } else if let Some(cmd) = id.strip_prefix("minicut-") {
+                // 프로젝트/편집 명령은 화면에서 처리
+                let _ = app.emit("menu-command", cmd.to_string());
+            }
+        })
+        .on_window_event(|window, event| {
+            // 인코딩 중 창을 닫으려 하면 막고 화면에 확인을 요청한다
+            if let tauri::WindowEvent::CloseRequested { api, .. } = event {
+                let app = window.app_handle();
+                if has_running(app) && !app.state::<AllowExit>().0.load(std::sync::atomic::Ordering::SeqCst) {
+                    api.prevent_close();
+                    let _ = app.emit("exit-requested", ());
+                }
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
+            remove_temp_file, remove_part, quit_now, set_busy, read_project_file, write_project_file,
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, save_queue, load_queue
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app, event| match event {
+            // Cmd+Q 등: 인코딩 중이면 종료를 막고 확인을 요청
+            tauri::RunEvent::ExitRequested { api, .. } => {
+                if has_running(app) && !app.state::<AllowExit>().0.load(std::sync::atomic::Ordering::SeqCst) {
+                    api.prevent_exit();
+                    let _ = app.emit("exit-requested", ());
+                }
+            }
+            // 어떤 경로로든 종료되면 ffmpeg와 임시 출력 정리
+            tauri::RunEvent::Exit => kill_all_and_cleanup(app),
+            _ => {}
+        });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn project_files_only() {
+        assert!(project_path_ok("/a/b.minicut").is_ok());
+        assert!(project_path_ok("/etc/hosts").is_err());
+        assert!(project_path_ok(".minicut").is_err());
+        assert!(write_project_file("/tmp/x.txt".into(), "{}".into()).is_err());
+        let dir = std::env::temp_dir().join("minicut-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("t.minicut").to_string_lossy().into_owned();
+        write_project_file(p.clone(), "{\"a\":1}".into()).unwrap();
+        assert_eq!(read_project_file(p.clone()).unwrap(), "{\"a\":1}");
+        assert_eq!(paths_exist(vec![p, "/nonexistent/x.mp4".into()]), vec![true, false]);
+    }
+
+    #[test]
+    fn ensure_dir_limits_location() {
+        assert!(ensure_dir("/etc/minicut".into()).is_err());
+        assert!(ensure_dir("/System/x".into()).is_err());
+        let p = std::env::temp_dir().join("minicut-test/out/a/b");
+        // macOS temp_dir은 /var/folders/... 이므로 /private/tmp 아래로 시험
+        let q = format!("/private/tmp/minicut-ensure-{}", std::process::id());
+        ensure_dir(format!("{q}/x/y")).unwrap();
+        assert!(std::path::Path::new(&format!("{q}/x/y")).is_dir());
+        let _ = std::fs::remove_dir_all(&q);
+        let _ = p;
+    }
+
+    #[test]
+    fn parses_signalstats_output() {
+        let t = "[Parsed_metadata_4 @ 0x1] frame:0    pts:0\n[Parsed_metadata_4 @ 0x1] lavfi.signalstats.YMIN=16\n\
+                 [Parsed_metadata_4 @ 0x1] lavfi.signalstats.YLOW=51\n[Parsed_metadata_4 @ 0x1] lavfi.signalstats.YAVG=122.4\n\
+                 [Parsed_metadata_4 @ 0x1] lavfi.signalstats.YHIGH=204\n[Parsed_metadata_4 @ 0x1] lavfi.signalstats.SATAVG=21.5\n";
+        let s = parse_signalstats(t).unwrap();
+        assert!((s.lo - 51.0 / 255.0).abs() < 1e-9 && (s.hi - 204.0 / 255.0).abs() < 1e-9);
+        assert!((s.avg - 122.4 / 255.0).abs() < 1e-9 && (s.sat - 21.5).abs() < 1e-9);
+        assert_eq!(parse_signalstats("no stats"), None);
+    }
+
+    #[test]
+    fn part_path_validation() {
+        assert_eq!(final_of_part("/a/b.mp4.part").as_deref(), Some("/a/b.mp4"));
+        assert_eq!(final_of_part("/a/b.mp4"), None);
+        assert_eq!(final_of_part(".part"), None);
+    }
+
+    #[test]
+    fn remove_part_refuses_non_part_files() {
+        assert!(remove_part("/etc/hosts".into()).is_err());
+        let dir = std::env::temp_dir().join("minicut-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("x.mp4.part");
+        std::fs::write(&p, b"x").unwrap();
+        remove_part(p.to_string_lossy().into_owned()).unwrap();
+        assert!(!p.exists());
+        // 없는 파일은 조용히 통과
+        remove_part(p.to_string_lossy().into_owned()).unwrap();
+    }
+
+    #[test]
+    fn reaper_kills_child_and_removes_part_when_parent_dies() {
+        let dir = std::env::temp_dir().join("minicut-test");
+        std::fs::create_dir_all(&dir).unwrap();
+        let part = dir.join("reaper.mp4.part");
+        std::fs::write(&part, b"x").unwrap();
+        // 가짜 "앱": 1초 뒤 사라짐. 가짜 "ffmpeg": 오래 실행
+        let mut parent = Command::new("sleep").arg("1").spawn().unwrap();
+        let mut child = Command::new("sleep").arg("60").spawn().unwrap();
+        spawn_reaper(parent.id(), child.id(), Some(&part.to_string_lossy()));
+        parent.wait().unwrap();
+        let t = std::time::Instant::now();
+        let st = child.wait().unwrap(); // 감시 프로세스가 죽여야 끝난다
+        assert!(t.elapsed().as_secs() < 5, "ffmpeg 역할 프로세스가 종료되지 않음");
+        assert!(!st.success());
+        std::thread::sleep(std::time::Duration::from_millis(300));
+        assert!(!part.exists(), ".part가 지워지지 않음");
+    }
+
+    #[test]
+    fn reaper_leaves_child_alone_while_parent_alive() {
+        let mut child = Command::new("sleep").arg("1.5").spawn().unwrap();
+        spawn_reaper(std::process::id(), child.id(), None);
+        let st = child.wait().unwrap();
+        assert!(st.success()); // 부모(테스트)가 살아 있으면 정상 종료까지 둔다
+    }
+}

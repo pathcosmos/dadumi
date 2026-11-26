@@ -1,0 +1,88 @@
+/** 프로젝트 데이터 모델. UI는 이 JSON만 만들고, 명령 생성기가 ffmpeg 인자로 변환한다. */
+
+export interface Segment {
+  /** 남길 구간 시작/끝 (초) */
+  start: number;
+  end: number;
+}
+
+import type { ClipColorStyle, ColorStats } from "./color";
+
+export interface ClipRef {
+  path: string;
+  /** 파일별 색 통계 (색 보정 "자동"일 때 이 값으로 고정 보정) */
+  colorStats?: ColorStats;
+  /** 파일별 색 스타일 지정 (없으면 프로젝트 설정을 따름, "none"이면 이 파일은 보정 없음) */
+  colorStyle?: ClipColorStyle;
+  /** ffprobe로 얻은 원본 길이(초). 구간 검증용 */
+  duration: number;
+  /** 남길 구간들. 비어 있으면 전체를 사용 */
+  segments: Segment[];
+}
+
+export interface MusicRef {
+  path: string;
+  duration: number;
+}
+
+export type VideoCodec = "h264_videotoolbox" | "hevc_videotoolbox" | "libx264" | "libx265";
+/** none: 보정 없음 / auto: 파일마다 분석한 고정 보정 / lut: 지정한 .cube LUT 적용 */
+export type ColorMode = "none" | "auto" | "lut";
+
+export interface OutputSettings {
+  path: string;
+  width: number;
+  height: number;
+  fps: number;
+  /** 정확한 프레임레이트 식 (예: "60000/1001"). 있으면 fps 대신 필터에 사용해 원본과 똑같이 맞춘다 */
+  fpsExpr?: string;
+  codec: VideoCodec;
+  /** 비디오 비트레이트 (Mbps) */
+  videoBitrateMbps: number;
+  audioBitrateKbps: number;
+  color: ColorMode;
+  /** 자동 보정 강도 0~1 */
+  colorStrength?: number;
+  /** 자동 보정 스타일 (추천/자연스럽게/표준/선명하게/야간) */
+  colorStyle?: import("./color").ColorStyle;
+  /** color가 "lut"일 때 적용할 .cube 파일 */
+  lutPath?: string;
+  /** 영상 끝에서 음악 페이드아웃 길이(초) */
+  musicFadeOutSec: number;
+  /** 음악이 영상보다 짧으면 처음 곡부터 반복해서 채운다 (false면 남는 부분은 무음) */
+  musicRepeat?: boolean;
+  /** 하드웨어(VideoToolbox) 품질 모드 값(-q:v, 높을수록 고화질). 지정하면 비트레이트 대신 사용 */
+  vtQuality?: number;
+  /** 지정하면 작업 시작 시 영상을 분석해 vtQuality를 자동으로 정한다 */
+  autoQuality?: AutoQuality;
+  /** 소프트웨어 코덱(libx264/libx265)에서 2-pass 인코딩 */
+  multiPass?: boolean;
+  /** 10bit로 인코딩 (HEVC 계열). 기본 true */
+  tenBit?: boolean;
+}
+
+export interface AutoQuality {
+  /** 목표 VMAF (예: 93) */
+  targetVmaf: number;
+  /** 평균 비트레이트 상한 (Mbps) */
+  capMbps: number;
+}
+
+export interface Project {
+  clips: ClipRef[];
+  /** 순서대로 이어붙여 영상 길이에 맞게 자른다. 원본 음성은 항상 제거. */
+  music: MusicRef[];
+  output: OutputSettings;
+}
+
+export const DEFAULT_OUTPUT: Omit<OutputSettings, "path"> = {
+  width: 3840,
+  height: 2160,
+  fps: 30000 / 1001,
+  codec: "hevc_videotoolbox",
+  videoBitrateMbps: 40,
+  audioBitrateKbps: 320,
+  color: "auto",
+  musicFadeOutSec: 3,
+  tenBit: true,
+};

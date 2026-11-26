@@ -1,0 +1,79 @@
+import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type UiSettings } from "./editor";
+import type { ClipColorStyle, ColorStats } from "./color";
+
+const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "night", "none"];
+
+/** 프로젝트 파일 확장자 (내용은 JSON) */
+export const PROJECT_EXT = "minicut";
+
+/** 편집 상태를 담는 가벼운 프로젝트: 업로드 영상 1편 = 프로젝트 1개 */
+export interface ProjectDoc {
+  app: "MiniCut";
+  version: 1;
+  name: string;
+  clips: EditorClip[];
+  music: MusicItem[];
+  settings: UiSettings;
+}
+
+export function makeDoc(name: string, clips: EditorClip[], music: MusicItem[], settings: UiSettings): ProjectDoc {
+  return { app: "MiniCut", version: 1, name, clips, music, settings };
+}
+
+export const serializeProject = (d: ProjectDoc) => JSON.stringify(d, null, 2);
+
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const isStr = (x: unknown): x is string => typeof x === "string";
+const isColorStats = (x: unknown): x is ColorStats =>
+  !!x && typeof x === "object" && ["lo", "hi", "avg", "sat"].every((k) => isNum((x as Record<string, unknown>)[k]));
+
+/** 프로젝트 파일을 읽어 검증한다. 형식이 틀리면 사람이 읽을 수 있는 오류를 던진다. */
+export function parseProject(text: string): ProjectDoc {
+  let v: Record<string, unknown>;
+  try {
+    v = JSON.parse(text);
+  } catch {
+    throw new Error("프로젝트 파일을 읽을 수 없습니다 (JSON 형식이 아님)");
+  }
+  if (!v || v.app !== "MiniCut") throw new Error("MiniCut 프로젝트 파일이 아닙니다");
+  if (v.version !== 1) throw new Error(`지원하지 않는 프로젝트 버전입니다: ${String(v.version)}`);
+  if (!Array.isArray(v.clips) || !Array.isArray(v.music)) throw new Error("프로젝트 파일이 손상되었습니다 (클립/음악 목록 없음)");
+  const clips: EditorClip[] = v.clips.map((c: Record<string, unknown>, i: number) => {
+    if (!isStr(c.path) || !isNum(c.duration) || !Array.isArray(c.segments)) throw new Error(`프로젝트 파일이 손상되었습니다 (클립 ${i + 1})`);
+    const segments = (c.segments as Record<string, unknown>[])
+      .filter((s) => isNum(s.start) && isNum(s.end) && (s.end as number) > (s.start as number))
+      .map((s) => ({ start: s.start as number, end: s.end as number }));
+    return {
+      id: isStr(c.id) ? c.id : `c${i}-${Date.now()}`,
+      path: c.path,
+      name: isStr(c.name) ? c.name : basename(c.path),
+      duration: c.duration,
+      ...(isNum(c.width) ? { width: c.width } : {}),
+      ...(isNum(c.height) ? { height: c.height } : {}),
+      ...(isNum(c.fps) ? { fps: c.fps } : {}),
+      ...(isStr(c.fpsExpr) ? { fpsExpr: c.fpsExpr } : {}),
+      ...(isColorStats(c.colorStats) ? { colorStats: c.colorStats } : {}),
+      ...(isStr(c.colorStyle) && CLIP_STYLES.includes(c.colorStyle) ? { colorStyle: c.colorStyle as ClipColorStyle } : {}),
+      segments,
+    };
+  });
+  const music: MusicItem[] = v.music
+    .filter((m: Record<string, unknown>) => isStr(m.path) && isNum(m.duration))
+    .map((m: Record<string, unknown>, i: number) => ({
+      id: isStr(m.id) ? m.id : `m${i}-${Date.now()}`,
+      path: m.path as string,
+      name: isStr(m.name) ? m.name : basename(m.path as string),
+      duration: m.duration as number,
+    }));
+  const settings = { ...DEFAULT_SETTINGS, ...(typeof v.settings === "object" && v.settings ? (v.settings as Partial<UiSettings>) : {}) };
+  return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings);
+}
+
+/** "/a/b/여행.minicut" → "여행" */
+export const projectNameFromPath = (p: string) => basename(p).replace(new RegExp(`\\.${PROJECT_EXT}$`), "");
+
+/** 저장 경로에 확장자가 없으면 붙인다 */
+export const withProjectExt = (p: string) => (p.endsWith(`.${PROJECT_EXT}`) ? p : `${p}.${PROJECT_EXT}`);
+
+/** 프로젝트에서 참조하는 모든 원본 경로 (원본 없음 확인용) */
+export const referencedPaths = (d: Pick<ProjectDoc, "clips" | "music">) => [...d.clips.map((c) => c.path), ...d.music.map((m) => m.path)];

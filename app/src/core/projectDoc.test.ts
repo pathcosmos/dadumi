@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import * as E from "./editor";
+import * as H from "./history";
+import { makeDoc, parseProject, projectNameFromPath, referencedPaths, serializeProject, withProjectExt } from "./projectDoc";
+
+const clips = () => E.addSegment(E.addClip([], { path: "/v/a.mp4", duration: 100, width: 3840, height: 2160, fps: 59.94, fpsExpr: "60000/1001" }, "a"), "a", 10, 20);
+const music = (): E.MusicItem[] => E.addMusic([], { path: "/m/1.mp3", duration: 30 }, "m");
+
+describe("프로젝트 파일", () => {
+  it("저장 → 불러오기 왕복이 같다", () => {
+    const d = makeDoc("여행", clips(), music(), { ...E.DEFAULT_SETTINGS, quality: "high" });
+    expect(parseProject(serializeProject(d))).toEqual(d);
+  });
+  it("설정이 일부 빠진 예전 파일도 기본값으로 채운다", () => {
+    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", clips: [], music: [], settings: { quality: "high" } });
+    const d = parseProject(raw);
+    expect(d.settings.quality).toBe("high");
+    expect(d.settings.encodeMode).toBe("auto");
+  });
+  it("잘못된 구간은 버리고 나머지는 살린다", () => {
+    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [{ start: 5, end: 2 }, { start: 1, end: 3 }, { start: "x", end: 4 }] }] });
+    expect(parseProject(raw).clips[0].segments).toEqual([{ start: 1, end: 3 }]);
+  });
+  it("형식 오류는 사람이 읽을 수 있는 메시지", () => {
+    expect(() => parseProject("{bad")).toThrow("JSON");
+    expect(() => parseProject(JSON.stringify({ app: "Other" }))).toThrow("MiniCut 프로젝트 파일이 아닙니다");
+    expect(() => parseProject(JSON.stringify({ app: "MiniCut", version: 9 }))).toThrow("버전");
+    expect(() => parseProject(JSON.stringify({ app: "MiniCut", version: 1, clips: [{ path: 1 }], music: [] }))).toThrow("클립 1");
+  });
+  it("이름/확장자/참조 경로", () => {
+    expect(projectNameFromPath("/x/여행 1일차.minicut")).toBe("여행 1일차");
+    expect(withProjectExt("/x/a")).toBe("/x/a.minicut");
+    expect(withProjectExt("/x/a.minicut")).toBe("/x/a.minicut");
+    expect(referencedPaths(makeDoc("x", clips(), music(), E.DEFAULT_SETTINGS))).toEqual(["/v/a.mp4", "/m/1.mp3"]);
+  });
+});
+
+describe("실행 취소 이력", () => {
+  it("push/undo/redo, 새 편집은 다시 실행 목록을 지움", () => {
+    let h = H.initHistory(0);
+    h = H.push(h, 1);
+    h = H.push(h, 2);
+    h = H.undo(h);
+    expect(h.present).toBe(1);
+    expect(H.canRedo(h)).toBe(true);
+    h = H.redo(h);
+    expect(h.present).toBe(2);
+    h = H.undo(H.undo(h));
+    expect(h.present).toBe(0);
+    expect(H.canUndo(h)).toBe(false);
+    h = H.push(h, 5);
+    expect(H.canRedo(h)).toBe(false);
+  });
+  it("같은 객체는 기록하지 않고, 개수 제한", () => {
+    const o = { a: 1 };
+    let h = H.initHistory(o);
+    expect(H.push(h, o)).toBe(h);
+    for (let i = 0; i < 150; i++) h = H.push(h, { a: i });
+    expect(h.past.length).toBe(100);
+  });
+});
+
+describe("구간 경계 수정과 원본 다시 연결", () => {
+  it("구간을 늘리면 옆 구간과 합쳐지고, 너무 짧게 줄이면 무시", () => {
+    let c = E.addSegment(clips(), "a", 30, 40);
+    c = E.updateSegment(c, "a", 0, 10, 32); // 첫 구간을 30 너머로 늘림 → 합쳐짐
+    expect(c[0].segments).toEqual([{ start: 10, end: 40 }]);
+    expect(E.updateSegment(c, "a", 0, 10, 10.05)).toBe(c);
+    expect(E.updateSegment(c, "a", 0, -5, 200)[0].segments).toEqual([{ start: 0, end: 100 }]);
+  });
+  it("다시 연결: 경로/길이를 바꾸고 구간은 유지, 짧아진 파일에서는 잘라냄", () => {
+    let c = E.addSegment(clips(), "a", 60, 90);
+    c = E.relinkClip(c, "a", { path: "/new/a.mp4", duration: 70 });
+    expect(c[0]).toMatchObject({ path: "/new/a.mp4", name: "a.mp4", duration: 70 });
+    expect(c[0].segments).toEqual([{ start: 10, end: 20 }, { start: 60, end: 70 }]);
+  });
+  it("파일명 제안은 프로젝트 이름 우선", () => {
+    expect(E.suggestName(clips(), "제주 1일차")).toBe("제주 1일차_edit.mp4");
+    expect(E.suggestName(clips(), " ")).toBe("a_edit.mp4");
+  });
+});
+
+describe("파일별 색 스타일", () => {
+  it("지정/해제, 같은 값이면 그대로(실행 취소 기록 안 남김), 저장 왕복", () => {
+    let c = clips();
+    c = E.setClipStyle(c, "a", "night");
+    expect(c[0].colorStyle).toBe("night");
+    expect(E.setClipStyle(c, "a", "night")).toBe(c);
+    const d = makeDoc("x", c, [], E.DEFAULT_SETTINGS);
+    expect(parseProject(serializeProject(d)).clips[0].colorStyle).toBe("night");
+    c = E.setClipStyle(c, "a", undefined);
+    expect("colorStyle" in c[0]).toBe(false);
+    // 알 수 없는 값은 버린다
+    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], colorStyle: "weird" }] });
+    expect(parseProject(raw).clips[0].colorStyle).toBeUndefined();
+  });
+});
+

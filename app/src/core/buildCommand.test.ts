@@ -1,0 +1,145 @@
+import { describe, expect, it } from "vitest";
+import { buildCommand, resolveSegments } from "./buildCommand";
+import { DEFAULT_OUTPUT, type Project } from "./project";
+
+const base = (): Project => ({
+  clips: [
+    { path: "/a.mp4", duration: 100, segments: [{ start: 10, end: 20 }, { start: 50, end: 55 }] },
+    { path: "/b.mp4", duration: 30, segments: [] },
+  ],
+  music: [{ path: "/m1.mp3", duration: 20 }, { path: "/m2.mp3", duration: 30 }],
+  output: { ...DEFAULT_OUTPUT, path: "/out.mp4" },
+});
+
+describe("buildCommand", () => {
+  it("구간 합계를 영상 길이로 계산", () => {
+    expect(buildCommand(base()).totalDuration).toBe(45); // 10+5+30
+  });
+  it("구간마다 입력을 만들고 음악 입력이 뒤에 온다", () => {
+    const { args } = buildCommand(base());
+    expect(args.filter((a) => a === "-i")).toHaveLength(5);
+    expect(args[args.indexOf("-filter_complex") + 1]).toContain("[3:a]"); // 음악1 = 입력 인덱스 3
+  });
+  it("원본 오디오는 맵핑하지 않는다", () => {
+    const { args } = buildCommand(base());
+    const maps = args.flatMap((a, i) => (a === "-map" ? [args[i + 1]] : []));
+    expect(maps).toEqual(["[vout]", "[aout]"]);
+  });
+  it("음악이 짧으면 경고", () => {
+    const p = base();
+    p.music = [{ path: "/m1.mp3", duration: 10 }];
+    expect(buildCommand(p).warnings.join()).toContain("짧아");
+  });
+  it("색보정 none이면 normalize 없음", () => {
+    const p = base();
+    p.output.color = "none";
+    expect(buildCommand(p).args.join(" ")).not.toContain("normalize");
+  });
+  it("범위 벗어난 구간은 에러", () => {
+    expect(() => resolveSegments([{ path: "/a", duration: 10, segments: [{ start: 5, end: 99 }] }])).toThrow();
+  });
+  it("출력은 항상 리미티드 레인지(tv)로 태그", () => {
+    const { args } = buildCommand(base());
+    expect(args.join(" ")).toContain("-color_range tv");
+    expect(args[args.indexOf("-filter_complex") + 1]).toContain("out_range=limited");
+  });
+  it("fpsExpr가 있으면 fps 필터에 분수 그대로", () => {
+    const p = base();
+    p.output.fpsExpr = "60000/1001";
+    expect(buildCommand(p).args.join(" ")).toContain("fps=60000/1001,");
+  });
+  it("출력은 임시 .part 파일(mp4 형식 지정)로 쓴다", () => {
+    const b = buildCommand(base());
+    expect(b.partPath).toBe("/out.mp4.part");
+    expect(b.outputPath).toBe("/out.mp4");
+    expect(b.args.slice(-3)).toEqual(["-f", "mp4", "/out.mp4.part"]);
+  });
+  it("가위로 나눈(이어지는) 조각은 입력 하나로 합쳐 인코딩", () => {
+    const p = base();
+    p.clips[0].segments = [{ start: 10, end: 15 }, { start: 15, end: 20 }, { start: 50, end: 55 }];
+    const b = buildCommand(p);
+    // 영상 입력 3개(a 10~20, a 50~55, b 전체) + 음악 2개. 나뉜 10~15/15~20은 하나로 합쳐짐
+    expect(b.args.filter((a) => a === "-i")).toHaveLength(5);
+    expect(b.args.join(" ")).toContain("-ss 10 -t 10 -i /a.mp4");
+    expect(b.totalDuration).toBe(45);
+  });
+  it("음악 반복 채우기: 짧은 음악을 영상 길이만큼 반복해 입력으로 넣는다", () => {
+    const p = base(); // 영상 45초 (구간 10+5, b 30)
+    p.music = [{ path: "/m1.mp3", duration: 10 }, { path: "/m2.mp3", duration: 8 }];
+    p.output.musicRepeat = true;
+    const b = buildCommand(p);
+    const music = b.args.filter((a, i) => b.args[i - 1] === "-i" && a.endsWith(".mp3"));
+    expect(music).toEqual(["/m1.mp3", "/m2.mp3", "/m1.mp3", "/m2.mp3", "/m1.mp3"]); // 10+8+10+8+(9 중 사용) = 45
+    expect(b.warnings.join()).not.toContain("무음");
+    expect(b.args[b.args.indexOf("-filter_complex") + 1]).toContain("concat=n=5:v=0:a=1");
+  });
+  it("반복을 끄면 무음 경고", () => {
+    const p = base();
+    p.music = [{ path: "/m1.mp3", duration: 10 }];
+    p.output.musicRepeat = false;
+    expect(buildCommand(p).warnings.join()).toContain("무음");
+  });
+  it("색 보정 자동: 클립마다 자기 통계로 만든 eq를 이어 붙이기 전에 적용, normalize는 쓰지 않음", () => {
+    const p = base();
+    p.output.color = "auto";
+    p.output.colorStrength = 1;
+    p.clips[0].colorStats = { lo: 0.25, hi: 0.65, avg: 0.45, sat: 15 }; // 밋밋 → 보정
+    p.clips[1].colorStats = { lo: 50 / 255, hi: 192 / 255, avg: 123 / 255, sat: 24.6 }; // 이미 목표 → 보정 없음
+    const g = buildCommand(p).args[buildCommand(p).args.indexOf("-filter_complex") + 1];
+    expect(g).not.toContain("normalize");
+    const parts = g.split(";");
+    expect(parts[0]).toContain("eq=contrast=1.3"); // a 첫 구간
+    expect(parts[1]).toContain("eq=contrast=1.3"); // a 둘째 구간 (같은 파일 = 같은 값)
+    expect(parts[2]).not.toContain("eq="); // b
+  });
+  it("색 분석 전 파일은 보정 없이 + 경고, LUT 모드는 lut3d", () => {
+    const p = base();
+    p.output.color = "auto";
+    expect(buildCommand(p).warnings.join()).toContain("색 분석이 끝나지 않은 파일 2개");
+    p.output.color = "lut";
+    p.output.lutPath = "/luts/my look.cube";
+    const g = buildCommand(p).args[buildCommand(p).args.indexOf("-filter_complex") + 1];
+    expect(g).toContain("lut3d=file=/luts/my look.cube,scale=out_range=limited,format=yuv420p");
+    p.output.lutPath = undefined;
+    expect(buildCommand(p).warnings.join()).toContain("LUT 파일이 지정되지 않아");
+  });
+  it("색 스타일이 인코딩 필터에 반영 (선명하게 > 표준, 추천은 어두운 파일에 야간)", () => {
+    const p = base();
+    p.output.color = "auto";
+    p.output.colorStrength = 1;
+    p.clips[0].colorStats = { lo: 0.25, hi: 0.6, avg: 0.45, sat: 15 };
+    p.clips[1].colorStats = { lo: 0.07, hi: 0.4, avg: 0.13, sat: 10 }; // 야간
+    const graph = () => { const a = buildCommand(p).args; return a[a.indexOf("-filter_complex") + 1].split(";"); };
+    p.output.colorStyle = "standard";
+    const std = graph();
+    p.output.colorStyle = "vivid";
+    const viv = graph();
+    expect(std[0]).not.toEqual(viv[0]);
+    expect(viv[0]).toContain("saturation=1.35");
+    p.output.colorStyle = "auto";
+    const auto = graph();
+    expect(auto[2]).toMatch(/brightness=(0|-)/); // 야간 파일은 밝기를 올리지 않음
+    expect(auto[0]).toEqual(std[0]); // 밝은 파일은 표준과 같음
+  });
+  it("파일별 스타일 지정이 프로젝트 설정보다 우선, none이면 그 파일만 보정 없음(LUT 모드 포함)", () => {
+    const p = base();
+    p.output.color = "auto";
+    p.output.colorStrength = 1;
+    p.output.colorStyle = "standard";
+    p.clips[0].colorStats = { lo: 0.25, hi: 0.6, avg: 0.45, sat: 15 };
+    p.clips[1].colorStats = { lo: 0.25, hi: 0.6, avg: 0.45, sat: 15 };
+    p.clips[1].colorStyle = "vivid";
+    const g = () => { const a = buildCommand(p).args; return a[a.indexOf("-filter_complex") + 1].split(";"); };
+    let parts = g();
+    expect(parts[2]).toContain("saturation=1.35"); // b만 선명하게
+    expect(parts[0]).not.toContain("saturation=1.35");
+    p.clips[1].colorStyle = "none";
+    expect(g()[2]).not.toContain("eq=");
+    p.output.color = "lut";
+    p.output.lutPath = "/l.cube";
+    parts = g();
+    expect(parts[0]).toContain("lut3d");
+    expect(parts[2]).not.toContain("lut3d");
+  });
+});
+

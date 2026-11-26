@@ -1,0 +1,61 @@
+import { describe as d, expect, it } from "vitest";
+import { colorParams, cssFilter, describe, eqFilter, escapeFilterPath, isIdentity, isNight, LIMITS, resolveStyle, summarize, TARGET } from "./color";
+
+d("색 보정 값 계산", () => {
+  it("중앙값으로 대표값 (튀는 장면 하나에 흔들리지 않음)", () => {
+    const s = summarize([
+      { lo: 0.2, hi: 0.7, avg: 0.45, sat: 20 },
+      { lo: 0.21, hi: 0.72, avg: 0.46, sat: 22 },
+      { lo: 0.0, hi: 1.0, avg: 0.9, sat: 80 }, // 튀는 장면
+    ])!;
+    expect(s).toEqual({ lo: 0.2, hi: 0.72, avg: 0.46, sat: 22 });
+    expect(summarize([])).toBeNull();
+  });
+  it("밋밋한 영상은 대비와 채도를 올린다 (한계 안에서)", () => {
+    const p = colorParams({ lo: 0.25, hi: 0.65, avg: 0.45, sat: 15 }, 1);
+    expect(p.contrast).toBe(LIMITS.contrast[1]); // 너무 밋밋해도 1.3까지만
+    expect(p.saturation).toBe(LIMITS.saturation[1]);
+    expect(p.brightness).toBeGreaterThan(0);
+  });
+  it("이미 목표 범위면 거의 보정하지 않는다", () => {
+    const p = colorParams({ lo: TARGET.lo, hi: TARGET.hi, avg: TARGET.avg, sat: TARGET.sat }, 1);
+    expect(isIdentity(p)).toBe(true);
+  });
+  it("강도: 0이면 보정 없음, 0.5면 절반", () => {
+    const st = { lo: 0.25, hi: 0.65, avg: 0.45, sat: 15 };
+    expect(isIdentity(colorParams(st, 0))).toBe(true);
+    const full = colorParams(st, 1);
+    const half = colorParams(st, 0.5);
+    expect(half.contrast).toBeCloseTo(1 + (full.contrast - 1) / 2, 2);
+  });
+  it("필터 문자열, 미리보기 CSS, 요약", () => {
+    const p = { contrast: 1.12, brightness: 0.02, saturation: 1.08 };
+    expect(eqFilter(p)).toBe("eq=contrast=1.12:brightness=0.02:saturation=1.08");
+    expect(cssFilter(p)).toBe("contrast(1.12) brightness(1.04) saturate(1.08)");
+    expect(describe(p)).toBe("대비 +12% · 밝기 +2 · 채도 +8%");
+  });
+  it("LUT 경로 이스케이프 (공백은 그대로, 콜론·작은따옴표·대괄호는 두 단계 이스케이프)", () => {
+    expect(escapeFilterPath("/a b/c.cube")).toBe("/a b/c.cube");
+    expect(escapeFilterPath("/x:y/a.cube")).toBe(String.raw`/x\\:y/a.cube`);
+    expect(escapeFilterPath("/x:y/it's[1].cube")).toBe(String.raw`/x\\:y/it\\\'s\[1\].cube`);
+  });
+
+  it("스타일: 같은 영상이라도 자연스럽게 < 표준 < 선명하게", () => {
+    const st = { lo: 0.25, hi: 0.6, avg: 0.45, sat: 15 };
+    const [n, s, v] = (["natural", "standard", "vivid"] as const).map((x) => colorParams(st, 1, x));
+    expect(n.contrast).toBeLessThan(s.contrast);
+    expect(s.contrast).toBeLessThan(v.contrast);
+    expect(n.saturation).toBeLessThan(s.saturation);
+    expect(s.saturation).toBeLessThan(v.saturation);
+  });
+  it("야간: 어두운 영상도 밝기를 올리지 않는다, 추천은 어두우면 야간", () => {
+    const dark = { lo: 0.07, hi: 0.4, avg: 0.13, sat: 10 };
+    expect(colorParams(dark, 1, "night").brightness).toBeLessThanOrEqual(0);
+    expect(colorParams(dark, 1, "standard").brightness).toBeGreaterThan(0);
+    expect(isNight(dark)).toBe(true);
+    expect(resolveStyle("auto", dark)).toBe("night");
+    expect(resolveStyle("auto", { lo: 0.2, hi: 0.7, avg: 0.47, sat: 20 })).toBe("standard");
+    expect(colorParams(dark, 1, "auto")).toEqual(colorParams(dark, 1, "night"));
+  });
+});
+

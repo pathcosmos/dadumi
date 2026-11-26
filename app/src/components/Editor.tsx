@@ -1,0 +1,442 @@
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { convertFileSrc } from "@tauri-apps/api/core";
+import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor";
+import { blockAt, boundaries, pieceKey, type PieceKey } from "../core/compound";
+import { layoutMusic } from "../core/musicLayout";
+import { color } from "./ClipList";
+
+const FRAME = 1 / 30;
+
+/** 메뉴(재생/편집)에서 부르는 동작 */
+export interface EditorHandle {
+  togglePlay(): void;
+  split(): void;
+  deleteSelected(): void;
+  mergeSelected(): void;
+  selectAll(): void;
+  clearSelection(): void;
+  markIn(): void;
+  markOut(): void;
+  cutRange(): void;
+  goStart(): void;
+  goEnd(): void;
+  /** 지금 보고 있는 파일과 원본 시각 */
+  current(): { clipId: string; source: number } | null;
+  /** 타임라인에서 선택한 조각들이 속한 파일 (중복 없이, 타임라인 순서) */
+  selectedClipIds(): string[];
+}
+
+export interface EditorProps {
+  clips: Clips;
+  music: MusicItem[];
+  musicRepeat: boolean;
+  missing: Set<string>;
+  seek: { time: number; nonce: number } | null;
+  onSplit: (t: number) => void;
+  onDeletePieces: (keys: PieceKey[]) => void;
+  onMergePieces: (keys: PieceKey[]) => void;
+  onMergeAll: () => void;
+  canMergeAll: boolean;
+  onCutRange: (a: number, b: number) => void;
+  onTrim: (key: PieceKey, start: number, end: number) => void;
+  /** 클립별 보정 미리보기 CSS 필터 (자동 색 보정일 때) */
+  previewFilters: Record<string, string>;
+  colorMode: "none" | "auto" | "lut";
+  /** 색 스타일 비교 창 열기 */
+  onCompareColor: () => void;
+}
+
+type Trim = { i: number; edge: "start" | "end"; x0: number; delta: number };
+
+/**
+ * 하나의 타임라인 편집기: 넣은 파일들이 순서대로 조각으로 이어 붙고, 파일 경계를 넘어 이어서 재생된다.
+ * 가위(B)로 나누고, 조각을 선택해 Delete로 지우면 앞뒤가 붙는다. 나뉜 조각은 합치기(컴파운드)로 다시 하나로.
+ */
+export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref) {
+  const { clips, music, musicRepeat, missing, seek, onSplit, onDeletePieces, onMergePieces, onCutRange, onTrim } = props;
+  const { blocks, total } = useMemo(() => timeline(clips), [clips]);
+  const video = useRef<HTMLVideoElement>(null);
+  const ruler = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLDivElement>(null);
+  const [src, setSrc] = useState<string | null>(null);
+  const srcRef = useRef<string | null>(null);
+  const pending = useRef<{ source: number; play: boolean } | null>(null);
+  const bi = useRef(0);
+  const [t, setT] = useState(0);
+  const tRef = useRef(0);
+  tRef.current = t;
+  const [playing, setPlaying] = useState(false);
+  const [markIn, setMarkIn] = useState<number | null>(null);
+  const [markOut, setMarkOut] = useState<number | null>(null);
+  const [picked, setPicked] = useState<Set<number>>(new Set());
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [trim, setTrim] = useState<Trim | null>(null);
+  const [preview, setPreview] = useState(() => localStorage.getItem("colorPreview") === "1");
+  useEffect(() => localStorage.setItem("colorPreview", preview ? "1" : "0"), [preview]);
+  const trimRef = useRef(trim);
+  trimRef.current = trim;
+
+  const pathOf = useCallback((id: string) => clips.find((c) => c.id === id)?.path ?? null, [clips]);
+  const missingNames = useMemo(
+    () => [...new Set(blocks.map((b) => clips.find((c) => c.id === b.clipId)!).filter((c) => missing.has(c.path)).map((c) => c.name))],
+    [blocks, clips, missing],
+  );
+  const musicLayout = useMemo(() => layoutMusic(music.map((m) => m.duration), total, musicRepeat), [music, total, musicRepeat]);
+
+  const goTo = useCallback(
+    (tt: number, play: boolean) => {
+      if (!blocks.length) return;
+      const x = Math.min(Math.max(0, tt), total);
+      const i = blockAt(blocks, x);
+      const b = blocks[i];
+      bi.current = i;
+      setT(x);
+      const source = Math.min(b.end, b.start + (x - b.offset));
+      const p = pathOf(b.clipId);
+      const v = video.current;
+      if (p !== srcRef.current) {
+        pending.current = { source, play };
+        srcRef.current = p;
+        setSrc(p);
+      } else if (v) {
+        v.currentTime = source;
+        if (play) void v.play();
+      }
+    },
+    [blocks, total, pathOf],
+  );
+
+  // 편집으로 타임라인이 바뀌면 위치를 유지하며 다시 맞추고, 번호가 바뀐 선택은 해제
+  useEffect(() => {
+    goTo(Math.min(tRef.current, total), false);
+    setMarkIn((m) => (m != null && m > total ? null : m));
+    setMarkOut((m) => (m != null && m > total ? null : m));
+    setPicked(new Set());
+  }, [blocks, total, goTo]);
+
+  useEffect(() => {
+    if (seek) goTo(seek.time, false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seek]);
+
+  // 재생 중 매 프레임: 조각 끝에서 다음 조각으로 (지운 부분은 보이지 않게)
+  useEffect(() => {
+    if (!playing) return;
+    let id = 0;
+    const tick = () => {
+      const v = video.current;
+      const b = blocks[bi.current];
+      if (v && b && !pending.current) {
+        const s = v.currentTime;
+        if (s >= b.end - 0.02) {
+          const next = bi.current + 1;
+          if (next < blocks.length) goTo(blocks[next].offset, true);
+          else {
+            v.pause();
+            setT(total);
+          }
+        } else setT(b.offset + Math.max(0, s - b.start));
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
+  }, [playing, blocks, goTo, total]);
+
+  const togglePlay = useCallback(() => {
+    const v = video.current;
+    if (!v) return;
+    if (!v.paused) return v.pause();
+    if (tRef.current >= total - 0.05) goTo(0, true);
+    else void v.play();
+  }, [goTo, total]);
+
+  const pickedKeys = useCallback(() => [...picked].filter((i) => blocks[i]).map((i) => pieceKey(blocks[i])), [picked, blocks]);
+  const range = markIn != null && markOut != null ? { a: Math.min(markIn, markOut), b: Math.max(markIn, markOut) } : null;
+
+  const actions: EditorHandle = {
+    togglePlay,
+    split: () => { video.current?.pause(); onSplit(tRef.current); },
+    deleteSelected: () => {
+      const keys = pickedKeys();
+      if (!keys.length) {
+        if (range && range.b - range.a >= 0.05) actions.cutRange(); // 조각 선택이 없으면 I/O 범위 잘라내기
+        return;
+      }
+      video.current?.pause();
+      const first = Math.min(...[...picked].map((i) => blocks[i]?.offset ?? Infinity));
+      if (Number.isFinite(first)) { tRef.current = first; setT(first); }
+      onDeletePieces(keys);
+    },
+    mergeSelected: () => onMergePieces(pickedKeys()),
+    selectAll: () => setPicked(new Set(blocks.map((_, i) => i))),
+    clearSelection: () => { setPicked(new Set()); setMarkIn(null); setMarkOut(null); setMenu(null); },
+    markIn: () => setMarkIn(tRef.current),
+    markOut: () => setMarkOut(tRef.current),
+    cutRange: () => {
+      if (!range || range.b - range.a < 0.05) return;
+      video.current?.pause();
+      onCutRange(range.a, range.b);
+      setMarkIn(null);
+      setMarkOut(null);
+      tRef.current = range.a;
+      setT(range.a);
+    },
+    goStart: () => goTo(0, false),
+    goEnd: () => goTo(total, false),
+    current: () => {
+      const b = blocks[blockAt(blocks, tRef.current)];
+      return b ? { clipId: b.clipId, source: Math.min(b.end, b.start + (tRef.current - b.offset)) } : null;
+    },
+    selectedClipIds: () => [...new Set([...picked].sort((a, b) => a - b).filter((i) => blocks[i]).map((i) => blocks[i].clipId))],
+  };
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
+  useImperativeHandle(ref, () => ({
+    togglePlay: () => actionsRef.current.togglePlay(),
+    split: () => actionsRef.current.split(),
+    deleteSelected: () => actionsRef.current.deleteSelected(),
+    mergeSelected: () => actionsRef.current.mergeSelected(),
+    selectAll: () => actionsRef.current.selectAll(),
+    clearSelection: () => actionsRef.current.clearSelection(),
+    markIn: () => actionsRef.current.markIn(),
+    markOut: () => actionsRef.current.markOut(),
+    cutRange: () => actionsRef.current.cutRange(),
+    goStart: () => actionsRef.current.goStart(),
+    goEnd: () => actionsRef.current.goEnd(),
+    current: () => actionsRef.current.current(),
+    selectedClipIds: () => actionsRef.current.selectedClipIds(),
+  }));
+
+  // 단축키: e.code(물리 키) 기준 — 한글 입력 상태에서도 동작
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const el = e.target as HTMLElement;
+      if (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT") return;
+      const a = actionsRef.current;
+      if (e.metaKey && e.code === "KeyA") { e.preventDefault(); a.selectAll(); return; }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const d = e.shiftKey ? 5 : FRAME;
+      switch (e.code) {
+        case "Space": e.preventDefault(); a.togglePlay(); break;
+        case "KeyB": a.split(); break;
+        case "KeyI": a.markIn(); break;
+        case "KeyO": a.markOut(); break;
+        case "Escape": a.clearSelection(); break;
+        case "Delete":
+        case "Backspace": e.preventDefault(); a.deleteSelected(); break;
+        case "Home": e.preventDefault(); a.goStart(); break;
+        case "End": e.preventDefault(); a.goEnd(); break;
+        case "ArrowLeft": e.preventDefault(); goTo(tRef.current - d, false); break;
+        case "ArrowRight": e.preventDefault(); goTo(tRef.current + d, false); break;
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [goTo]);
+
+  // 조각 양 끝 드래그(다듬기): 놓을 때 한 번 적용 (실행 취소 1단계)
+  const trimming = trim !== null;
+  useEffect(() => {
+    if (!trimming) return;
+    const move = (ev: MouseEvent) => {
+      const r = track.current!.getBoundingClientRect();
+      setTrim((s) => s && { ...s, delta: ((ev.clientX - s.x0) / r.width) * total });
+    };
+    const up = () => {
+      const s = trimRef.current;
+      setTrim(null);
+      if (!s || Math.abs(s.delta) < 0.02) return;
+      const b = blocks[s.i];
+      if (!b) return;
+      onTrim(pieceKey(b), s.edge === "start" ? b.start + s.delta : b.start, s.edge === "end" ? b.end + s.delta : b.end);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up, { once: true });
+    return () => {
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [trimming, blocks, total, onTrim]);
+
+  // 우클릭 메뉴는 다른 곳을 누르면 닫힌다
+  useEffect(() => {
+    if (!menu) return;
+    const close = () => setMenu(null);
+    window.addEventListener("mousedown", close);
+    return () => window.removeEventListener("mousedown", close);
+  }, [menu]);
+
+  if (!blocks.length)
+    return (
+      <div className="player placeholder dim">
+        영상 파일을 끌어다 놓거나 "파일 추가"를 누르면 순서대로 이어 붙은 타임라인이 만들어집니다.
+        <br />
+        가위(B)로 나누고, 조각을 골라 Delete로 지우면 앞뒤가 자동으로 붙습니다.
+      </div>
+    );
+  if (missingNames.length)
+    return (
+      <div className="player placeholder">
+        원본 파일을 찾을 수 없습니다: {missingNames.join(", ")}
+        <br />
+        외장 드라이브를 연결하거나 왼쪽 목록에서 "다시 연결"을 눌러 주세요. 편집 내용은 그대로 유지됩니다.
+      </div>
+    );
+
+  const pct = (x: number) => `${(x / total) * 100}%`;
+  const cur = blocks[Math.max(0, blockAt(blocks, t))];
+  const curClip = clips.find((c) => c.id === cur.clipId)!;
+  const timeAt = (el: HTMLElement, clientX: number) => {
+    const r = el.getBoundingClientRect();
+    return ((clientX - r.left) / r.width) * total;
+  };
+  const sel = range ?? (markIn != null ? { a: Math.min(markIn, t), b: Math.max(markIn, t), preview: true } : null);
+  const nPicked = [...picked].filter((i) => blocks[i]).length;
+
+  const pickPiece = (e: React.MouseEvent, i: number) => {
+    setPicked((p) => {
+      if (e.shiftKey || e.metaKey) {
+        const n = new Set(p);
+        if (n.has(i)) n.delete(i);
+        else n.add(i);
+        return n;
+      }
+      return e.button === 2 && p.has(i) ? p : new Set([i]); // 우클릭은 이미 선택된 묶음을 유지
+    });
+  };
+
+  const menuItem = (label: string, hint: string, fn: () => void, disabled = false) => (
+    <button
+      role="menuitem"
+      disabled={disabled}
+      onMouseDown={(e) => e.stopPropagation()}
+      onClick={() => { setMenu(null); fn(); }}
+    >
+      <span>{label}</span>
+      <span className="dim">{hint}</span>
+    </button>
+  );
+
+  return (
+    <div className="player">
+      <video
+        ref={video}
+        style={preview && props.previewFilters[cur.clipId] ? { filter: props.previewFilters[cur.clipId] } : undefined}
+        src={src ? convertFileSrc(src) : undefined}
+        onClick={togglePlay}
+        onLoadedMetadata={(e) => {
+          const p = pending.current;
+          if (!p) return;
+          e.currentTarget.currentTime = p.source;
+          pending.current = null;
+          if (p.play) void e.currentTarget.play();
+        }}
+        onPlay={() => setPlaying(true)}
+        onPause={() => setPlaying(false)}
+        preload="auto"
+      />
+      <div className="controls">
+        <button onClick={togglePlay} title="재생/일시정지 (Space)">{playing ? "일시정지" : "재생"}</button>
+        <span className="mono">{formatTime(t)} / {formatTime(total)}</span>
+        <button onClick={actions.split} title="재생 위치에서 조각을 둘로 나눕니다 (B)">✂ 자르기</button>
+        <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title="선택한 조각을 지우고 뒤를 앞으로 당깁니다 (Delete)">
+          {nPicked > 1 ? `조각 ${nPicked}개 삭제` : "조각 삭제"}
+        </button>
+        <button onClick={actions.mergeSelected} disabled={nPicked < 2} title="선택한 조각 중 이어진 것들을 하나로 합칩니다">선택 합치기 (컴파운드)</button>
+        <button onClick={props.onMergeAll} disabled={!props.canMergeAll} title="가위로 나눈 조각을 모두 하나로 합칩니다">모두 합치기</button>
+        {props.colorMode === "auto" && (
+          <label className="small check inline" title="CSS로 대략 보여 주는 미리보기입니다 (인코딩 결과와 완전히 같지는 않음)">
+            <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />
+            보정 미리보기
+          </label>
+        )}
+        {props.colorMode === "auto" && (
+          <button onClick={() => { video.current?.pause(); props.onCompareColor(); }} title="지금 장면을 스타일별로 실제 렌더해 비교하고 고릅니다">색 스타일 비교…</button>
+        )}
+        <span className="hint">
+          {curClip.name} · 원본 {formatTime(Math.min(cur.end, cur.start + (t - cur.offset)))}
+          {range ? ` · 범위 ${formatTime(range.a)}→${formatTime(range.b)}` : markIn != null ? ` · 시작점 ${formatTime(markIn)}` : ""}
+        </span>
+      </div>
+      <div className="tl">
+        <div className="tl-label dim small">시간</div>
+        <div className="scrub compound" ref={ruler} onMouseDown={(e) => goTo(timeAt(e.currentTarget, e.clientX), false)} title="클릭해서 이동">
+          {boundaries(blocks).map((x, i) => <div key={i} className={`cbound ${x.kind}`} style={{ left: pct(x.at) }} />)}
+          {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
+          <div className="scrub-head" style={{ left: pct(t) }} />
+        </div>
+        <div className="tl-label dim small">영상</div>
+        <div
+          className="ctrack"
+          ref={track}
+          aria-label="영상 트랙"
+          onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
+        >
+          {blocks.map((b, i) => {
+            const c = clips.find((x) => x.id === b.clipId)!;
+            const tr = trim && trim.i === i ? trim : null;
+            const left = b.offset + (tr?.edge === "start" ? tr.delta : 0);
+            const width = b.length + (tr ? (tr.edge === "start" ? -tr.delta : tr.delta) : 0);
+            return (
+              <div
+                key={i}
+                role="button"
+                aria-label={`조각 ${i + 1}: ${c.name} ${formatTime(b.start)}~${formatTime(b.end)}`}
+                aria-pressed={picked.has(i)}
+                className={`cpiece ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
+                style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(clips.findIndex((x) => x.id === b.clipId)) }}
+                title={`${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
+                onMouseDown={(e) => {
+                  pickPiece(e, i);
+                  if (e.button === 0) goTo(timeAt(track.current!, e.clientX), false);
+                }}
+              >
+                <div className="h h-start" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "start", x0: e.clientX, delta: 0 }); }} />
+                <span>{c.name} <span className="dim">{formatTime(b.start)}</span></span>
+                <div className="h h-end" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "end", x0: e.clientX, delta: 0 }); }} />
+              </div>
+            );
+          })}
+          <div className="scrub-head" style={{ left: pct(t) }} />
+        </div>
+        <div className="tl-label dim small">음악</div>
+        <div className="mtrack" aria-label="음악 트랙">
+          {music.length === 0 && <span className="empty small">음악 없음 — 무음으로 출력</span>}
+          {musicLayout.placements.map((p, i) => (
+            <div
+              key={i}
+              className={`mpiece ${p.round > 0 ? "repeat" : ""} ${p.cut ? "cut" : ""}`}
+              style={{ left: pct(p.offset), width: pct(p.length) }}
+              title={`${music[p.index].name}${p.round > 0 ? ` (반복 ${p.round + 1}회차)` : ""}${p.cut ? " — 영상 끝에서 잘림" : ""}`}
+            >
+              <span>{p.round > 0 ? "↻ " : ""}{music[p.index].name}</span>
+            </div>
+          ))}
+          {musicLayout.silence > 0.05 && music.length > 0 && (
+            <div className="msilence" style={{ left: pct(total - musicLayout.silence), width: pct(musicLayout.silence) }}><span>무음</span></div>
+          )}
+          <div className="scrub-head" style={{ left: pct(t) }} />
+        </div>
+      </div>
+      {trim && <div className="small accent">다듬는 중: {trim.delta >= 0 ? "+" : ""}{trim.delta.toFixed(2)}초</div>}
+      {menu && (
+        <div className="ctxmenu" role="menu" style={{ left: menu.x, top: menu.y }} onMouseDown={(e) => e.stopPropagation()}>
+          {menuItem("재생 위치에서 자르기", "B", actions.split)}
+          {menuItem(nPicked > 1 ? `선택한 조각 ${nPicked}개 삭제` : "선택한 조각 삭제", "Delete", actions.deleteSelected, !nPicked)}
+          {menuItem("선택한 조각 합치기 (컴파운드)", "", actions.mergeSelected, nPicked < 2)}
+          <hr />
+          {menuItem("모든 조각 선택", "⌘A", actions.selectAll)}
+          {menuItem("모두 합치기 (컴파운드)", "", props.onMergeAll, !props.canMergeAll)}
+          {menuItem("선택 해제", "Esc", actions.clearSelection, !nPicked)}
+          {props.colorMode !== "none" && (
+            <>
+              <hr />
+              {menuItem(nPicked ? "선택한 조각의 색 스타일…" : "색 스타일 비교…", "", props.onCompareColor)}
+            </>
+          )}
+        </div>
+      )}
+    </div>
+  );
+});

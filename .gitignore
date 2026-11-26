@@ -1,0 +1,19 @@
+# 개인 촬영 원본 (대용량, 비공개)
+sample-mov/
+
+# macOS
+.DS_Store
+
+# 프론트엔드 의존성·빌드 결과
+app/node_modules/
+app/dist/
+
+# Tauri/Rust 빌드 결과와 생성 파일
+app/src-tauri/target/
+app/src-tauri/gen/
+
+# 번들 ffmpeg 바이너리 (scripts/bundle-ffmpeg.py로 생성, GPL 바이너리라 저장소에 넣지 않음)
+app/src-tauri/resources/
+
+# 로그
+*.log

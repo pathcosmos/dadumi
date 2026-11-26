@@ -1,0 +1,189 @@
+import type { OutputSettings, Project, Segment } from "./project";
+import { layoutMusic } from "./musicLayout";
+import { colorParams, eqFilter, escapeFilterPath, isIdentity } from "./color";
+
+export interface BuiltCommand {
+  /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
+  args: string[];
+  /** 2-pass 인코딩의 선행 패스들 (없으면 빈 배열). 실행 순서대로. */
+  prePasses: string[][];
+  /** 2-pass 로그 파일 접두사 (끝난 뒤 정리용). 멀티패스가 아니면 null */
+  passLogPrefix: string | null;
+  /** 인코딩 중에 쓰는 임시 파일 (성공하면 outputPath로 이름을 바꾸고, 실패/취소면 삭제) */
+  partPath: string;
+  /** 최종 출력 파일 */
+  outputPath: string;
+  /** 최종 영상 길이(초) — 진행률 계산용 */
+  totalDuration: number;
+  warnings: string[];
+}
+
+export interface BuildOptions {
+  /** 멀티패스 로그를 둘 임시 폴더 (기본 /tmp) */
+  tmpDir?: string;
+}
+
+const EPS = 1e-3;
+
+/** 클립별 실제 사용 구간. segments가 비면 전체. */
+export function resolveSegments(
+  clips: Project["clips"],
+): { clipIndex: number; seg: Segment }[] {
+  const out: { clipIndex: number; seg: Segment }[] = [];
+  clips.forEach((c, clipIndex) => {
+    const segs = c.segments.length ? c.segments : [{ start: 0, end: c.duration }];
+    for (const s of segs) {
+      if (!(s.end > s.start + EPS)) throw new Error(`잘못된 구간: ${c.path} ${s.start}-${s.end}`);
+      if (s.start < -EPS || s.end > c.duration + 0.5)
+        throw new Error(`구간이 원본 길이를 벗어남: ${c.path} ${s.start}-${s.end} (길이 ${c.duration})`);
+      const seg = { start: Math.max(0, s.start), end: Math.min(s.end, c.duration) };
+      // 가위로 나눈 조각(같은 파일에서 바로 이어지는 구간)은 하나로 합쳐 인코딩한다 → 이음새·프레임 중복 없음
+      const last = out[out.length - 1];
+      if (last && last.clipIndex === clipIndex && Math.abs(last.seg.end - seg.start) < 1e-3) last.seg = { start: last.seg.start, end: seg.end };
+      else out.push({ clipIndex, seg });
+    }
+  });
+  return out;
+}
+
+const f = (n: number) => String(Math.round(n * 1000) / 1000);
+
+/**
+ * 클립(입력)별 색 보정 필터. 자동: 그 파일을 분석한 고정 eq 값(강도 반영) / LUT: lut3d.
+ * 프레임마다 바뀌지 않아 깜빡임이 없고, 파일마다 다른 촬영 조건을 따로 맞춘다.
+ */
+function clipColorFilter(o: OutputSettings, clip: Project["clips"][number]): string | null {
+  if (clip.colorStyle === "none") return null; // 이 파일은 보정 없음 (LUT 모드에서도)
+  if (o.color === "auto" && clip.colorStats) {
+    const p = colorParams(clip.colorStats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
+    return isIdentity(p) ? null : eqFilter(p);
+  }
+  if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
+  return null;
+}
+
+/** 각 구간을 출력 규격(해상도, fps, 리미티드 레인지)으로 맞추는 필터 체인 — 샘플 분석에서도 동일하게 사용 */
+export function normFilter(o: Pick<OutputSettings, "width" | "height" | "fps" | "fpsExpr">): string {
+  return (
+    `scale=${o.width}:${o.height}:force_original_aspect_ratio=decrease:out_range=limited,` +
+    `pad=${o.width}:${o.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${o.fpsExpr ?? f(o.fps)},format=yuv420p`
+  );
+}
+
+/** 인코딩 중 임시 파일 경로 */
+export const partPathFor = (outputPath: string) => `${outputPath}.part`;
+
+/** 자동 화질을 켠 상태에서 아직 분석 전이면 쓰는 임시 품질값 (검증/미리보기용) */
+export const DEFAULT_VT_QUALITY = 50;
+
+const hash = (s: string) => {
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+};
+
+/** 코덱별 인코더 인자. pass: 소프트웨어 2-pass일 때 1 또는 2 */
+function encoderArgs(o: OutputSettings, warnings: string[], pass?: { n: 1 | 2; log: string }): string[] {
+  const ten = o.tenBit !== false;
+  const a: string[] = ["-c:v", o.codec];
+  if (o.codec === "hevc_videotoolbox") {
+    const q = o.vtQuality ?? (o.autoQuality ? DEFAULT_VT_QUALITY : undefined);
+    if (q !== undefined) a.push("-q:v", String(q));
+    else a.push("-b:v", `${o.videoBitrateMbps}M`);
+    if (ten) a.push("-profile:v", "main10", "-pix_fmt", "p010le");
+    else a.push("-pix_fmt", "yuv420p");
+    a.push("-tag:v", "hvc1");
+    if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
+  } else if (o.codec === "h264_videotoolbox") {
+    a.push("-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", "yuv420p");
+    if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
+  } else {
+    const hevc = o.codec === "libx265";
+    a.push("-preset", "medium", "-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", hevc && ten ? "yuv420p10le" : "yuv420p");
+    if (hevc) a.push("-tag:v", "hvc1");
+    if (pass) a.push("-pass", String(pass.n), "-passlogfile", pass.log);
+  }
+  return a;
+}
+
+export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand {
+  if (!p.clips.length) throw new Error("클립이 없습니다");
+  const warnings: string[] = [];
+  const o = p.output;
+  const segs = resolveSegments(p.clips);
+  const totalDuration = segs.reduce((a, s) => a + (s.seg.end - s.seg.start), 0);
+  const hasMusic = p.music.length > 0;
+  // 음악 배치: 순서대로 깔고, 반복 채우기면 모자란 만큼 처음 곡부터 다시. 끝은 atrim으로 영상 길이에 맞춰 자른다
+  const music = layoutMusic(p.music.map((m) => m.duration), totalDuration, o.musicRepeat ?? false);
+  const musicSeq = hasMusic ? (music.placements.length ? music.placements.map((x) => p.music[x.index]) : p.music) : [];
+  const software = o.codec === "libx264" || o.codec === "libx265";
+  const multiPass = !!o.multiPass && software;
+  const passLog = `${opts.tmpDir ?? "/tmp"}/minicut-${hash(o.path)}`;
+
+  const inputs = (withAudio: boolean): string[] => {
+    const a: string[] = [];
+    // 구간마다 별도 입력: 입력 단계 -ss/-t 로 빠르게 탐색 (긴 4K 원본에서 trim 필터는 앞부터 디코딩해 매우 느림)
+    segs.forEach(({ clipIndex, seg }) => a.push("-ss", f(seg.start), "-t", f(seg.end - seg.start), "-i", p.clips[clipIndex].path));
+    if (withAudio) musicSeq.forEach((m) => a.push("-i", m.path));
+    return a;
+  };
+
+  const graph = (withAudio: boolean): string => {
+    const filters: string[] = [];
+    const n = segs.length;
+    const norm = normFilter(o);
+    for (let i = 0; i < n; i++) {
+      const cf = clipColorFilter(o, p.clips[segs[i].clipIndex]);
+      filters.push(`[${i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[v${i}]`);
+    }
+    const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");
+    filters.push(`${vIn}concat=n=${n}:v=1:a=0[vout]`);
+    if (withAudio) {
+      const m = musicSeq.length;
+      musicSeq.forEach((_, j) =>
+        filters.push(`[${n + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${j}]`),
+      );
+      const aIn = musicSeq.map((_, j) => `[a${j}]`).join("");
+      const fade = Math.min(o.musicFadeOutSec, totalDuration);
+      filters.push(
+        `${aIn}concat=n=${m}:v=0:a=1,apad=whole_dur=${f(totalDuration)},atrim=0:${f(totalDuration)},` +
+          `afade=t=out:st=${f(Math.max(0, totalDuration - fade))}:d=${f(fade)}[aout]`,
+      );
+    }
+    return filters.join(";");
+  };
+
+  if (o.color === "auto") {
+    const pending = p.clips.filter((c) => !c.colorStats).length;
+    if (pending) warnings.push(`색 분석이 끝나지 않은 파일 ${pending}개는 보정 없이 인코딩됩니다`);
+  }
+  if (o.color === "lut" && !o.lutPath) warnings.push("LUT 파일이 지정되지 않아 색 보정 없이 인코딩됩니다");
+  if (hasMusic) {
+    if (music.silence > EPS)
+      warnings.push(`음악 총길이가 영상(${f(totalDuration)}s)보다 ${f(music.silence)}s 짧아 끝부분이 무음입니다 (반복 채우기를 켜면 채워집니다)`);
+  } else {
+    warnings.push("음악이 없어 무음 영상으로 출력합니다");
+  }
+
+  const head = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
+  // 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 리미티드(tv)로 통일 — Resolve 렌더와 같은 규격
+  const tags = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
+
+  const prePasses: string[][] = [];
+  if (multiPass) {
+    prePasses.push([
+      ...head, ...inputs(false), "-filter_complex", graph(false), "-map", "[vout]",
+      ...encoderArgs(o, warnings, { n: 1, log: passLog }), ...tags, "-an", "-t", f(totalDuration), "-f", "null", "/dev/null",
+    ]);
+  }
+
+  const args = [...head, ...inputs(hasMusic), "-filter_complex", graph(hasMusic), "-map", "[vout]"];
+  if (hasMusic) args.push("-map", "[aout]");
+  args.push(...encoderArgs(o, warnings, multiPass ? { n: 2, log: passLog } : undefined), ...tags);
+  if (hasMusic) args.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
+  // 미완성 파일이 최종 이름으로 남지 않도록 임시 이름(.part)으로 쓴다. 확장자가 mp4가 아니므로 형식을 지정한다.
+  const partPath = partPathFor(o.path);
+  args.push("-t", f(totalDuration), "-movflags", "+faststart", "-f", "mp4", partPath);
+
+  return { args, prePasses, passLogPrefix: multiPass ? passLog : null, partPath, outputPath: o.path, totalDuration, warnings };
+}

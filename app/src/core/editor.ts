@@ -1,0 +1,292 @@
+import type { ClipRef, ColorMode, MusicRef, OutputSettings, Project, Segment, VideoCodec } from "./project";
+import type { ClipColorStyle, ColorStats } from "./color";
+
+/** 편집 화면 상태. Project로 변환되기 전의 UI용 모델. */
+export interface EditorClip {
+  id: string;
+  path: string;
+  name: string;
+  duration: number;
+  width?: number;
+  height?: number;
+  fps?: number;
+  /** ffprobe r_frame_rate 원문 (예: "60000/1001") */
+  fpsExpr?: string;
+  /** 색 분석 결과 (파일을 넣을 때 백그라운드로 측정) */
+  colorStats?: ColorStats;
+  /** 파일별 색 스타일 지정 (없으면 프로젝트 설정) */
+  colorStyle?: ClipColorStyle;
+  /** 남길 구간(시작 순 정렬, 겹치지 않음). 비어 있으면 클립 전체 사용 */
+  segments: Segment[];
+}
+
+export type Clips = EditorClip[];
+
+export const MIN_SEGMENT = 0.1;
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
+export const basename = (p: string) => p.split(/[\\/]/).pop() ?? p;
+
+export function addClip(
+  clips: Clips,
+  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string },
+  id: string,
+): Clips {
+  if (clips.some((c) => c.path === info.path)) return clips; // 같은 파일 중복 방지
+  return [...clips, { id, name: basename(info.path), segments: [], ...info }];
+}
+
+export const removeClip = (clips: Clips, id: string): Clips => clips.filter((c) => c.id !== id);
+
+export function moveClip(clips: Clips, id: string, dir: -1 | 1): Clips {
+  const i = clips.findIndex((c) => c.id === id);
+  const k = i + dir;
+  if (i < 0 || k < 0 || k >= clips.length) return clips;
+  const c = [...clips];
+  [c[i], c[k]] = [c[k], c[i]];
+  return c;
+}
+
+/** 구간 추가: 범위를 클립 길이로 제한하고, 겹치거나 맞닿은 구간은 합친다. 너무 짧으면 무시. */
+export function addSegment(clips: Clips, id: string, start: number, end: number): Clips {
+  return clips.map((c) => {
+    if (c.id !== id) return c;
+    let s = Math.max(0, Math.min(start, end));
+    let e = Math.min(c.duration, Math.max(start, end));
+    if (e - s < MIN_SEGMENT) return c;
+    const rest: Segment[] = [];
+    for (const x of c.segments) {
+      if (x.end < s - 1e-3 || x.start > e + 1e-3) rest.push(x);
+      else {
+        s = Math.min(s, x.start);
+        e = Math.max(e, x.end);
+      }
+    }
+    rest.push({ start: r3(s), end: r3(e) });
+    return { ...c, segments: rest.sort((a, b) => a.start - b.start) };
+  });
+}
+
+/** 구간 경계 수정: 기존 구간을 새 범위로 바꾼다. 다른 구간과 겹치면 합치고, 너무 짧아지면 바꾸지 않는다. */
+export function updateSegment(clips: Clips, id: string, index: number, start: number, end: number): Clips {
+  const c = clips.find((x) => x.id === id);
+  if (!c || !c.segments[index]) return clips;
+  const s = Math.max(0, Math.min(start, end));
+  const e = Math.min(c.duration, Math.max(start, end));
+  if (e - s < MIN_SEGMENT) return clips;
+  return addSegment(removeSegment(clips, id, index), id, s, e);
+}
+
+/**
+ * 원본 다시 연결: 경로와 메타데이터만 바꾸고 구간은 유지한다.
+ * 새 파일이 더 짧으면 범위를 벗어난 구간은 잘라내거나 버린다.
+ */
+export function relinkClip(
+  clips: Clips,
+  id: string,
+  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string },
+): Clips {
+  return clips.map((c) => {
+    if (c.id !== id) return c;
+    const segments = c.segments
+      .filter((x) => x.start < info.duration - MIN_SEGMENT)
+      .map((x) => ({ start: x.start, end: Math.min(x.end, r3(info.duration)) }));
+    return { ...c, ...info, name: basename(info.path), segments };
+  });
+}
+
+/** 파일별 색 스타일 지정 (undefined면 지정 해제 → 프로젝트 설정 따름) */
+export function setClipStyle(clips: Clips, id: string, style: ClipColorStyle | undefined): Clips {
+  const c = clips.find((x) => x.id === id);
+  if (!c || c.colorStyle === style) return clips;
+  return clips.map((x) => {
+    if (x.id !== id) return x;
+    const { colorStyle: _old, ...rest } = x;
+    return style ? { ...rest, colorStyle: style } : rest;
+  });
+}
+
+export const removeSegment = (clips: Clips, id: string, index: number): Clips =>
+  clips.map((c) => (c.id === id ? { ...c, segments: c.segments.filter((_, i) => i !== index) } : c));
+
+export const clearSegments = (clips: Clips, id: string): Clips =>
+  clips.map((c) => (c.id === id ? { ...c, segments: [] } : c));
+
+/** 타임라인 막대: 최종 영상에서의 순서와 위치 */
+export interface Block {
+  clipId: string;
+  /** null이면 클립 전체 */
+  segIndex: number | null;
+  start: number;
+  end: number;
+  offset: number;
+  length: number;
+}
+
+export function timeline(clips: Clips): { blocks: Block[]; total: number } {
+  const blocks: Block[] = [];
+  let offset = 0;
+  for (const c of clips) {
+    const segs = c.segments.length ? c.segments : [{ start: 0, end: c.duration }];
+    segs.forEach((s, i) => {
+      const length = s.end - s.start;
+      blocks.push({ clipId: c.id, segIndex: c.segments.length ? i : null, start: s.start, end: s.end, offset, length });
+      offset += length;
+    });
+  }
+  return { blocks, total: offset };
+}
+
+export function toProject(clips: Clips, music: MusicRef[], output: OutputSettings): Project {
+  const refs: ClipRef[] = clips.map((c) => ({
+    path: c.path,
+    duration: c.duration,
+    segments: c.segments,
+    ...(c.colorStats ? { colorStats: c.colorStats } : {}),
+    ...(c.colorStyle ? { colorStyle: c.colorStyle } : {}),
+  }));
+  return { clips: refs, music, output };
+}
+
+export function formatTime(sec: number): string {
+  const s = Math.max(0, sec);
+  const m = Math.floor(s / 60);
+  const r = s - m * 60;
+  return `${m}:${r.toFixed(2).padStart(5, "0")}`;
+}
+
+// ───────── 음악 ─────────
+
+export interface MusicItem {
+  id: string;
+  path: string;
+  name: string;
+  duration: number;
+}
+
+export function addMusic(list: MusicItem[], info: { path: string; duration: number }, id: string): MusicItem[] {
+  return [...list, { id, name: basename(info.path), ...info }]; // 같은 곡을 반복해서 쓸 수 있으므로 중복 허용
+}
+export const removeMusic = (l: MusicItem[], id: string) => l.filter((m) => m.id !== id);
+export function moveMusic(l: MusicItem[], id: string, dir: -1 | 1): MusicItem[] {
+  const i = l.findIndex((m) => m.id === id);
+  const k = i + dir;
+  if (i < 0 || k < 0 || k >= l.length) return l;
+  const c = [...l];
+  [c[i], c[k]] = [c[k], c[i]];
+  return c;
+}
+export const musicTotal = (l: MusicItem[]) => l.reduce((a, m) => a + m.duration, 0);
+
+// ───────── 출력 설정 ─────────
+
+export type Resolution = "source" | "2160" | "1080" | "720";
+
+/** UI 설정. 'source'는 첫 번째 클립 기준으로 프로젝트를 만들 때 확정된다. */
+export type EncodeMode = "auto" | "fixed" | "software";
+export type QualityLevel = "balanced" | "high";
+
+/** 자동 화질 단계: 목표 VMAF와 평균 비트레이트 상한 (기존 Resolve 렌더 수준 = 균형) */
+export const QUALITY_LEVELS: Record<QualityLevel, { targetVmaf: number; capMbps: number; label: string }> = {
+  balanced: { targetVmaf: 93, capMbps: 60, label: "균형 (기존 Resolve 수준)" },
+  high: { targetVmaf: 96, capMbps: 90, label: "고화질 (용량 큼)" },
+};
+
+export interface UiSettings {
+  /** auto: 영상을 분석해 하드웨어 품질 모드 값을 자동 선택 / fixed: 고정 비트레이트 / software: x265 2-pass(매우 느림) */
+  encodeMode: EncodeMode;
+  quality: QualityLevel;
+  resolution: Resolution;
+  fps: "source" | number;
+  codec: VideoCodec;
+  videoBitrateMbps: number;
+  audioBitrateKbps: number;
+  color: ColorMode;
+  /** 자동 색 보정 강도 0~1 */
+  colorStrength: number;
+  /** 자동 색 보정 스타일 */
+  colorStyle: import("./color").ColorStyle;
+  /** LUT 모드에서 쓸 .cube 파일 */
+  lutPath: string | null;
+  musicFadeOutSec: number;
+  /** 음악이 영상보다 짧으면 반복해서 채우기 */
+  musicRepeat: boolean;
+  /** 출력 폴더. null이면 기본 폴더(~/Movies/MiniCut) */
+  outputDir: string | null;
+  /** 출력 파일명 규칙 (예: "{name}_edit", "{date}_{project}") */
+  nameRule: string;
+  /** 큐에 넣을 때마다 저장 창으로 위치/이름을 묻기 */
+  askEachTime: boolean;
+}
+
+export const DEFAULT_SETTINGS: UiSettings = {
+  encodeMode: "auto",
+  quality: "balanced",
+  resolution: "source",
+  fps: "source",
+  codec: "hevc_videotoolbox",
+  videoBitrateMbps: 60,
+  audioBitrateKbps: 320,
+  color: "auto",
+  colorStrength: 0.7,
+  colorStyle: "auto",
+  lutPath: null,
+  musicFadeOutSec: 3,
+  musicRepeat: true,
+  outputDir: null,
+  nameRule: "{name}_edit",
+  askEachTime: false,
+};
+
+/** 반올림된 NTSC 계열 값을 정확한 분수로 (29.97 → 30000/1001) */
+const NTSC_RATES: Record<string, string> = { "23.976": "24000/1001", "29.97": "30000/1001", "59.94": "60000/1001" };
+
+const even = (n: number) => Math.max(2, Math.round(n / 2) * 2);
+
+/** 해상도 프리셋은 짧은 변 기준 (세로 영상도 같은 규칙). 원본 비율 유지. */
+export function resolveSize(res: Resolution, first?: { width?: number; height?: number }): { width: number; height: number } {
+  const w = first?.width ?? 1920;
+  const h = first?.height ?? 1080;
+  if (res === "source") return { width: even(w), height: even(h) };
+  const short = Number(res);
+  const k = short / Math.min(w, h);
+  return { width: even(w * k), height: even(h * k) };
+}
+
+export function resolveOutput(s: UiSettings, clips: Clips, path: string): OutputSettings {
+  const first = clips[0];
+  const { width, height } = resolveSize(s.resolution, first);
+  const fps = s.fps === "source" ? (first?.fps ?? 30) : s.fps;
+  const fpsExpr = s.fps === "source" ? first?.fpsExpr : NTSC_RATES[String(s.fps)];
+  const mode = s.encodeMode ?? "auto";
+  const q = QUALITY_LEVELS[s.quality ?? "balanced"];
+  return {
+    path,
+    width,
+    height,
+    fps,
+    ...(fpsExpr ? { fpsExpr } : {}),
+    codec: mode === "auto" ? "hevc_videotoolbox" : mode === "software" ? "libx265" : s.codec,
+    videoBitrateMbps: s.videoBitrateMbps,
+    audioBitrateKbps: s.audioBitrateKbps,
+    color: s.color,
+    colorStrength: s.colorStrength ?? 0.7,
+    colorStyle: s.colorStyle ?? "auto",
+    ...(s.color === "lut" && s.lutPath ? { lutPath: s.lutPath } : {}),
+    musicFadeOutSec: s.musicFadeOutSec,
+    musicRepeat: s.musicRepeat ?? true,
+    tenBit: true,
+    ...(mode === "auto" ? { autoQuality: { targetVmaf: q.targetVmaf, capMbps: q.capMbps } } : {}),
+    ...(mode === "software" ? { multiPass: true } : {}),
+  };
+}
+
+/** 저장 파일명 제안: 첫 클립 이름 + _edit.mp4 */
+export function suggestName(clips: Clips, projectName?: string): string {
+  const base = (projectName?.trim() || clips[0]?.name || "output").replace(/\.[^.]+$/, "");
+  return `${base}_edit.mp4`;
+}
+
+export function toMusicRefs(l: MusicItem[]): MusicRef[] {
+  return l.map((m) => ({ path: m.path, duration: m.duration }));
+}
