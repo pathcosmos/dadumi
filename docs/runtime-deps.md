@@ -92,7 +92,7 @@
 |---|---|
 | `app/scripts/build-ffmpeg.sh` | 소스를 받아(SHA-256 고정) libvmaf 정적 빌드 → ffmpeg LGPL 빌드 → 검사 → `minicut-ffmpeg-<버전>-lgpl-arm64.tar.gz`와 `.sha256` 생성. 로컬과 CI 공용 |
 | `app/scripts/verify-ffmpeg.sh` | 결과물 검사: 외부 라이브러리 없음, 최소 macOS, arm64, LGPL, 앱이 쓰는 인코더·필터·먹서, 실제 인코딩(하드웨어 HEVC 10bit·H.264+AAC)·VMAF·JPG·색 분석, mkv·mts·avi·mov 디코딩 |
-| `.github/workflows/ffmpeg.yml` | macos-14(Apple Silicon) 러너. 수동 실행 → 아티팩트, `ffmpeg-*` 태그 push → 같은 이름의 릴리스에 tar.gz·sha256 첨부. 러너가 가상 머신이라 하드웨어 인코더가 없을 수 있어 그 시험만 건너뜀(`ALLOW_NO_HW=1`), 실제 하드웨어 시험은 `--prebuilt`로 넣을 때 실제 Mac에서 다시 함 |
+| `.github/workflows/ffmpeg.yml` | macos-15(Apple Silicon) 러너. 수동 실행 → 아티팩트, `ffmpeg-*` 태그 push → 같은 이름의 릴리스에 tar.gz·sha256 첨부. 러너가 가상 머신이라 하드웨어 인코더가 없을 수 있어 그 시험만 건너뜀(`ALLOW_NO_HW=1`), 실제 하드웨어 시험은 `--prebuilt`로 넣을 때 실제 Mac에서 다시 함 |
 | `app/scripts/bundle-ffmpeg.py --prebuilt <tar.gz>` | 체크섬 검증 → 압축 해제(경로 탈출 차단) → 외부 의존 확인 → 서명 → `verify-ffmpeg.sh` → `resources/bin`, `resources/licenses`. 옵션 없이 실행하면 예전처럼 Homebrew 복사(로컬 개발용, GPL) |
 | `tauri.conf.json` | `bundle.macOS.minimumSystemVersion` 13.0, `resources/licenses/` → 앱의 `Contents/Resources/licenses/` |
 
