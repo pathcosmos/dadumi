@@ -1,7 +1,11 @@
-# Tauri + React + Typescript
+# MiniCut 앱 소스
 
-This template should help get you started developing with Tauri, React and Typescript in Vite.
+앱 소개, 기능, 빌드 방법은 저장소 최상위 [README](../README.md)를 보세요.
 
-## Recommended IDE Setup
+```bash
+pnpm install
+```
 
-- [VS Code](https://code.visualstudio.com/) + [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) + [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer)
+```bash
+pnpm build:app
+```
