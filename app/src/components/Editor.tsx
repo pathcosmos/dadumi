@@ -1,4 +1,4 @@
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor";
 import { blockAt, boundaries, pieceKey, type PieceKey } from "../core/compound";
@@ -98,6 +98,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
         pending.current = { source, play };
         srcRef.current = p;
         setSrc(p);
+      } else if (pending.current) {
+        pending.current = { source, play }; // 아직 파일을 여는 중이면 열린 뒤 갈 위치만 바꾼다 (끌기 중 파일 경계를 넘을 때)
       } else if (v) {
         v.currentTime = source;
         if (play) void v.play();
@@ -259,6 +261,56 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     };
   }, [trimming, blocks, total, onTrim]);
 
+  // 타임라인 끌기(스크럽): 누른 채 좌우로 움직이면 재생 위치가 따라간다. 화면 갱신마다 한 번만 이동
+  const scrubEl = useRef<HTMLElement | null>(null);
+  const [scrubbing, setScrubbing] = useState(false);
+  const startScrub = (e: React.MouseEvent, el: HTMLElement) => {
+    if (e.button !== 0) return;
+    e.preventDefault(); // 끄는 동안 글자 선택 방지
+    video.current?.pause();
+    scrubEl.current = el;
+    const r = el.getBoundingClientRect();
+    goTo(((e.clientX - r.left) / r.width) * total, false);
+    setScrubbing(true);
+  };
+  useEffect(() => {
+    if (!scrubbing) return;
+    let raf = 0;
+    let x = 0;
+    const at = (clientX: number) => {
+      const r = scrubEl.current!.getBoundingClientRect();
+      return ((clientX - r.left) / r.width) * total;
+    };
+    const move = (ev: MouseEvent) => {
+      x = ev.clientX;
+      if (!raf) raf = requestAnimationFrame(() => { raf = 0; goTo(at(x), false); });
+    };
+    const up = (ev: MouseEvent) => {
+      cancelAnimationFrame(raf);
+      goTo(at(ev.clientX), false);
+      setScrubbing(false);
+    };
+    window.addEventListener("mousemove", move);
+    window.addEventListener("mouseup", up, { once: true });
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener("mousemove", move);
+      window.removeEventListener("mouseup", up);
+    };
+  }, [scrubbing, goTo, total]);
+
+  // 우클릭 메뉴: 창 아래·오른쪽 끝에 걸리면 위·왼쪽으로 펼친다
+  const menuEl = useRef<HTMLDivElement>(null);
+  const [menuPos, setMenuPos] = useState<{ left: number; top: number } | null>(null);
+  useLayoutEffect(() => {
+    if (!menu || !menuEl.current) return setMenuPos(null);
+    const { width, height } = menuEl.current.getBoundingClientRect();
+    const pad = 6;
+    const left = menu.x + width + pad > window.innerWidth ? Math.max(pad, menu.x - width) : menu.x;
+    const top = menu.y + height + pad > window.innerHeight ? Math.max(pad, menu.y - height) : menu.y;
+    setMenuPos({ left, top });
+  }, [menu]);
+
   // 우클릭 메뉴는 다른 곳을 누르면 닫힌다
   useEffect(() => {
     if (!menu) return;
@@ -287,10 +339,6 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   const pct = (x: number) => `${(x / total) * 100}%`;
   const cur = blocks[Math.max(0, blockAt(blocks, t))];
   const curClip = clips.find((c) => c.id === cur.clipId)!;
-  const timeAt = (el: HTMLElement, clientX: number) => {
-    const r = el.getBoundingClientRect();
-    return ((clientX - r.left) / r.width) * total;
-  };
   const sel = range ?? (markIn != null ? { a: Math.min(markIn, t), b: Math.max(markIn, t), preview: true } : null);
   const nPicked = [...picked].filter((i) => blocks[i]).length;
 
@@ -359,9 +407,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           {range ? ` · 범위 ${formatTime(range.a)}→${formatTime(range.b)}` : markIn != null ? ` · 시작점 ${formatTime(markIn)}` : ""}
         </span>
       </div>
-      <div className="tl">
+      <div className={`tl ${scrubbing ? "scrubbing" : ""}`}>
         <div className="tl-label dim small">시간</div>
-        <div className="scrub compound" ref={ruler} onMouseDown={(e) => goTo(timeAt(e.currentTarget, e.clientX), false)} title="클릭해서 이동">
+        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} title="클릭하거나 누른 채 끌어서 이동">
           {boundaries(blocks).map((x, i) => <div key={i} className={`cbound ${x.kind}`} style={{ left: pct(x.at) }} />)}
           {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
           <div className="scrub-head" style={{ left: pct(t) }} />
@@ -386,10 +434,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
                 aria-pressed={picked.has(i)}
                 className={`cpiece ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
                 style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(clips.findIndex((x) => x.id === b.clipId)) }}
-                title={`${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
+                title={`${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · 누른 채 좌우로 끌기: 이동 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
                 onMouseDown={(e) => {
                   pickPiece(e, i);
-                  if (e.button === 0) goTo(timeAt(track.current!, e.clientX), false);
+                  startScrub(e, track.current!);
                 }}
               >
                 <div className="h h-start" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "start", x0: e.clientX, delta: 0 }); }} />
@@ -401,7 +449,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
         <div className="tl-label dim small">음악</div>
-        <div className="mtrack" aria-label="음악 트랙">
+        <div className="mtrack" aria-label="음악 트랙" onMouseDown={(e) => startScrub(e, e.currentTarget)}>
           {music.length === 0 && <span className="empty small">음악 없음 — 무음으로 출력</span>}
           {musicLayout.placements.map((p, i) => (
             <div
@@ -421,7 +469,13 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       </div>
       {trim && <div className="small accent">다듬는 중: {trim.delta >= 0 ? "+" : ""}{trim.delta.toFixed(2)}초</div>}
       {menu && (
-        <div className="ctxmenu" role="menu" style={{ left: menu.x, top: menu.y }} onMouseDown={(e) => e.stopPropagation()}>
+        <div
+          ref={menuEl}
+          className="ctxmenu"
+          role="menu"
+          style={{ left: menuPos?.left ?? menu.x, top: menuPos?.top ?? menu.y, visibility: menuPos ? undefined : "hidden" }}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
           {menuItem("재생 위치에서 자르기", "B", actions.split)}
           {menuItem(nPicked > 1 ? `선택한 조각 ${nPicked}개 삭제` : "선택한 조각 삭제", "Delete", actions.deleteSelected, !nPicked)}
           {menuItem("선택한 조각 합치기 (컴파운드)", "", actions.mergeSelected, nPicked < 2)}
