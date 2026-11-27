@@ -44,7 +44,7 @@ button:disabled { opacity: .4; cursor: default; }
 .left, .right { display: flex; flex-direction: column; min-height: 0; background: #1b1e25; }
 .left { border-right: 1px solid #2a2e38; } .right { border-left: 1px solid #2a2e38; }
 .left .clips, .right .queue { flex: 1; min-height: 0; border: 0; }
-.music { border-top: 1px solid #2a2e38; flex: none; max-height: 40%; overflow-y: auto; padding-bottom: 8px; }
+.music { border-top: 1px solid #2a2e38; flex: none; max-height: 55%; overflow-y: auto; padding-bottom: 8px; }
 .music > .small { padding: 4px 10px 0; }
 .track { display: flex; gap: 6px; align-items: center; padding: 3px 10px; }
 .track .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -116,10 +116,22 @@ button.danger { background: #b8324f; border-color: #e8618c; }
 .clip .members li { display: flex; justify-content: space-between; gap: 8px; }
 .clip .members .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cpiece > span { pointer-events: none; overflow: hidden; text-overflow: ellipsis; }
-.mtrack { position: relative; height: 24px; background: #20242d; border-radius: 4px; }
-.mpiece { position: absolute; top: 3px; bottom: 3px; background: #9b7dff; border-radius: 3px; box-shadow: inset -1px 0 0 #16181d; color: #0d0f13; font-size: 10px; padding: 0 4px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
-.mpiece.repeat { background: #b9a3ff; }
-.mpiece.cut { background-image: repeating-linear-gradient(135deg, transparent 0 6px, #0002 6px 9px); }
+.mtrack { position: relative; height: 32px; background: #20242d; border-radius: 4px; }
+.mpiece { position: absolute; top: 3px; bottom: 3px; background: #3b2f6e; border-radius: 3px; box-shadow: inset -1px 0 0 #16181d, inset 0 0 0 1px #9b7dff55; color: #f2eeff; font-size: 10px; padding: 0 4px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }
+.mpiece.repeat { background: #4a3d80; }
+.mpiece .wave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.mpiece .wave path { fill: #b49cff; }
+.mpiece.repeat .wave path { fill: #cdbcff; }
+.mpiece > span { position: relative; z-index: 1; text-shadow: 0 0 3px #1a1433, 0 0 2px #1a1433; }
+.music .tmarks { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 10px 2px 24px; }
+.music .tmark { font-size: 10px; padding: 0 6px; border-radius: 6px; }
+.music .tmark.loud { background: #9b7dff22; color: #c9b8ff; }
+.music .tmark.cut { background: #f1b44c33; color: #f5cd84; }
+.music .tmark.unused { background: #8a90a033; color: #a9aebb; }
+.music .vols { display: grid; gap: 4px; padding: 2px 10px 6px; }
+.music .vols label { display: grid; grid-template-columns: 56px 1fr 40px; align-items: center; gap: 6px; }
+.music .vols input[type=range] { width: 100%; height: 14px; accent-color: #9b7dff; }
+.mpiece.cut { box-shadow: inset -3px 0 0 #f1b44c, inset 0 0 0 1px #9b7dff55; }
 .msilence { position: absolute; top: 3px; bottom: 3px; border: 1px dashed #8a90a0; border-radius: 3px; color: #8a90a0; font-size: 10px; display: flex; align-items: center; padding: 0 4px; }
 .mtrack .scrub-head, .ctrack .scrub-head { pointer-events: none; }
 .mfade { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; }
@@ -179,7 +191,7 @@ button.secondary { width: calc(100% - 20px); margin-top: 6px; }
 @media (max-height: 760px) {
   .player { padding: 6px; gap: 5px; }
   .ctrack { height: 32px; }
-  .mtrack { height: 18px; }
+  .mtrack { height: 24px; }
   .scrub.compound { height: 12px; }
   .tl { gap: 3px 6px; }
   .controls button { padding: 3px 7px; }

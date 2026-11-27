@@ -12,6 +12,8 @@ export interface EditorClip {
   fps?: number;
   /** ffprobe r_frame_rate 원문 (예: "60000/1001") */
   fpsExpr?: string;
+  /** 원본에 소리가 있는지 (파일을 넣을 때 확인) */
+  hasAudio?: boolean;
   /** 색 분석 결과 (파일을 넣을 때 백그라운드로 측정) */
   colorStats?: ColorStats;
   /** 파일별 색 스타일 지정 (없으면 프로젝트 설정). 컴파운드에 속하면 컴파운드의 스타일(구성원 모두 같은 값) */
@@ -34,7 +36,7 @@ export const basename = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
 export function addClip(
   clips: Clips,
-  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string },
+  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string; hasAudio?: boolean },
   id: string,
 ): Clips {
   if (clips.some((c) => c.path === info.path)) return clips; // 같은 파일 중복 방지
@@ -89,7 +91,7 @@ export function updateSegment(clips: Clips, id: string, index: number, start: nu
 export function relinkClip(
   clips: Clips,
   id: string,
-  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string },
+  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string; hasAudio?: boolean },
 ): Clips {
   const target = clips.find((c) => c.id === id)?.path;
   // 같은 파일이 컴파운드 경계로 여러 항목에 나뉘어 있으면 모두 다시 연결
@@ -154,6 +156,7 @@ export function toProject(clips: Clips, music: MusicRef[], output: OutputSetting
     ...(c.colorStats ? { colorStats: c.colorStats } : {}),
     ...(c.colorStyle ? { colorStyle: c.colorStyle } : {}),
     ...(c.compound ? { compound: c.compound } : {}),
+    ...(c.hasAudio !== undefined ? { hasAudio: c.hasAudio } : {}),
   }));
   return { clips: refs, music, output };
 }
@@ -224,6 +227,14 @@ export interface UiSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 반복해서 채우기 */
   musicRepeat: boolean;
+  /** 원본 영상의 소리: drop(빼기) / keep(유지, 음악이 있으면 섞기) */
+  originalAudio: "drop" | "keep";
+  /** 원본 소리 크기 0~2 (1 = 그대로) */
+  originalVolume: number;
+  /** 음악 크기 0~2 (1 = 그대로) */
+  musicVolume: number;
+  /** 곡마다 소리 크기를 같게 맞추기 */
+  musicNormalize: boolean;
   /** 출력 폴더. null이면 기본 폴더(~/Movies/Dadumi) */
   outputDir: string | null;
   /** 출력 파일명 규칙 (예: "{name}_edit", "{date}_{project}") */
@@ -247,6 +258,10 @@ export const DEFAULT_SETTINGS: UiSettings = {
   musicFadeInSec: 0,
   musicFadeOutSec: 3,
   musicRepeat: true,
+  originalAudio: "drop",
+  originalVolume: 1,
+  musicVolume: 1,
+  musicNormalize: false,
   outputDir: null,
   nameRule: "{name}_edit",
   askEachTime: false,
@@ -290,6 +305,9 @@ export function resolveOutput(s: UiSettings, clips: Clips, path: string): Output
     musicFadeInSec: s.musicFadeInSec ?? 0,
     musicFadeOutSec: s.musicFadeOutSec,
     musicRepeat: s.musicRepeat ?? true,
+    ...((s.originalAudio ?? "drop") === "keep" ? { originalAudio: "keep" as const, originalVolume: s.originalVolume ?? 1 } : {}),
+    ...((s.musicVolume ?? 1) !== 1 ? { musicVolume: s.musicVolume } : {}),
+    ...(s.musicNormalize ? { musicNormalize: true } : {}),
     tenBit: true,
     ...(mode === "auto" ? { autoQuality: { targetVmaf: q.targetVmaf, capMbps: q.capMbps } } : {}),
     ...(mode === "software" ? { multiPass: true } : {}),
@@ -302,6 +320,7 @@ export function suggestName(clips: Clips, projectName?: string): string {
   return `${base}_edit.mp4`;
 }
 
-export function toMusicRefs(l: MusicItem[]): MusicRef[] {
-  return l.map((m) => ({ path: m.path, duration: m.duration }));
+/** loudness: 곡 경로 → 잰 소리 크기(LUFS). 음악 크기 맞추기에 쓴다 */
+export function toMusicRefs(l: MusicItem[], loudness?: Record<string, number>): MusicRef[] {
+  return l.map((m) => ({ path: m.path, duration: m.duration, ...(loudness?.[m.path] !== undefined ? { loudness: loudness[m.path] } : {}) }));
 }

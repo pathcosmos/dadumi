@@ -4,6 +4,7 @@ import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor
 import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from "../core/compound";
 import { layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
+import { Wave } from "./Wave";
 import { color } from "./ClipList";
 
 const FRAME = 1 / 30;
@@ -37,6 +38,10 @@ export interface EditorProps {
   /** 음악 페이드인/아웃(초): 음악 트랙에 표시 */
   musicFadeIn: number;
   musicFadeOut: number;
+  /** 음악 파형 (경로 → 곡 전체의 최대 소리 크기) */
+  peaks?: Record<string, Uint8Array>;
+  /** 원본 소리를 유지하는지 (음악 트랙 이름에 표시) */
+  keepOriginal?: boolean;
   missing: Set<string>;
   seek: { time: number; nonce: number } | null;
   onSplit: (t: number) => void;
@@ -581,9 +586,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           })}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
-        <div className="tl-label dim small">음악</div>
+        <div className="tl-label dim small" title={props.keepOriginal ? "결과에는 원본 영상 소리도 함께 섞여 들어갑니다" : undefined}>음악</div>
         <div className="mtrack" aria-label="음악 트랙" onMouseDown={(e) => startScrub(e, e.currentTarget)}>
-          {music.length === 0 && <span className="empty small">음악 없음 — 무음으로 출력</span>}
+          {music.length === 0 && <span className="empty small">{props.keepOriginal ? "음악 없음 — 원본 소리만" : "음악 없음 — 무음으로 출력"}</span>}
           {musicLayout.placements.map((p, i) => (
             <div
               key={i}
@@ -591,6 +596,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
               style={{ left: pct(p.offset), width: pct(p.length) }}
               title={`${music[p.index].name}${p.round > 0 ? ` (반복 ${p.round + 1}회차)` : ""}${p.cut ? " — 영상 끝에서 잘림" : ""}`}
             >
+              {props.peaks?.[music[p.index].path] && (
+                <Wave peaks={props.peaks[music[p.index].path]} dur={music[p.index].duration} from={0} len={p.length} />
+              )}
               <span>{p.round > 0 ? "↻ " : ""}{music[p.index].name}</span>
             </div>
           ))}

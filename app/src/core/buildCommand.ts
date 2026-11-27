@@ -1,4 +1,4 @@
-import type { OutputSettings, Project, Segment } from "./project";
+import type { MusicRef, OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
 import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
 
@@ -135,17 +135,66 @@ export function musicSequence(p: Project, totalDuration: number) {
   return { seq, silence: music.silence };
 }
 
-/** 음악 입력들(firstInput번부터)을 이어 영상 길이에 맞추고 페이드인·아웃하는 필터 → [aout] */
-export function musicFilter(o: OutputSettings, count: number, firstInput: number, totalDuration: number): string {
+/** 음악 크기 맞추기의 목표 (LUFS). 온라인 영상에서 흔히 쓰는 크기 */
+export const MUSIC_TARGET_LUFS = -16;
+
+/** 곡을 목표 크기로 맞추는 데 필요한 증감(dB). 모르는 곡·무음은 0. 너무 조용한 곡을 지나치게 키우지 않도록 +15dB까지 */
+export function normalizeGainDb(loudness: number | undefined): number {
+  if (loudness === undefined || !Number.isFinite(loudness) || loudness <= -60) return 0;
+  return Math.round(Math.max(-20, Math.min(15, MUSIC_TARGET_LUFS - loudness)) * 10) / 10;
+}
+
+/** 음악 입력들(firstInput번부터)을 이어 영상 길이에 맞추고 페이드인·아웃하는 필터 → [out] (기본 [aout]) */
+export function musicFilter(o: OutputSettings, music: MusicRef[], firstInput: number, totalDuration: number, out = "aout"): string {
   const parts: string[] = [];
-  for (let j = 0; j < count; j++) parts.push(`[${firstInput + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${j}]`);
+  const count = music.length;
+  const gains = music.map((m) => (o.musicNormalize ? normalizeGainDb(m.loudness) : 0));
+  for (let j = 0; j < count; j++)
+    parts.push(`[${firstInput + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo${gains[j] ? `,volume=${gains[j]}dB` : ""}[a${j}]`);
   const aIn = Array.from({ length: count }, (_, j) => `[a${j}]`).join("");
   const { fadeIn, fadeOut } = musicFades(o, totalDuration);
   parts.push(
     `${aIn}concat=n=${count}:v=0:a=1,apad=whole_dur=${f(totalDuration)},atrim=0:${f(totalDuration)},` +
       (fadeIn > 0 ? `afade=t=in:st=0:d=${f(fadeIn)},` : "") +
-      `afade=t=out:st=${f(Math.max(0, totalDuration - fadeOut))}:d=${f(fadeOut)}[aout]`,
+      `afade=t=out:st=${f(Math.max(0, totalDuration - fadeOut))}:d=${f(fadeOut)}` +
+      ((o.musicVolume ?? 1) !== 1 ? `,volume=${f(o.musicVolume!)}` : "") +
+      // 크기를 키운 곡의 큰 소리가 찢어지지 않게 -1dB에서 눌러 준다 (자동 크기 조절은 끔)
+      (o.musicNormalize ? ",alimiter=limit=0.891:level=0:latency=1" : "") +
+      `[${out}]`,
   );
+  return parts.join(";");
+}
+
+/**
+ * 출력 소리 필터 → [aout]. 없으면 null (무음 출력).
+ * - 음악만: 음악을 영상 길이에 맞춰 이어 붙임 (원본 소리는 뺌)
+ * - 원본 소리 유지: 구간마다 원본 소리를 잘라 이어 붙임 (소리가 없는 원본은 같은 길이의 무음). 음악이 있으면 섞는다
+ * segAudio(k): k번째 구간의 원본 소리가 든 입력 번호. musicFirst: 첫 음악 입력 번호.
+ */
+export function audioFilter(p: Project, segs: { clipIndex: number; seg: Segment }[], segAudio: (k: number) => number, musicFirst: number, total: number): string | null {
+  const o = p.output;
+  const music = musicSequence(p, total).seq;
+  const keep = o.originalAudio === "keep";
+  if (!keep) return music.length ? musicFilter(o, music, musicFirst, total) : null;
+  const parts: string[] = [];
+  segs.forEach(({ clipIndex, seg }, k) => {
+    const len = f(seg.end - seg.start);
+    parts.push(
+      p.clips[clipIndex].hasAudio
+        ? `[${segAudio(k)}:a]asetpts=PTS-STARTPTS,aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,apad=whole_dur=${len},atrim=0:${len}[o${k}]`
+        : `anullsrc=r=48000:cl=stereo,atrim=0:${len},aformat=sample_fmts=fltp[o${k}]`,
+    );
+  });
+  const vol = (o.originalVolume ?? 1) !== 1 ? `,volume=${f(o.originalVolume!)}` : "";
+  const ins = segs.map((_, k) => `[o${k}]`).join("");
+  if (!music.length) {
+    parts.push(`${ins}concat=n=${segs.length}:v=0:a=1${vol},atrim=0:${f(total)}[aout]`);
+    return parts.join(";");
+  }
+  parts.push(`${ins}concat=n=${segs.length}:v=0:a=1${vol}[orig]`);
+  parts.push(musicFilter(o, music, musicFirst, total, "mus"));
+  // 섞을 때 크기를 줄이지 않는다(normalize=0): 원본·음악 크기는 각각의 볼륨으로 정한다
+  parts.push(`[orig][mus]amix=inputs=2:duration=first:normalize=0,atrim=0:${f(total)}[aout]`);
   return parts.join(";");
 }
 
@@ -184,6 +233,8 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const segs = resolveSegments(p.clips);
   const totalDuration = segs.reduce((a, s) => a + (s.seg.end - s.seg.start), 0);
   const hasMusic = p.music.length > 0;
+  const keep = o.originalAudio === "keep";
+  const hasAudioOut = hasMusic || keep;
   const music = musicSequence(p, totalDuration);
   const musicSeq = music.seq;
   const software = o.codec === "libx264" || o.codec === "libx265";
@@ -210,7 +261,10 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     }
     const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");
     filters.push(`${vIn}concat=n=${n}:v=1:a=0[vout]`);
-    if (withAudio) filters.push(musicFilter(o, musicSeq.length, n, totalDuration));
+    if (withAudio) {
+      const af = audioFilter(p, segs, (k) => k, n, totalDuration);
+      if (af) filters.push(af);
+    }
     return filters.join(";");
   };
 
@@ -220,11 +274,16 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   }
   if (o.color === "lut" && !o.lutPath) warnings.push("LUT 파일이 지정되지 않아 색 보정 없이 인코딩됩니다");
   if (hasMusic) {
-    if (music.silence > EPS)
+    if (music.silence > EPS && !keep)
       warnings.push(`음악 총길이가 영상(${f(totalDuration)}s)보다 ${f(music.silence)}s 짧아 끝부분이 무음입니다 (반복 채우기를 켜면 채워집니다)`);
-  } else {
-    warnings.push("음악이 없어 무음 영상으로 출력합니다");
+  } else if (!keep) {
+    warnings.push("음악이 없어 무음 영상으로 출력합니다 (원본 소리를 쓰려면 음악 패널에서 '원본 소리 유지'를 켜세요)");
   }
+  if (o.musicNormalize) {
+    const unknown = p.music.filter((m) => m.loudness === undefined).length;
+    if (unknown) warnings.push(`소리 크기를 아직 재지 못한 음악 ${unknown}곡은 크기를 맞추지 않고 그대로 넣습니다`);
+  }
+  if (keep && !p.clips.some((c) => c.hasAudio)) warnings.push("원본 소리를 유지하도록 했지만 소리가 있는 원본이 없습니다");
 
   const head = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
   const tags = COLOR_TAGS;
@@ -237,13 +296,13 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     ]);
   }
 
-  const args = [...head, ...inputs(hasMusic), "-filter_complex", graph(hasMusic), "-map", "[vout]"];
-  if (hasMusic) args.push("-map", "[aout]");
+  const args = [...head, ...inputs(hasMusic), "-filter_complex", graph(hasAudioOut), "-map", "[vout]"];
+  if (hasAudioOut) args.push("-map", "[aout]");
   args.push(...encoderArgs(o, warnings, multiPass ? { n: 2, log: passLog } : undefined), ...tags);
-  if (hasMusic) args.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
+  if (hasAudioOut) args.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
   // 미완성 파일이 최종 이름으로 남지 않도록 임시 이름(.part)으로 쓴다. 확장자가 mp4가 아니므로 형식을 지정한다.
   const partPath = partPathFor(o.path);
-  args.push("-t", f(totalDuration), ...finishArgs(o, totalDuration, hasMusic), "-f", "mp4", partPath);
+  args.push("-t", f(totalDuration), ...finishArgs(o, totalDuration, hasAudioOut), "-f", "mp4", partPath);
 
   return { args, prePasses, passLogPrefix: multiPass ? passLog : null, partPath, outputPath: o.path, totalDuration, warnings };
 }

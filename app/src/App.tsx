@@ -96,11 +96,23 @@ export default function App() {
     localStorage.setItem("colorCache", JSON.stringify(trimmed));
   }, [colorCache]);
   /** 편집 상태의 클립에 색 분석 결과를 붙인다 (인코딩·저장용) */
+  // 원본에 소리가 있는지: 예전에 넣은 파일은 기록이 없어 백그라운드로 확인해 둔다 (경로별, 실행 취소 대상 아님)
+  const [audioInfo, setAudioInfo] = useState<Record<string, boolean>>(() => load("audioInfo", {}));
+  useEffect(() => localStorage.setItem("audioInfo", JSON.stringify(audioInfo)), [audioInfo]);
   const withColor = useCallback(
-    // 캐시가 더 최신일 수 있다 (하늘 정도를 새로 잰 결과 등) → 캐시 우선
-    (cs: E.Clips): E.Clips => cs.map((c) => (colorCache[c.path] && colorCache[c.path] !== c.colorStats ? { ...c, colorStats: colorCache[c.path] } : c)),
-    [colorCache],
+    // 캐시가 더 최신일 수 있다 (하늘 정도를 새로 잰 결과 등) → 캐시 우선. 소리 유무도 여기서 붙인다
+    (cs: E.Clips): E.Clips =>
+      cs.map((c) => {
+        let x = colorCache[c.path] && colorCache[c.path] !== c.colorStats ? { ...c, colorStats: colorCache[c.path] } : c;
+        if (x.hasAudio === undefined && audioInfo[c.path] !== undefined) x = { ...x, hasAudio: audioInfo[c.path] };
+        return x;
+      }),
+    [colorCache, audioInfo],
   );
+  // 음악 파형: 곡마다 한 번 뽑아 저장해 둔다 (137분 곡도 몇 초)
+  const [peaks, setPeaks] = useState<Record<string, Uint8Array>>({});
+  const peaksBusy = useRef(false);
+  const peakKey = (m: { path: string; duration: number }) => `wave2:${m.path}:${Math.round(m.duration)}`;
   // 타임라인 편집기: 이동 요청과 메뉴에서 부르는 동작
   const [editorSeek, setEditorSeek] = useState<{ time: number; nonce: number } | null>(null);
   const editor = useRef<EditorHandle>(null);
@@ -171,7 +183,7 @@ export default function App() {
         if (AUDIO_EXT.test(path)) {
           setMusic((m) => E.addMusic(m, { path, duration: info.duration }, id));
         } else {
-          setClips((cs) => E.addClip(cs, { path, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr }, id));
+          setClips((cs) => E.addClip(cs, { path, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr, hasAudio: info.has_audio }, id));
         }
       } catch (e) {
         setError(`${E.basename(path)}: ${String(e).slice(0, 200)}`);
@@ -198,6 +210,74 @@ export default function App() {
     window.addEventListener("focus", f);
     return () => window.removeEventListener("focus", f);
   }, [pathsKey, checkMissing]);
+
+  // 음악 크기 맞추기: 곡마다 소리 크기(LUFS)를 한 번 재서 저장해 둔다. 켰을 때만 잰다
+  const [loudness, setLoudness] = useState<Record<string, number>>(() => load("loudness", {}));
+  useEffect(() => localStorage.setItem("loudness", JSON.stringify(loudness)), [loudness]);
+  const [loudBusy, setLoudBusy] = useState<string | null>(null);
+  const [loudFailed, setLoudFailed] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!settings.musicNormalize || loudBusy) return;
+    const todo = music.find((m) => loudness[m.path] === undefined && !missing.has(m.path) && !loudFailed.has(m.path));
+    if (!todo) return;
+    setLoudBusy(todo.path);
+    void invoke<number>("audio_loudness", { path: todo.path })
+      .then((v) => setLoudness((l) => ({ ...l, [todo.path]: v })))
+      .catch(() => setLoudFailed((f) => new Set(f).add(todo.path)))
+      .finally(() => setLoudBusy(null));
+  }, [settings.musicNormalize, music, loudness, missing, loudFailed, loudBusy]);
+
+  // 소리 유무를 모르는 원본은 백그라운드로 확인 (파일 정보만 읽어 빠름)
+  useEffect(() => {
+    const todo = clips.filter((c) => c.hasAudio === undefined && audioInfo[c.path] === undefined && !missing.has(c.path));
+    if (!todo.length) return;
+    let alive = true;
+    void (async () => {
+      const got: Record<string, boolean> = {};
+      for (const c of todo) {
+        try {
+          got[c.path] = (await invoke<MediaInfo>("probe", { path: c.path })).has_audio;
+        } catch {
+          /* 읽지 못하면 다음에 다시 */
+        }
+      }
+      if (alive && Object.keys(got).length) setAudioInfo((m) => ({ ...m, ...got }));
+    })();
+    return () => { alive = false; };
+  }, [clips, audioInfo, missing]);
+
+  // 예전 방식(최대값)으로 저장한 파형은 지운다
+  useEffect(() => {
+    for (const k of Object.keys(localStorage)) if (k.startsWith("peaks:")) localStorage.removeItem(k);
+  }, []);
+
+  // 음악 파형: 저장된 것은 바로, 없는 것은 하나씩 뽑는다
+  useEffect(() => {
+    const next: Record<string, Uint8Array> = {};
+    for (const m of music) {
+      if (peaks[m.path]) continue;
+      const saved = localStorage.getItem(peakKey(m));
+      if (saved) next[m.path] = Uint8Array.from(atob(saved), (ch) => ch.charCodeAt(0));
+    }
+    if (Object.keys(next).length) return setPeaks((p) => ({ ...p, ...next }));
+    const todo = music.find((m) => !peaks[m.path] && !missing.has(m.path));
+    if (!todo || peaksBusy.current) return;
+    peaksBusy.current = true;
+    // 1초에 10개, 길어도 2만 개까지
+    const buckets = Math.min(20000, Math.max(200, Math.ceil(todo.duration * 10)));
+    void invoke<number[]>("audio_peaks", { path: todo.path, duration: todo.duration, buckets })
+      .then((arr) => {
+        const u = Uint8Array.from(arr);
+        try {
+          localStorage.setItem(peakKey(todo), btoa(String.fromCharCode(...u)));
+        } catch {
+          /* 저장 공간이 모자라면 이번 실행에서만 쓴다 */
+        }
+        setPeaks((p) => ({ ...p, [todo.path]: u }));
+      })
+      .catch(() => setPeaks((p) => ({ ...p, [todo.path]: new Uint8Array(0) })))
+      .finally(() => { peaksBusy.current = false; });
+  }, [music, peaks, missing]);
 
   // 색 분석: 아직 결과가 없는 파일을 하나씩 백그라운드로 (파일 여러 지점의 프레임 8개)
   useEffect(() => {
@@ -364,7 +444,7 @@ export default function App() {
     if (typeof r !== "string") return;
     try {
       const info = await invoke<MediaInfo>("probe", { path: r });
-      setClips((cs) => E.relinkClip(cs, id, { path: r, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr }));
+      setClips((cs) => E.relinkClip(cs, id, { path: r, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr, hasAudio: info.has_audio }));
     } catch (e) {
       setError(`${E.basename(r)}: ${String(e).slice(0, 200)}`);
     }
@@ -560,12 +640,12 @@ export default function App() {
     if (miss.length)
       return { errors: [`원본을 찾을 수 없는 파일 ${miss.length}개: ${miss.map(E.basename).join(", ")} — 드라이브를 연결하거나 "다시 연결"로 바꿔 주세요`], warnings: [] };
     try {
-      const p = E.toProject(withColor(clips), E.toMusicRefs(music), E.resolveOutput(settings, clips, "/x.mp4"));
+      const p = E.toProject(withColor(clips), E.toMusicRefs(music, loudness), E.resolveOutput(settings, clips, "/x.mp4"));
       return { errors: [], warnings: buildCommand(p).warnings };
     } catch (e) {
       return { errors: [String(e instanceof Error ? e.message : e)], warnings: [] };
     }
-  }, [clips, music, settings, missing, withColor, caps]);
+  }, [clips, music, settings, missing, withColor, caps, loudness]);
 
   const togglePause = () => {
     void runner.setPaused(!runner.isPaused);
@@ -578,11 +658,11 @@ export default function App() {
       if (!dir) return;
       const c = { ...clips[0], segments: [] };
       const cs = E.addSegment(E.addSegment([c], c.id, 100, 106), c.id, 300, 306);
-      const project = E.toProject(cs, E.toMusicRefs(music), E.resolveOutput(settings, cs, `${dir}/smoke-auto.mp4`));
+      const project = E.toProject(cs, E.toMusicRefs(music, loudness), E.resolveOutput(settings, cs, `${dir}/smoke-auto.mp4`));
       await runner.add(project, "smoke-auto");
       // 동시 인코딩 경로: 80초 (구간 두 개), 둘로 나눠 동시에
       const cp = E.addSegment(E.addSegment([c], c.id, 100, 140), c.id, 300, 340);
-      const pp = E.toProject(cp, E.toMusicRefs(music), E.resolveOutput(settings, cp, `${dir}/smoke-parallel.mp4`));
+      const pp = E.toProject(cp, E.toMusicRefs(music, loudness), E.resolveOutput(settings, cp, `${dir}/smoke-parallel.mp4`));
       // 속도 기억 경로도 함께: 예상 속도와 조건 키를 붙여 넣는다 (끝나면 실제 속도가 기억되는지 확인용)
       const par = { ...pp, output: { ...pp.output, parallel: 2, vtQuality: 50 } };
       await runner.add(par, "smoke-parallel", 3.3, cacheKey(par));
@@ -690,7 +770,7 @@ export default function App() {
     if (jobClips.some((c) => c.path === path)) throw new Error("출력 파일이 원본 영상과 같은 경로입니다");
     if (queue.some((j) => (j.status === "queued" || j.status === "running") && j.project.output.path === path))
       throw new Error("같은 출력 경로의 작업이 이미 큐에 있습니다");
-    return E.toProject(withColor(jobClips), E.toMusicRefs(music), E.resolveOutput(settings, jobClips, path));
+    return E.toProject(withColor(jobClips), E.toMusicRefs(music, loudness), E.resolveOutput(settings, jobClips, path));
   };
 
   // ───────── 인코딩 속도 제안 ─────────
@@ -906,6 +986,11 @@ export default function App() {
           onMove={(id, d) => setMusic((m) => E.moveMusic(m, id, d))}
           repeat={settings.musicRepeat ?? true}
           onRepeatChange={(v) => setSettings((st) => ({ ...st, musicRepeat: v }))}
+          fadeOut={settings.musicFadeOutSec}
+          audio={{ originalAudio: settings.originalAudio ?? "drop", originalVolume: settings.originalVolume ?? 1, musicVolume: settings.musicVolume ?? 1, musicNormalize: settings.musicNormalize ?? false }}
+          loudness={loudness}
+          onAudioChange={(a) => setSettings((st) => ({ ...st, ...a }))}
+          peaksReady={music.filter((m) => !peaks[m.path] && !missing.has(m.path)).length}
         />
       </div>
       <main className="center">
@@ -920,6 +1005,8 @@ export default function App() {
           musicRepeat={settings.musicRepeat ?? true}
           musicFadeIn={settings.musicFadeInSec ?? 0}
           musicFadeOut={settings.musicFadeOutSec}
+          peaks={peaks}
+          keepOriginal={(settings.originalAudio ?? "drop") === "keep"}
           missing={missing}
           seek={editorSeek}
           onSplit={(t) => setClips((cs) => splitAt(cs, t))}

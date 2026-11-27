@@ -1,4 +1,4 @@
-import { buildCommand, COLOR_TAGS, finishArgs, musicFilter, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
+import { audioFilter, buildCommand, COLOR_TAGS, finishArgs, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
 import { unitStats } from "./color";
 import type { ClipRef, OutputSettings, Project, Segment } from "./project";
 
@@ -60,7 +60,8 @@ export function sliceProject(p: Project, a: number, b: number): Project {
     }
     off += len;
   }
-  return { clips: toClips(frozen, list), music: [], output: { ...p.output, parallel: undefined } };
+  // 조각은 영상만 (소리는 이어 붙이는 단계에서 전체를 한 번에 만든다)
+  return { clips: toClips(frozen, list), music: [], output: { ...p.output, parallel: undefined, originalAudio: "drop" } };
 }
 
 /** 타임라인을 n개로 나눌 자리 (프레임 경계, 각 조각 길이) */
@@ -106,16 +107,22 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
   const listFile = `${tmpDir}/par-${id}.txt`;
   const music = musicSequence(p, total).seq;
   const mux = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats", "-f", "concat", "-safe", "0", "-i", listFile];
+  // 원본 소리를 유지하면 구간마다 원본에서 소리만 다시 읽는다 (영상은 이미 인코딩된 조각을 그대로 쓴다)
+  const segs = resolveSegments(p.clips);
+  const keep = o.originalAudio === "keep";
+  if (keep) segs.forEach(({ clipIndex, seg }) => mux.push("-vn", "-ss", f(seg.start), "-t", f(seg.end - seg.start), "-i", p.clips[clipIndex].path));
+  const musicFirst = 1 + (keep ? segs.length : 0);
   music.forEach((m) => mux.push("-i", m.path));
-  if (music.length) mux.push("-filter_complex", musicFilter(o, music.length, 1, total), "-map", "0:v", "-map", "[aout]");
+  const af = audioFilter(p, segs, (k) => 1 + k, musicFirst, total);
+  if (af) mux.push("-filter_complex", af, "-map", "0:v", "-map", "[aout]");
   else mux.push("-map", "0:v");
   mux.push("-c:v", "copy");
   if (o.codec === "hevc_videotoolbox") mux.push("-tag:v", "hvc1");
   mux.push(...COLOR_TAGS);
-  if (music.length) mux.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
+  if (af) mux.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
   else mux.push("-an");
   const partPath = partPathFor(o.path);
-  mux.push("-t", f(total), ...finishArgs(o, total, music.length > 0), "-f", "mp4", partPath);
+  mux.push("-t", f(total), ...finishArgs(o, total, !!af), "-f", "mp4", partPath);
   return { stage: { runs, durations, temps, listFile, list: temps.map(listLine).join("\n") + "\n" }, mux, partPath, outputPath: o.path, totalDuration: total };
 }
 

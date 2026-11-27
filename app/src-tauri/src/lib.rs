@@ -36,7 +36,7 @@ fn ffmpeg_cmd() -> Command {
 /// ffmpeg가 먼저 끝나면 감시 프로세스도 곧 끝난다.
 fn spawn_reaper(app_pid: u32, child_pid: u32, part: Option<&str>) {
     let script = r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done
-if ! kill -0 "$1" 2>/dev/null; then kill -9 "$2" 2>/dev/null; [ -n "$3" ] && rm -f "$3"; fi"#;
+if ! kill -0 "$1" 2>/dev/null; then kill -9 "$2" 2>/dev/null; [ -n "$3" ] && rm -f "$3" "$(dirname "$3")/._$(basename "$3")"; fi"#;
     let _ = Command::new("/bin/sh")
         .args(["-c", script, "dadumi-reaper", &app_pid.to_string(), &child_pid.to_string(), part.unwrap_or("")])
         .stdin(Stdio::null())
@@ -134,6 +134,17 @@ fn final_of_part(part: &str) -> Option<String> {
     part.strip_suffix(".part").filter(|f| !f.is_empty()).map(String::from)
 }
 
+/// NAS(SMB) 등 확장 속성을 못 담는 디스크에서 macOS가 만드는 짝 파일(`._이름.part`)을 지운다.
+/// 이름을 바꿀 때 함께 옮겨지지 않고 남는 경우가 있어 .part를 정리할 때마다 같이 지운다. `.part`의 짝만 다룬다.
+fn remove_part_sidecar(part: &str) {
+    let p = std::path::Path::new(part);
+    if let (Some(dir), Some(name)) = (p.parent(), p.file_name().and_then(|n| n.to_str())) {
+        if name.ends_with(".part") {
+            let _ = std::fs::remove_file(dir.join(format!("._{name}")));
+        }
+    }
+}
+
 /// 앱이 비정상 종료돼 남은 임시 출력(.part)을 지운다
 #[tauri::command]
 fn remove_part(path: String) -> Result<(), String> {
@@ -144,6 +155,7 @@ fn remove_part(path: String) -> Result<(), String> {
     if p.is_file() {
         std::fs::remove_file(p).map_err(|e| e.to_string())?;
     }
+    remove_part_sidecar(&path);
     Ok(())
 }
 
@@ -157,7 +169,8 @@ fn kill_all_and_cleanup(app: &AppHandle) {
     }
     let parts: Vec<String> = app.state::<Parts>().0.lock().unwrap().values().cloned().collect();
     for p in parts {
-        let _ = std::fs::remove_file(p);
+        let _ = std::fs::remove_file(&p);
+        remove_part_sidecar(&p);
     }
 }
 
@@ -510,6 +523,90 @@ async fn read_speed(path: String, streams: u32) -> Result<ReadSpeed, String> {
     .map_err(|e| e.to_string())?
 }
 
+/// 곡 전체의 소리 크기(EBU R128 통합 라우드니스, LUFS). 음악 크기 맞추기에 쓴다. 137분 mp3가 7초쯤 걸린다.
+#[tauri::command]
+async fn audio_loudness(path: String) -> Result<f64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let out = ffmpeg_cmd()
+            .args(["-hide_banner", "-nostdin", "-i", &path, "-vn", "-af", "ebur128=framelog=quiet", "-f", "null", "-"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output()
+            .map_err(|e| e.to_string())?;
+        parse_integrated_lufs(&String::from_utf8_lossy(&out.stderr)).ok_or_else(|| "소리 크기를 잴 수 없습니다".to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// ebur128 요약에서 마지막 "I: -15.8 LUFS" 값을 읽는다
+fn parse_integrated_lufs(log: &str) -> Option<f64> {
+    log.lines()
+        .filter_map(|l| {
+            let t = l.trim();
+            let v = t.strip_prefix("I:")?.trim().strip_suffix("LUFS")?.trim();
+            v.parse::<f64>().ok()
+        })
+        .last()
+}
+
+/// RMS(0~1)를 화면용 0~255로: -48dB 이하는 0, 0dB는 255 (dB에 비례)
+fn loudness_level(rms: f64) -> u8 {
+    if rms <= 0.0 {
+        return 0;
+    }
+    let db = 20.0 * rms.log10();
+    (((db + 48.0) / 48.0).clamp(0.0, 1.0) * 255.0).round() as u8
+}
+
+/// 파형: 소리 파일을 1채널 4kHz로 풀어 `buckets`개 구간마다 소리 크기(RMS, dB 눈금 0~255)를 돌려준다.
+/// 타임라인 음악 트랙에 그리는 용도라 정밀할 필요는 없다. 137분 mp3도 몇 초면 끝난다.
+#[tauri::command]
+async fn audio_peaks(path: String, duration: f64, buckets: u32) -> Result<Vec<u8>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Read;
+        const RATE: f64 = 4000.0;
+        let n = buckets.clamp(1, 100_000) as usize;
+        let total = (duration.max(0.001) * RATE).ceil() as usize;
+        let mut child = ffmpeg_cmd()
+            .args(["-hide_banner", "-loglevel", "error", "-nostdin", "-i", &path, "-vn", "-ac", "1", "-ar", "4000", "-f", "f32le", "-"])
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        let mut out = child.stdout.take().ok_or("no stdout")?;
+        // 구간마다 소리 크기(RMS)를 모은다. 크게 마스터링된 음악은 최대값이 어디서나 비슷해서 파형이 평평해 보이므로 RMS를 쓴다
+        let mut sum = vec![0f64; n];
+        let mut cnt = vec![0u32; n];
+        let mut buf = vec![0u8; 1 << 16];
+        let mut carry: Vec<u8> = Vec::new();
+        let mut i = 0usize;
+        loop {
+            let k = out.read(&mut buf).map_err(|e| e.to_string())?;
+            if k == 0 {
+                break;
+            }
+            carry.extend_from_slice(&buf[..k]);
+            let whole = carry.len() / 4 * 4;
+            for c in carry[..whole].chunks_exact(4) {
+                let v = f32::from_le_bytes([c[0], c[1], c[2], c[3]]) as f64;
+                let b = (i * n / total).min(n - 1);
+                sum[b] += v * v;
+                cnt[b] += 1;
+                i += 1;
+            }
+            carry.drain(..whole);
+        }
+        let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+        if !ok && i == 0 {
+            return Err("소리를 읽을 수 없습니다".to_string());
+        }
+        Ok(sum.iter().zip(&cnt).map(|(s, &c)| loudness_level(if c == 0 { 0.0 } else { (s / c as f64).sqrt() })).collect())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// 패스들을 순서대로 실행하고(마지막이 최종 출력) `render-progress` 이벤트로 전체 진행률을 보낸다.
 /// 인자 배열은 TS 명령 생성기가 만든다. 2-pass 로그 파일은 끝난 뒤 정리한다.
 #[tauri::command]
@@ -643,6 +740,7 @@ fn render(
         } else {
             let _ = std::fs::remove_file(&output_part);
         }
+        remove_part_sidecar(&output_part);
         app.state::<Parts>().0.lock().unwrap().remove(&job_id);
         let _ = app.emit("render-progress", Progress { job_id, ratio: if ok { 1.0 } else { 0.0 }, done: true, ok, error });
     });
@@ -1270,7 +1368,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
-            remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, set_busy, read_project_file, write_project_file,
+            remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
+            audio_loudness, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
         ])
         .build(tauri::generate_context!())
@@ -1292,6 +1391,21 @@ pub fn run() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_integrated_loudness_from_summary() {
+        let log = "[Parsed_ebur128_0 @ 0x1] Summary:\n\n  Integrated loudness:\n    I:         -15.8 LUFS\n    Threshold: -25.8 LUFS\n";
+        assert_eq!(parse_integrated_lufs(log), Some(-15.8));
+        assert_eq!(parse_integrated_lufs("no summary"), None);
+    }
+
+    #[test]
+    fn loudness_level_is_db_scaled() {
+        assert_eq!(loudness_level(0.0), 0);
+        assert_eq!(loudness_level(1.0), 255);
+        assert_eq!(loudness_level(0.001), 0); // -60dB
+        assert!((120..=135).contains(&loudness_level(0.063))); // 약 -24dB → 절반쯤
+    }
 
     #[test]
     fn vmaf_score_parse() {
@@ -1417,6 +1531,24 @@ mod tests {
         assert_eq!(final_of_part("/a/b.mp4.part").as_deref(), Some("/a/b.mp4"));
         assert_eq!(final_of_part("/a/b.mp4"), None);
         assert_eq!(final_of_part(".part"), None);
+    }
+
+    #[test]
+    fn part_sidecar_is_removed_but_nothing_else() {
+        let dir = std::env::temp_dir().join("dadumi-test-sidecar");
+        let _ = std::fs::create_dir_all(&dir);
+        let part = dir.join("x.mp4.part");
+        let side = dir.join("._x.mp4.part");
+        let other = dir.join("._x.mp4");
+        for f in [&side, &other] {
+            std::fs::write(f, b"x").unwrap();
+        }
+        remove_part_sidecar(&part.to_string_lossy());
+        assert!(!side.exists(), "._x.mp4.part가 남음");
+        assert!(other.exists(), "최종 파일의 짝은 지우면 안 됨");
+        remove_part_sidecar(&dir.join("x.mp4").to_string_lossy()); // .part가 아니면 아무것도 안 함
+        assert!(other.exists());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]

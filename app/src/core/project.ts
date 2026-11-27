@@ -16,6 +16,8 @@ export interface ClipRef {
   colorStyle?: ClipColorStyle;
   /** 컴파운드 id: 같은 id의 클립들은 색 보정 값 하나를 함께 쓴다 (구성원 통계를 사용 길이로 가중 평균) */
   compound?: string;
+  /** 원본에 소리가 있는지 (원본 소리를 유지할 때 필요. 모르면 없는 것으로 본다) */
+  hasAudio?: boolean;
   /** ffprobe로 얻은 원본 길이(초). 구간 검증용 */
   duration: number;
   /** 남길 구간들. 비어 있으면 전체를 사용 */
@@ -25,6 +27,8 @@ export interface ClipRef {
 export interface MusicRef {
   path: string;
   duration: number;
+  /** 곡 전체의 소리 크기(통합 라우드니스, LUFS). 음악 크기 맞추기에 쓴다 */
+  loudness?: number;
 }
 
 export type VideoCodec = "h264_videotoolbox" | "hevc_videotoolbox" | "libx264" | "libx265";
@@ -55,6 +59,14 @@ export interface OutputSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 처음 곡부터 반복해서 채운다 (false면 남는 부분은 무음) */
   musicRepeat?: boolean;
+  /** 원본 영상의 소리: drop(빼기, 기본) / keep(유지 — 음악이 있으면 섞는다) */
+  originalAudio?: "drop" | "keep";
+  /** 원본 소리 크기 (1 = 그대로) */
+  originalVolume?: number;
+  /** 음악 크기 (1 = 그대로) */
+  musicVolume?: number;
+  /** 곡마다 소리 크기를 같은 수준(MUSIC_TARGET_LUFS)으로 맞춘다 */
+  musicNormalize?: boolean;
   /** 하드웨어(VideoToolbox) 품질 모드 값(-q:v, 높을수록 고화질). 지정하면 비트레이트 대신 사용 */
   vtQuality?: number;
   /** 지정하면 작업 시작 시 영상을 분석해 vtQuality를 자동으로 정한다 */
