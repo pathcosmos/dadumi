@@ -679,30 +679,37 @@ A는 **다른 Mac이 있어야** 하고, B는 어느 Mac에서든 된다. C는 �
 
 먼저 읽을 것
 - docs/dev-setup.md (환경 준비, 시험 모드, 권한 주의) — 시작 확인 목록을 모두 통과시킨 뒤 시작한다.
-- docs/encode-optimization-plan.md 6절(병목 표), 9절(기기 프로필·자동 선택), 11절(ffmpeg 하나로 나눠 인코딩, 느린 상태의 원인)
-- app/src/core/deviceProfile.ts, speedPlan.ts, parallel.ts, app/src-tauri/src/lib.rs(measure_speed, run_many), app/scripts/bench-encode.py
+- docs/encode-optimization-plan.md 6절(병목 표), 9절(기기 프로필·자동 선택), 11절(ffmpeg 하나로 나눠 인코딩, 느린 상태의 원인),
+  13절(M4 Max에서 실제 작업으로 확인한 결과와 고친 것, 측정 방법)
+- app/src/core/deviceProfile.ts, speedPlan.ts, parallel.ts, runner.ts(whileMeasuring), app/src-tauri/src/lib.rs(measure_speed, run_many, write_speed),
+  app/scripts/bench-encode.py
 
 해야 할 일
 1. 이 Mac의 칩·코어·메모리·macOS 버전을 적는다. 앱의 환경 점검을 한 번 돌려 기기 프로필(인코더 1·2·3개, 디코더 1·2개)을 기록한다.
 2. 4K60 HEVC 원본(이전 Mac과 같은 종류, 없으면 사용자에게 받는다)으로 bench-encode.py 를 3회 돌려 6절과 같은 표를 만든다.
    내장 SSD 원본은 꼭, SD카드가 있으면 SD카드 원본도.
-3. 앱에서(시험 모드 DADUMI_SMOKE_DIR) 한 번에 / 둘로 나눠 / (인코더가 여럿이면) 셋으로 나눠 를 각 3회 잰다.
+3. 앱에서 시험 모드(dev-setup.md의 DADUMI_SMOKE_DIR·DADUMI_SMOKE_SCENARIO, 필요하면 시나리오를 늘린다)로
+   한 번에 / 둘로 나눠 / (인코더가 여럿이면) 셋으로 나눠 를 각 3회 잰다. 80초 구간과 30분 이상 긴 작업 각각.
    프로필이 고른 나눔 수가 실제로 가장 빠른 것과 같은지, 예상 시간과 실제 시간 차이가 15% 안쪽인지 본다.
+   나누는 판단의 15% 기준(13절에서 유지하기로 함)이 이 Mac에서도 맞는지 근거를 모은다. 기준을 바꾸려면 먼저 사용자에게 묻는다.
 4. 11절의 느린 상태가 이 칩에서도 생기는지 확인한다: 조각마다 ffmpeg를 따로 띄우는 예전 방식과 ffmpeg 하나 방식을 같은 구간으로 비교.
-5. 틀린 판단이 있으면 원인(프로필 측정, SPLIT_EFFICIENCY, 읽기 한도 등)을 찾아 고친다. 기기별 숫자를 코드에 넣지 않는다.
-6. 둘로 나눈 결과의 프레임 수가 한 번에와 같고 VMAF 차이가 0.5점 안쪽인지 확인한다.
+5. 틀린 판단이 있으면 원인(프로필 측정, SPLIT_EFFICIENCY, 읽기 한도, 쓰기 속도 등)을 찾아 고친다. 기기별 숫자를 코드에 넣지 않는다.
+6. 둘로 나눈 결과의 프레임 수가 한 번에와 같고, 색인이 앞에 있고, VMAF 차이가 0.5점 안쪽인지 확인한다.
+   VMAF는 모든 프레임으로 잰다 (n_subsample을 쓰면 3프레임 주기 때문에 치우친다, 13절).
 
 지켜야 할 것
+- SD카드 원본을 쓰는 측정에서 카드가 꽂혀 있지 않으면 사용자에게 알리고 기다린다.
 - Dadumi가 인코딩 중이면 측정하지 않는다. 다른 하드웨어 인코딩(편집 프로그램, 화면 녹화)도 끈다.
 - 앱을 껐다 켜야 하면 앱 데이터(~/Library/Application Support/com.pathcosmos.dadumi 와
   ~/Library/WebKit/com.pathcosmos.dadumi)를 백업하고 끝나면 되돌린다.
-- 새로 빌드한 앱은 이동식 볼륨 권한을 다시 묻는다. 화면이 잠겨 있으면 사용자에게 알리고 기다린다.
+- 새로 빌드한 앱은 이동식 볼륨 권한을 다시 묻는다. 화면이 잠겨 원본을 못 열면 셸에서 실행 파일을 직접 띄워 시험하고, 그렇게 했다고 문서에 적는다.
 - 배포용 LGPL ffmpeg(릴리스 ffmpeg-9.0.2-1)에서 동작해야 한다.
+- 화질 손실 없음: 고친 것은 VMAF 0.5점 안쪽.
 - 시험 출력은 끝나면 지운다. 지울 때는 변수를 펼친 경로가 아니라 실제 경로를 쓴다. 사용자의 원본·출력 폴더의 다른 파일과 프로젝트·큐는 건드리지 않는다.
 - 커밋과 push는 사용자가 말할 때만.
 
 끝난 기준
-- 이 Mac의 기기 프로필, bench 표, 앱에서 잰 나눔 수별 시간(3회 중앙값)이 문서 13절에 있다.
+- 이 Mac의 사양, 기기 프로필, bench 표, 앱에서 잰 나눔 수별 시간(3회 중앙값), 긴 작업의 예상 대 실제가 문서 14절에 있다.
 - 자동 선택이 가장 빠른 방식과 같고 예상 시간 차이가 15% 안쪽이다. 아니면 고친 내용과 전후 측정이 있다.
 - pnpm vitest run 과 cargo test 가 통과한다 (dev-setup.md 4절의 건너뜀 수와 비교).
 - 확인하지 못한 것을 문서에 적는다.
