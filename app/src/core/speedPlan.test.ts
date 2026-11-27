@@ -71,15 +71,18 @@ describe("인코딩 속도 제안", () => {
     expect(applyOption(p, plan.options[0]).output).toEqual(p.output);
   });
 
-  it("직접 측정: 방식마다 다른 위치를 재고, 동시 인코딩은 그 개수만큼 함께 돌린다", async () => {
+  it("직접 측정: 방식마다 다른 위치를 재고, 동시 인코딩은 그 개수만큼 ffmpeg 하나에서 함께 돌린다", async () => {
     const calls: string[][][] = [];
     const m: Measure = { speed: async (runs) => (calls.push(runs), runs.length * 1.7), writeSpeed: async () => 400, freeSpace: async () => 1e12 };
     const s = await measure(proj(), m, 123, [2, 3]);
     expect(Object.fromEntries(Object.entries(s).map(([n, e]) => [n, e.speed]))).toEqual({ 1: 1.7, 2: 3.4, 3: 5.1 });
     expect(s[2]).toMatchObject({ from: "probe", at: 123 });
-    expect(calls.map((c) => c.length)).toEqual([1, 2, 3]);
-    const starts = calls[2].map((r) => r[r.indexOf("-ss") + 1]);
+    // 나눠 인코딩은 실제와 같이 ffmpeg 하나에서 출력 여러 개로 잰다 (잰 속도 × 조각 수)
+    expect(calls.map((c) => c.length)).toEqual([1, 1, 1]);
+    const r3 = calls[2][0];
+    const starts = r3.map((x, i) => (x === "-ss" ? r3[i + 1] : null)).filter(Boolean);
     expect(new Set(starts).size).toBe(3);
+    expect(r3.filter((x) => x === "null")).toHaveLength(3);
     expect(calls[0].join(" ")).toContain("mergeplanes"); // 실제 설정(맑은 날 필터) 그대로 잰다
   });
 

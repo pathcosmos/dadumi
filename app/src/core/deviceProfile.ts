@@ -92,10 +92,16 @@ export interface JobCondition {
   readCap?: (n: number) => number | undefined;
 }
 
+/**
+ * 나눠 인코딩의 실제 처리량 ÷ 인코더 n개 총량 (프로필). 프로필은 인코더만 따로 띄워 재지만, 실제로는 조각들을 ffmpeg 하나에서
+ * 디코딩·색 처리와 함께 인코딩해 조금 덜 나온다 (M4 Max 4K60 맑은 날: 총량 3.45 → 내장 SSD 3.15, SD카드 3.05. 문서 11절).
+ */
+export const SPLIT_EFFICIENCY = 0.9;
+
 /** n개(1~MAX_SPLIT)로 나눴을 때의 예상 처리 속도 (배속) */
 export function modelSpeeds(p: DeviceProfile, c: JobCondition): Record<number, number> {
   const scale = BASIS_PX / c.outPx;
-  const encN = (n: number) => p.enc[Math.min(n, p.enc.length) - 1] * scale;
+  const encN = (n: number) => p.enc[Math.min(n, p.enc.length) - 1] * scale * (n >= 2 ? SPLIT_EFFICIENCY : 1);
   const single = Math.min(c.decode ?? p.dec[0] * scale, encN(1));
   const out: Record<number, number> = {};
   for (let n = 1; n <= MAX_SPLIT; n++) out[n] = Math.min(n * single, encN(n), c.readCap?.(n) ?? Infinity);

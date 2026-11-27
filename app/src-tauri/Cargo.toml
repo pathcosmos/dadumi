@@ -26,6 +26,11 @@ tauri-plugin-dialog = "2.8.4"
 libc = "0.2.191"
 tauri-plugin-notification = "2.8.1"
 
+# 인코딩 중 App Nap·잠자기 막기 (NSProcessInfo activity). tauri가 이미 쓰는 버전과 같다
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSProcessInfo", "NSString"] }
+
 
 # Read the optimization guideline for more details: https://tauri.app/concept/size/#cargo-configuration
 [profile.release]

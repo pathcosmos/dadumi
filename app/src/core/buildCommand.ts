@@ -21,7 +21,16 @@ export interface BuiltCommand {
 export interface BuildOptions {
   /** 멀티패스 로그를 둘 임시 폴더 (기본 /tmp) */
   tmpDir?: string;
+  /**
+   * 여러 명령을 ffmpeg 하나로 합칠 때(나눠 인코딩): 이 명령의 입력 번호를 이만큼 밀고, 필터 이름 앞에 labelPrefix를 붙인다.
+   * 영상만 있는 명령에서만 쓴다.
+   */
+  inputOffset?: number;
+  labelPrefix?: string;
 }
+
+/** 모든 명령의 앞부분 (진행 정보를 표준 출력으로) */
+export const CMD_HEAD = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
 
 const EPS = 1e-3;
 
@@ -47,6 +56,8 @@ export function resolveSegments(
 }
 
 const f = (n: number) => String(Math.round(n * 1000) / 1000);
+/** 원본 탐색 위치·길이: 나눠 인코딩의 조각 경계가 프레임 사이(약 16ms)에 정확히 떨어지도록 마이크로초까지 */
+const ft = (n: number) => String(Math.round(n * 1e6) / 1e6);
 
 /**
  * 클립(입력)별 색 보정 필터. 자동: 분석한 고정 보정값(강도 반영) / LUT: lut3d.
@@ -244,11 +255,14 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const inputs = (withAudio: boolean): string[] => {
     const a: string[] = [];
     // 구간마다 별도 입력: 입력 단계 -ss/-t 로 빠르게 탐색 (긴 4K 원본에서 trim 필터는 앞부터 디코딩해 매우 느림)
-    segs.forEach(({ clipIndex, seg }) => a.push(...HW_DECODE, "-ss", f(seg.start), "-t", f(seg.end - seg.start), "-i", p.clips[clipIndex].path));
+    segs.forEach(({ clipIndex, seg }) => a.push(...HW_DECODE, "-ss", ft(seg.start), "-t", ft(seg.end - seg.start), "-i", p.clips[clipIndex].path));
     if (withAudio) musicSeq.forEach((m) => a.push("-i", m.path));
     return a;
   };
 
+  const off = opts.inputOffset ?? 0;
+  const L = opts.labelPrefix ?? "";
+  const vout = `[${L}vout]`;
   const graph = (withAudio: boolean): string => {
     const filters: string[] = [];
     const n = segs.length;
@@ -256,11 +270,11 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     const statsOf = unitStats(p.clips, (c) => c.colorStats);
     for (let i = 0; i < n; i++) {
       const clip = p.clips[segs[i].clipIndex];
-      const cf = clipColorFilter(o, clip, statsOf(clip), `c${i}`);
-      filters.push(`[${i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[v${i}]`);
+      const cf = clipColorFilter(o, clip, statsOf(clip), `${L}c${i}`);
+      filters.push(`[${off + i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[${L}v${i}]`);
     }
-    const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");
-    filters.push(`${vIn}concat=n=${n}:v=1:a=0[vout]`);
+    const vIn = Array.from({ length: n }, (_, i) => `[${L}v${i}]`).join("");
+    filters.push(`${vIn}concat=n=${n}:v=1:a=0${vout}`);
     if (withAudio) {
       const af = audioFilter(p, segs, (k) => k, n, totalDuration);
       if (af) filters.push(af);
@@ -285,18 +299,19 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   }
   if (keep && !p.clips.some((c) => c.hasAudio)) warnings.push("원본 소리를 유지하도록 했지만 소리가 있는 원본이 없습니다");
 
-  const head = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
+  if ((off || L) && hasAudioOut) throw new Error("합쳐 실행하는 명령에는 소리를 넣을 수 없습니다");
+  const head = CMD_HEAD;
   const tags = COLOR_TAGS;
 
   const prePasses: string[][] = [];
   if (multiPass) {
     prePasses.push([
-      ...head, ...inputs(false), "-filter_complex", graph(false), "-map", "[vout]",
+      ...head, ...inputs(false), "-filter_complex", graph(false), "-map", vout,
       ...encoderArgs(o, warnings, { n: 1, log: passLog }), ...tags, "-an", "-t", f(totalDuration), "-f", "null", "/dev/null",
     ]);
   }
 
-  const args = [...head, ...inputs(hasMusic), "-filter_complex", graph(hasAudioOut), "-map", "[vout]"];
+  const args = [...head, ...inputs(hasMusic), "-filter_complex", graph(hasAudioOut), "-map", vout];
   if (hasAudioOut) args.push("-map", "[aout]");
   args.push(...encoderArgs(o, warnings, multiPass ? { n: 2, log: passLog } : undefined), ...tags);
   if (hasAudioOut) args.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);

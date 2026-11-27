@@ -1,4 +1,4 @@
-import { audioFilter, buildCommand, COLOR_TAGS, finishArgs, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
+import { audioFilter, buildCommand, CMD_HEAD, COLOR_TAGS, finishArgs, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
 import { unitStats } from "./color";
 import type { ClipRef, OutputSettings, Project, Segment } from "./project";
 
@@ -6,6 +6,10 @@ import type { ClipRef, OutputSettings, Project, Segment } from "./project";
  * 동시 인코딩: 타임라인을 프레임 경계에서 n개로 나눠 각각 영상만 인코딩하고(하드웨어 인코더 여러 개를 동시에 사용),
  * 재인코딩 없이 이어 붙이면서 음악을 넣는다. 같은 설정이면 나눠 인코딩한 프레임이 한 번에 한 것과 비트 단위로 같다
  * (M4 Max 4K 측정: 이음새 PSNR 무한대, VMAF 동일).
+ *
+ * 조각들은 ffmpeg **하나**에서 출력 여러 개로 인코딩한다. ffmpeg를 조각마다 따로 띄우면, 이미 인코딩 중인 프로세스가 있을 때
+ * 새 프로세스의 하드웨어 인코더가 mp4용 헤더를 만드는 시험 인코딩(global header)을 하면서 둘 다 느린 상태(합계 약 1.5배)에
+ * 빠지는 경우가 절반쯤 있었다 (문서 11절). 한 프로세스로 묶으면 매번 빠른 쪽(약 3.1배)이 나온다.
  */
 
 const f = (n: number) => String(Math.round(n * 1000) / 1000);
@@ -86,23 +90,55 @@ export interface ParallelPlan {
 /** concat 목록의 파일 경로 따옴표 처리 */
 const listLine = (path: string) => `file '${path.replace(/'/g, "'\\''")}'`;
 
+/**
+ * 영상만 있는 명령 여러 개를 ffmpeg 하나로 합친다: 입력을 차례로 잇고, 필터 그래프를 합치고, 출력을 차례로 둔다.
+ * make(k, 입력 번호 시작, 라벨 접두사)가 k번째 명령을 만든다 (buildCommand의 inputOffset·labelPrefix로 이름이 겹치지 않게).
+ */
+export function combineCommands(n: number, make: (k: number, inputOffset: number, labelPrefix: string) => string[]): string[] {
+  const ins: string[] = [];
+  const graphs: string[] = [];
+  const outs: string[] = [];
+  let off = 0;
+  for (let k = 0; k < n; k++) {
+    const a = make(k, off, n > 1 ? `p${k}` : "");
+    if (CMD_HEAD.some((x, i) => a[i] !== x)) throw new Error("합칠 수 없는 명령입니다 (앞부분이 다름)");
+    const fi = a.indexOf("-filter_complex");
+    const own = a.slice(CMD_HEAD.length, fi);
+    ins.push(...own);
+    graphs.push(a[fi + 1]);
+    outs.push(...a.slice(fi + 2));
+    off += own.filter((x) => x === "-i").length;
+  }
+  return [...CMD_HEAD, ...ins, "-filter_complex", graphs.join(";"), ...outs];
+}
+
 export function buildParallel(p: Project, n: number, tmpDir: string, id: string): ParallelPlan {
   const full = buildCommand(p); // 전체 검증 + 길이
   const total = full.totalDuration;
   const pts = splitPoints(p, n);
-  const runs: string[][] = [];
+  const fps = fpsOf(p.output);
   const temps: string[] = [];
   const durations: number[] = [];
-  for (let k = 0; k < n; k++) {
+  const run = combineCommands(n, (k, inputOffset, labelPrefix) => {
     const part = sliceProject(p, pts[k], pts[k + 1]);
     part.output = { ...part.output, path: `${tmpDir}/par-${id}-${k}.mp4` };
-    const b = buildCommand(part);
-    // 임시 조각은 바로 이어 붙이므로 색인 위치를 신경 쓸 필요가 없다 (자리를 미리 잡지 않음)
-    const i = b.args.indexOf("-moov_size");
-    runs.push(i >= 0 ? [...b.args.slice(0, i), ...b.args.slice(i + 2)] : b.args);
+    const b = buildCommand(part, { inputOffset, labelPrefix });
     temps.push(b.partPath);
     durations.push(b.totalDuration);
-  }
+    // 임시 조각은 바로 이어 붙이므로 색인 위치를 신경 쓸 필요가 없다 (자리를 미리 잡지 않음)
+    const i = b.args.indexOf("-moov_size");
+    const args = i >= 0 ? [...b.args.slice(0, i), ...b.args.slice(i + 2)] : b.args;
+    // 마지막이 아닌 조각은 정확히 그 프레임 수만큼만: 끝에서 fps 필터가 마지막 프레임을 한 장 더 채우면
+    // 이음새에 같은 프레임이 두 번 나오고 뒤 조각 전체가 한 프레임 늦어진다 (59.94fps 원본에서 확인, 문서 11절)
+    if (k < n - 1) {
+      const m = args.indexOf("-map");
+      args.splice(m + 2, 0, "-frames:v", String(Math.round((pts[k + 1] - pts[k]) * fps)));
+    }
+    return args;
+  });
+  // 실행은 하나. 진행 정보(out_time)는 가장 많이 나아간 출력을 따르므로 가장 긴 조각의 길이를 기준으로 한다
+  const runs = [run];
+  const runDurations = [Math.max(...durations)];
   const o = p.output;
   const listFile = `${tmpDir}/par-${id}.txt`;
   const music = musicSequence(p, total).seq;
@@ -123,7 +159,7 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
   else mux.push("-an");
   const partPath = partPathFor(o.path);
   mux.push("-t", f(total), ...finishArgs(o, total, !!af), "-f", "mp4", partPath);
-  return { stage: { runs, durations, temps, listFile, list: temps.map(listLine).join("\n") + "\n" }, mux, partPath, outputPath: o.path, totalDuration: total };
+  return { stage: { runs, durations: runDurations, temps, listFile, list: temps.map(listLine).join("\n") + "\n" }, mux, partPath, outputPath: o.path, totalDuration: total };
 }
 
 /**
@@ -131,13 +167,22 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
  * 진행 정보를 0.25초마다 내보내 시작 직후를 뺀 처리 속도를 잴 수 있게 한다.
  */
 export function probeArgs(p: Project, at: number, len: number): string[] {
-  const slice = sliceProject(p, at, at + len);
-  const b = buildCommand({ ...slice, output: { ...slice.output, path: "/dev/null/probe.mp4" } });
-  const i = b.args.indexOf("-moov_size");
-  const body = b.args.slice(0, i >= 0 ? i : b.args.length - 3);
-  const k = body.indexOf("-nostats");
-  body.splice(k + 1, 0, "-stats_period", "0.25");
-  return [...body, "-f", "null", "-"];
+  return probeArgsMulti(p, [at], len);
+}
+
+/**
+ * 나눠 인코딩의 속도 측정용: 위치마다 len초씩, 실제와 같이 ffmpeg 하나에서 출력 여러 개로 인코딩하고 결과는 버린다.
+ * 진행 정보는 출력 하나의 진행이므로, 합계 처리 속도는 잰 속도 × 위치 수다.
+ */
+export function probeArgsMulti(p: Project, ats: number[], len: number): string[] {
+  const a = combineCommands(ats.length, (k, inputOffset, labelPrefix) => {
+    const slice = sliceProject(p, ats[k], ats[k] + len);
+    const b = buildCommand({ ...slice, output: { ...slice.output, path: "/dev/null/probe.mp4" } }, { inputOffset, labelPrefix });
+    const i = b.args.indexOf("-moov_size");
+    return [...b.args.slice(0, i >= 0 ? i : b.args.length - 3), "-f", "null", "-"];
+  });
+  a.splice(a.indexOf("-nostats") + 1, 0, "-stats_period", "0.25");
+  return a;
 }
 
 /**

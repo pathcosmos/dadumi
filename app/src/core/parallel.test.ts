@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildCommand, resolveSegments } from "./buildCommand";
@@ -45,17 +45,30 @@ describe("동시 인코딩 (나눠서 인코딩 후 이어 붙이기)", () => {
     expect(s.music).toEqual([]);
   });
 
-  it("계획: 조각 인코딩 2개(영상만, 색인 자리 잡지 않음) + 이어 붙이기·음악·최종 출력", () => {
+  it("계획: 조각 2개를 ffmpeg 하나에서 출력 2개로(영상만, 색인 자리 잡지 않음) + 이어 붙이기·음악·최종 출력", () => {
     const plan = buildParallel(base(), 2, "/tmp/dadumi", "j1");
-    expect(plan.stage.runs).toHaveLength(2);
+    // 조각마다 ffmpeg를 따로 띄우면 하드웨어 인코더가 느린 상태에 빠질 수 있어 하나로 묶는다 (문서 11절)
+    expect(plan.stage.runs).toHaveLength(1);
     expect(plan.stage.temps).toEqual(["/tmp/dadumi/par-j1-0.mp4.part", "/tmp/dadumi/par-j1-1.mp4.part"]);
-    expect(plan.stage.durations).toEqual([45, 45]);
-    for (const r of plan.stage.runs) {
-      expect(r).not.toContain("+faststart");
-      expect(r).not.toContain("-moov_size");
-      expect(r.join(" ")).not.toContain(".mp3");
-      expect(r.join(" ")).toContain("-prio_speed 1");
-    }
+    expect(plan.stage.durations).toEqual([45]);
+    const r = plan.stage.runs[0];
+    const j = r.join(" ");
+    expect(r).not.toContain("+faststart");
+    expect(r).not.toContain("-moov_size");
+    expect(j).not.toContain(".mp3");
+    expect(j.match(/-prio_speed 1/g)).toHaveLength(2);
+    expect(r.filter((x) => x === "-progress")).toHaveLength(1);
+    // 출력 둘이 각자의 필터 결과를 받는다
+    expect(j).toContain("-map [p0vout]");
+    expect(j).toContain("-map [p1vout]");
+    expect(r.indexOf("/tmp/dadumi/par-j1-0.mp4.part")).toBeLessThan(r.indexOf("-map [p1vout]".split(" ")[1]));
+    // 앞 조각은 정확한 프레임 수에서 멈춘다 (45초 × 30fps), 마지막 조각은 한 번에 인코딩과 같이 끝까지
+    expect(r.filter((x) => x === "-frames:v")).toHaveLength(1);
+    expect(r[r.indexOf("-frames:v") + 1]).toBe("1350");
+    expect(r.indexOf("-frames:v")).toBeLessThan(r.indexOf("/tmp/dadumi/par-j1-0.mp4.part"));
+    const g = r[r.indexOf("-filter_complex") + 1];
+    expect(g).toMatch(/^\[0:v\]setpts/);
+    expect(g).toContain(";[1:v]setpts");
     expect(plan.stage.list).toBe("file '/tmp/dadumi/par-j1-0.mp4.part'\nfile '/tmp/dadumi/par-j1-1.mp4.part'\n");
     const m = plan.mux.join(" ");
     expect(m).toContain("-f concat -safe 0 -i /tmp/dadumi/par-j1.txt -i /m.mp3");
@@ -65,6 +78,26 @@ describe("동시 인코딩 (나눠서 인코딩 후 이어 붙이기)", () => {
     expect(m).toContain("-t 90 -moov_size 401408 -f mp4 /out/x.mp4.part");
     expect(m).not.toContain("+faststart");
     expect(plan.totalDuration).toBe(90);
+  });
+
+  it("합치기: 여러 파일에 걸친 조각도 입력 번호와 필터 이름이 겹치지 않는다", () => {
+    const p: Project = {
+      clips: [
+        { path: "/a.mp4", duration: 60, segments: [{ start: 0, end: 50 }] },
+        { path: "/b.mp4", duration: 60, segments: [{ start: 0, end: 50 }] },
+      ],
+      music: [],
+      output: { ...DEFAULT_OUTPUT, path: "/out/x.mp4", fps: 30, codec: "hevc_videotoolbox", vtQuality: 50, color: "none" },
+    };
+    const r = buildParallel(p, 3, "/tmp/d", "m").stage.runs[0];
+    const g = r[r.indexOf("-filter_complex") + 1];
+    const inputs = r.filter((x) => x === "-i").length;
+    const used = [...g.matchAll(/\[(\d+):v\]/g)].map((m) => Number(m[1]));
+    expect(used).toEqual(Array.from({ length: inputs }, (_, i) => i)); // 0, 1, 2, … 한 번씩
+    const outs = [...g.matchAll(/\[(p\d+\w+)\]/g)].map((m) => m[1]);
+    for (const k of [0, 1, 2]) expect(r).toContain(`[p${k}vout]`);
+    // 필터 안에서 만든 이름은 정확히 두 번(만들 때, 쓸 때)만 나온다 — 출력 연결(vout)은 -map에서 쓴다
+    for (const name of new Set(outs)) expect(outs.filter((x) => x === name).length + r.filter((x) => x === `[${name}]`).length).toBe(2);
   });
 
   it("속도 측정 명령: 실제 설정 그대로 일부만, 결과는 버림, 진행 정보 0.25초마다", () => {
@@ -86,6 +119,39 @@ const probe = (p: string, entries: string) =>
   spawnSync("ffprobe", ["-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries", entries, "-of", "csv=p=0", p], { encoding: "utf8" }).stdout.trim();
 
 describe.skipIf(!hasVt)("e2e 동시 인코딩", () => {
+  it("59.94fps 원본을 프레임 사이에서 잘라도 이음새에서 한 프레임 밀리지 않는다 (프레임마다 한 번에 인코딩과 비교)", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dadumi-seam-"));
+    try {
+      const a = join(dir, "a.mp4");
+      // 매 프레임 크게 움직이는 무늬: 한 프레임만 밀려도 PSNR이 크게 떨어진다
+      expect(run(["-f", "lavfi", "-i", "testsrc2=s=640x360:r=60000/1001:d=9", "-c:v", "libx264", "-pix_fmt", "yuv420p", a]).status).toBe(0);
+      const p: Project = {
+        // 실제로 문제가 난 조건: 원본 프레임이 구간 시작보다 조금 뒤에 있고(0.29초 → 첫 프레임 0.3003초),
+        // 나누는 자리(241프레임 = 4.020683초)를 소수 셋째 자리로 쓰면 올림이 되는 길이(482프레임)
+        clips: [{ path: a, duration: 9, segments: [{ start: 0.29, end: 0.29 + 482 / (60000 / 1001) }] }],
+        music: [],
+        output: { ...DEFAULT_OUTPUT, path: join(dir, "one.mp4"), width: 640, height: 360, fps: 60000 / 1001, fpsExpr: "60000/1001", codec: "hevc_videotoolbox", vtQuality: 60, color: "none" },
+      };
+      const one = buildCommand(p);
+      expect(spawnSync("ffmpeg", one.args).status).toBe(0);
+      renameSync(one.partPath, one.outputPath);
+      const plan = buildParallel({ ...p, output: { ...p.output, path: join(dir, "two.mp4"), parallel: 2 } }, 2, dir, "s");
+      expect(spawnSync("ffmpeg", plan.stage.runs[0]).status).toBe(0);
+      writeFileSync(plan.stage.listFile, plan.stage.list);
+      expect(spawnSync("ffmpeg", plan.mux).status).toBe(0);
+      renameSync(plan.partPath, plan.outputPath);
+      const log = join(dir, "psnr.log");
+      const pts = "setpts=N/(60000/1001)/TB";
+      spawnSync("ffmpeg", ["-hide_banner", "-i", plan.outputPath, "-i", one.outputPath, "-lavfi", `[0:v]${pts}[x];[1:v]${pts}[y];[x][y]psnr=stats_file=${log}`, "-f", "null", "-"]);
+      const vals = readFileSync(log, "utf8").trim().split("\n").map((l) => l.match(/psnr_avg:(inf|[\d.]+)/)![1]).map((v) => (v === "inf" ? 99 : Number(v)));
+      expect(vals.length).toBeGreaterThan(470);
+      // 한 프레임 밀리면 뒤 조각 전체가 20dB대로 떨어진다
+      expect(Math.min(...vals)).toBeGreaterThan(30);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 120000);
+
   it("한 번에 인코딩한 것과 프레임 수·길이·화면이 같다 (음악 포함)", () => {
     const dir = mkdtempSync(join(tmpdir(), "dadumi-par-"));
     try {

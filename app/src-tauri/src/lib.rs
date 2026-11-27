@@ -34,11 +34,15 @@ fn ffmpeg_cmd() -> Command {
 /// 앱이 비정상 종료(강제 종료, 크래시)되면 ffmpeg가 고아로 남아 계속 돈다(ffmpeg는 SIGPIPE를 무시함).
 /// 그래서 작업마다 작은 감시 프로세스를 붙여, 앱 프로세스가 사라지면 ffmpeg를 종료하고 임시 출력(.part)을 지운다.
 /// ffmpeg가 먼저 끝나면 감시 프로세스도 곧 끝난다.
-fn spawn_reaper(app_pid: u32, child_pid: u32, part: Option<&str>) {
-    let script = r#"while kill -0 "$1" 2>/dev/null && kill -0 "$2" 2>/dev/null; do sleep 1; done
-if ! kill -0 "$1" 2>/dev/null; then kill -9 "$2" 2>/dev/null; [ -n "$3" ] && rm -f "$3" "$(dirname "$3")/._$(basename "$3")"; fi"#;
+/// parts: 이 ffmpeg가 쓰는 임시 출력들 (나눠 인코딩은 ffmpeg 하나가 조각 여러 개를 쓴다)
+fn spawn_reaper(app_pid: u32, child_pid: u32, parts: &[&str]) {
+    let script = r#"a="$1"; c="$2"; shift 2
+while kill -0 "$a" 2>/dev/null && kill -0 "$c" 2>/dev/null; do sleep 1; done
+if ! kill -0 "$a" 2>/dev/null; then kill -9 "$c" 2>/dev/null; for f in "$@"; do rm -f "$f" "$(dirname "$f")/._$(basename "$f")"; done; fi"#;
+    let mut args = vec!["-c".to_string(), script.to_string(), "dadumi-reaper".to_string(), app_pid.to_string(), child_pid.to_string()];
+    args.extend(parts.iter().map(|p| p.to_string()));
     let _ = Command::new("/bin/sh")
-        .args(["-c", script, "dadumi-reaper", &app_pid.to_string(), &child_pid.to_string(), part.unwrap_or("")])
+        .args(&args)
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -125,8 +129,61 @@ struct AllowExit(std::sync::atomic::AtomicBool);
 struct QueueBusy(std::sync::atomic::AtomicBool);
 
 #[tauri::command]
-fn set_busy(state: State<'_, QueueBusy>, busy: bool) {
+fn set_busy(state: State<'_, QueueBusy>, awake: State<'_, KeepAwake>, busy: bool) {
     state.0.store(busy, std::sync::atomic::Ordering::SeqCst);
+    awake.set(busy);
+}
+
+/// 인코딩하는 동안 macOS에 "사용자가 시킨 작업 중"이라고 알린다: App Nap으로 앱이 느려지지 않고, 자리를 비워도 Mac이 잠들지 않는다
+/// (화면은 꺼질 수 있다). 화면의 큐 코드가 멈추지 않게 하는 것은 tauri.conf.json의 backgroundThrottling: disabled.
+#[derive(Default)]
+struct KeepAwake(Mutex<Option<awake::Token>>);
+
+impl KeepAwake {
+    fn set(&self, on: bool) {
+        let mut t = self.0.lock().unwrap();
+        if on && t.is_none() {
+            *t = Some(awake::begin());
+        } else if !on {
+            if let Some(tok) = t.take() {
+                awake::end(tok);
+            }
+        }
+    }
+    #[cfg(test)]
+    fn active(&self) -> bool {
+        self.0.lock().unwrap().is_some()
+    }
+}
+
+#[cfg(target_os = "macos")]
+mod awake {
+    use objc2::rc::Retained;
+    use objc2::runtime::{NSObjectProtocol, ProtocolObject};
+    use objc2_foundation::{NSActivityOptions, NSProcessInfo, NSString};
+
+    pub struct Token(Retained<ProtocolObject<dyn NSObjectProtocol>>);
+    // NSProcessInfo의 activity 객체는 어느 스레드에서 끝내도 된다
+    unsafe impl Send for Token {}
+
+    pub fn begin() -> Token {
+        // pmset -g assertions에 보이는 이름 (한글은 빈 이름으로 보여 영어로)
+        let reason = NSString::from_str("Dadumi: encoding video");
+        Token(NSProcessInfo::processInfo().beginActivityWithOptions_reason(NSActivityOptions::UserInitiated, &reason))
+    }
+
+    pub fn end(t: Token) {
+        unsafe { NSProcessInfo::processInfo().endActivity(&t.0) }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+mod awake {
+    pub struct Token;
+    pub fn begin() -> Token {
+        Token
+    }
+    pub fn end(_: Token) {}
 }
 
 /// .part 경로가 맞는지 확인하고 최종 경로를 돌려준다 (임의 파일 삭제/이동 방지)
@@ -240,7 +297,7 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
         .spawn()
         .map_err(|e| e.to_string())?;
     running.0.lock().unwrap().insert(job_id.clone(), child.id());
-    spawn_reaper(std::process::id(), child.id(), None);
+    spawn_reaper(std::process::id(), child.id(), &[]);
     let stderr = child.stderr.take().ok_or("no stderr")?;
     let res = tauri::async_runtime::spawn_blocking(move || {
         let mut text = String::new();
@@ -276,12 +333,13 @@ fn faststart_fallback(args: &[String]) -> Option<Vec<String>> {
 }
 
 /// 동시 인코딩 단계: 타임라인을 나눈 구간들을 각각 임시 파일로 동시에 인코딩한다 (하드웨어 인코더가 여러 개인 Mac).
-/// 끝나면 `list_file`(concat 목록)을 써 두고, 이어지는 패스가 그 목록으로 이어 붙인다.
+/// 보통 ffmpeg 하나(runs 1개)가 조각(temps) 여러 개를 쓴다. 끝나면 `list_file`(concat 목록)을 써 두고,
+/// 이어지는 패스가 그 목록으로 이어 붙인다.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ParallelStage {
     runs: Vec<Vec<String>>,
-    /// 구간별 영상 길이(초) — 진행률 계산용
+    /// 실행별 영상 길이(초, 실행이 쓰는 조각 중 가장 긴 것) — 진행률 계산용
     durations: Vec<f64>,
     /// 구간별 임시 출력 (작업 폴더 안)
     temps: Vec<String>,
@@ -290,8 +348,8 @@ struct ParallelStage {
 }
 
 /// ffmpeg 여러 개를 동시에 돌리며 `-progress` 출력(out_time_us)을 읽는다. 하나라도 실패하면 나머지를 멈춘다.
-/// on_progress(i, 초)는 각 실행의 진행 시각, 결과는 실패 시 stderr 끝부분.
-fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[String]>, on_progress: Arc<dyn Fn(usize, f64) + Send + Sync>) -> Result<(), String> {
+/// parts[i]: i번째 실행이 쓰는 임시 출력들 (앱이 꺼지면 지운다). on_progress(i, 초)는 각 실행의 진행 시각, 결과는 실패 시 stderr 끝부분.
+fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Vec<String>]>, on_progress: Arc<dyn Fn(usize, f64) + Send + Sync>) -> Result<(), String> {
     let mut children = Vec::new();
     let mut readers = Vec::new();
     let tails: Vec<Arc<Mutex<VecDeque<String>>>> = runs.iter().map(|_| Arc::new(Mutex::new(VecDeque::new()))).collect();
@@ -312,10 +370,11 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[St
         };
         let k = format!("{key}#{i}");
         app.state::<Running>().0.lock().unwrap().insert(k.clone(), child.id());
-        if let Some(p) = parts {
-            app.state::<Parts>().0.lock().unwrap().insert(k.clone(), p[i].clone());
+        let mine: Vec<&str> = parts.map(|p| p[i].iter().map(String::as_str).collect()).unwrap_or_default();
+        for (j, f) in mine.iter().enumerate() {
+            app.state::<Parts>().0.lock().unwrap().insert(format!("{k}/{j}"), f.to_string());
         }
-        spawn_reaper(std::process::id(), child.id(), parts.map(|p| p[i].as_str()));
+        spawn_reaper(std::process::id(), child.id(), &mine);
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
         let tail = tails[i].clone();
@@ -366,7 +425,7 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[St
     for i in 0..runs.len() {
         let k = format!("{key}#{i}");
         app.state::<Running>().0.lock().unwrap().remove(&k);
-        app.state::<Parts>().0.lock().unwrap().remove(&k);
+        app.state::<Parts>().0.lock().unwrap().retain(|name, _| !name.starts_with(&format!("{k}/")));
     }
     match failed {
         Some(i) => Err(tails[i].lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n")),
@@ -386,7 +445,23 @@ fn run_parallel(app: &AppHandle, job_id: &str, ps: &ParallelStage, weight: f64) 
         let r = d.iter().sum::<f64>() / total;
         let _ = app2.emit("render-progress", Progress { job_id: id.clone(), ratio: weight * r.clamp(0.0, 1.0), done: false, ok: true, error: None });
     });
-    run_many(app, job_id, &ps.runs, Some(&ps.temps), cb)
+    run_many(app, job_id, &ps.runs, Some(&stage_parts(ps)?), cb)
+}
+
+/// 동시 인코딩 단계의 모양이 맞는지: 실행은 ffmpeg 하나(조각 여러 개를 씀) 또는 조각마다 하나, 진행률용 길이는 실행마다
+fn stage_ok(ps: &ParallelStage) -> bool {
+    !ps.runs.is_empty() && !ps.temps.is_empty() && ps.runs.len() == ps.durations.len() && stage_parts(ps).is_ok()
+}
+
+/// 실행마다 쓰는 임시 조각: 실행이 조각마다 하나면 하나씩, 실행이 하나면(조각을 ffmpeg 하나로 인코딩) 모두
+fn stage_parts(ps: &ParallelStage) -> Result<Vec<Vec<String>>, String> {
+    if ps.runs.len() == ps.temps.len() {
+        Ok(ps.temps.iter().map(|t| vec![t.clone()]).collect())
+    } else if ps.runs.len() == 1 {
+        Ok(vec![ps.temps.clone()])
+    } else {
+        Err("나눠 인코딩 단계의 실행 수와 조각 수가 맞지 않습니다".into())
+    }
 }
 
 /// 속도 측정: ffmpeg 여러 개를 동시에 짧게 돌려, 시작 직후(warmup초)를 뺀 구간의 처리 속도(영상 초/실제 초)를 더해 돌려준다.
@@ -627,7 +702,7 @@ fn render(
         return Err("임시 출력 경로가 올바르지 않습니다".into());
     }
     if let Some(ps) = &parallel {
-        if ps.runs.is_empty() || ps.runs.len() != ps.durations.len() || ps.runs.len() != ps.temps.len() {
+        if !stage_ok(ps) {
             return Err("동시 인코딩 설정이 올바르지 않습니다".into());
         }
         for t in ps.temps.iter().chain(std::iter::once(&ps.list_file)) {
@@ -664,7 +739,7 @@ fn render(
                 }
             };
             app.state::<Running>().0.lock().unwrap().insert(job_id.clone(), child.id());
-            spawn_reaper(std::process::id(), child.id(), Some(&output_part));
+            spawn_reaper(std::process::id(), child.id(), &[output_part.as_str()]);
             let stdout = child.stdout.take().unwrap();
             let stderr = child.stderr.take().unwrap();
 
@@ -1338,6 +1413,7 @@ pub fn run() {
         .manage(Parts::default())
         .manage(AllowExit::default())
         .manage(QueueBusy::default())
+        .manage(KeepAwake::default())
         .setup(|app| {
             let menu = build_menu(app)?;
             app.set_menu(menu)?;
@@ -1569,11 +1645,16 @@ mod tests {
         let dir = std::env::temp_dir().join("dadumi-test");
         std::fs::create_dir_all(&dir).unwrap();
         let part = dir.join("reaper.mp4.part");
-        std::fs::write(&part, b"x").unwrap();
+        // 나눠 인코딩은 ffmpeg 하나가 조각 여러 개를 쓴다: 모두 지워져야 한다 (이름에 빈칸이 있어도)
+        let part2 = dir.join("reaper 2.mp4.part");
+        let side = dir.join("._reaper.mp4.part");
+        for f in [&part, &part2, &side] {
+            std::fs::write(f, b"x").unwrap();
+        }
         // 가짜 "앱": 1초 뒤 사라짐. 가짜 "ffmpeg": 오래 실행
         let mut parent = Command::new("sleep").arg("1").spawn().unwrap();
         let mut child = Command::new("sleep").arg("60").spawn().unwrap();
-        spawn_reaper(parent.id(), child.id(), Some(&part.to_string_lossy()));
+        spawn_reaper(parent.id(), child.id(), &[&part.to_string_lossy(), &part2.to_string_lossy()]);
         parent.wait().unwrap();
         let t = std::time::Instant::now();
         let st = child.wait().unwrap(); // 감시 프로세스가 죽여야 끝난다
@@ -1581,12 +1662,59 @@ mod tests {
         assert!(!st.success());
         std::thread::sleep(std::time::Duration::from_millis(300));
         assert!(!part.exists(), ".part가 지워지지 않음");
+        assert!(!part2.exists(), "두 번째 조각이 지워지지 않음");
+        assert!(!side.exists(), "._ 짝 파일이 지워지지 않음");
+    }
+
+    #[test]
+    fn keep_awake_holds_one_activity_while_busy() {
+        let k = KeepAwake::default();
+        assert!(!k.active());
+        k.set(true);
+        k.set(true); // 두 번 켜도 하나만
+        assert!(k.active());
+        // 이 프로세스의 잠자기 막기 등록이 pmset에 보이는지
+        let me = format!("pid {}(", std::process::id());
+        let has = || {
+            let out = std::process::Command::new("pmset").args(["-g", "assertions"]).output().unwrap();
+            String::from_utf8_lossy(&out.stdout).lines().any(|l| l.contains(&me) && l.contains("PreventUserIdleSystemSleep") && l.contains("Dadumi: encoding video"))
+        };
+        if cfg!(target_os = "macos") {
+            assert!(has(), "잠자기 막기 등록이 보이지 않음");
+        }
+        k.set(false);
+        assert!(!k.active());
+        if cfg!(target_os = "macos") {
+            assert!(!has(), "끈 뒤에도 잠자기 막기가 남음");
+        }
+    }
+
+    #[test]
+    fn stage_parts_maps_fragments_to_runs() {
+        let st = |runs: usize, temps: &[&str]| ParallelStage {
+            runs: vec![vec![]; runs],
+            durations: vec![1.0; runs],
+            temps: temps.iter().map(|s| s.to_string()).collect(),
+            list_file: String::new(),
+            list: String::new(),
+        };
+        // ffmpeg 하나가 조각 둘을 쓴다 → 그 실행에 둘 다
+        assert_eq!(stage_parts(&st(1, &["a", "b"])).unwrap(), vec![vec!["a".to_string(), "b".to_string()]]);
+        // 예전 형태: 실행마다 조각 하나
+        assert_eq!(stage_parts(&st(2, &["a", "b"])).unwrap(), vec![vec!["a".to_string()], vec!["b".to_string()]]);
+        assert!(stage_parts(&st(2, &["a", "b", "c"])).is_err());
+        // render가 받아들이는 모양 (나눠 인코딩이 ffmpeg 하나로 바뀐 뒤에도 거부하지 않아야 한다)
+        assert!(stage_ok(&st(1, &["a", "b"])));
+        assert!(stage_ok(&st(1, &["a", "b", "c"])));
+        assert!(stage_ok(&st(2, &["a", "b"])));
+        assert!(!stage_ok(&st(2, &["a", "b", "c"])));
+        assert!(!stage_ok(&st(1, &[])));
     }
 
     #[test]
     fn reaper_leaves_child_alone_while_parent_alive() {
         let mut child = Command::new("sleep").arg("1.5").spawn().unwrap();
-        spawn_reaper(std::process::id(), child.id(), None);
+        spawn_reaper(std::process::id(), child.id(), &[]);
         let st = child.wait().unwrap();
         assert!(st.success()); // 부모(테스트)가 살아 있으면 정상 종료까지 둔다
     }

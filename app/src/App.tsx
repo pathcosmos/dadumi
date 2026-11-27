@@ -668,6 +668,8 @@ export default function App() {
       await runner.add(par, "smoke-parallel", 3.3, cacheKey(par));
       const one = { ...pp, output: { ...pp.output, path: `${dir}/smoke-single.mp4`, vtQuality: 50 } };
       await runner.add(one, "smoke-single", 9.9, cacheKey(one));
+      // 시험 모드는 자동 확인용이라 누르지 않아도 바로 시작한다 (보통 실행에서는 사용자가 "인코딩 시작"을 눌러야 시작)
+      await runner.setPaused(false);
     });
   }, [clips, music, settings, runner]);
 

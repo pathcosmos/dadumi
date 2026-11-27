@@ -1,7 +1,7 @@
 import { resolveSegments } from "./buildCommand";
 import { resolveStyle, unitStats } from "./color";
 import { estimatedBytes } from "./eta";
-import { canSplit, probeArgs, probeAt } from "./parallel";
+import { canSplit, probeArgs, probeArgsMulti, probeAt } from "./parallel";
 import type { OutputSettings, Project } from "./project";
 
 /**
@@ -95,7 +95,8 @@ export function cacheKey(p: Project): string {
   const o = p.output;
   const first = p.clips[0]?.path ?? "";
   return JSON.stringify({
-    v: 4,
+    // 5: 나눠 인코딩을 ffmpeg 하나로 바꿈 (11절). 그 전에 기억한 나눠 인코딩 속도는 느린 상태가 섞여 있어 버린다
+    v: 5,
     size: `${o.width}x${o.height}@${Math.round(o.fps * 100) / 100}`,
     codec: o.codec,
     auto: !!o.autoQuality,
@@ -138,7 +139,8 @@ export async function measure(p: Project, m: Measure, now: number, counts: numbe
   for (const n of counts) {
     const pos = Array.from({ length: n }, (_, i) => at((i + 0.3) / n));
     if (n < 2 || pos.some((x) => x === null)) continue;
-    res[n] = { speed: await m.speed(pos.map((x) => probeArgs(p, x!, PROBE_LEN))), at: now, from: "probe" };
+    // 실제 나눠 인코딩과 같이 ffmpeg 하나로 (진행 정보는 조각 하나의 진행이라 조각 수를 곱한다)
+    res[n] = { speed: n * (await m.speed([probeArgsMulti(p, pos as number[], PROBE_LEN)])), at: now, from: "probe" };
   }
   return res;
 }

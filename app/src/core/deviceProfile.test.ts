@@ -8,8 +8,8 @@ describe("기기 프로필", () => {
   it("n개로 나눈 속도 = min(n × 한 번에, 인코더 n개 총량, 읽기 한계)", () => {
     const s = modelSpeeds(m4max, { outPx: BASIS_PX });
     expect(s[1]).toBeCloseTo(2.16); // 디코더 하나가 한계
-    expect(s[2]).toBeCloseTo(3.45); // 인코더 총량이 한계
-    expect(s[3]).toBeCloseTo(3.41);
+    expect(s[2]).toBeCloseTo(3.45 * 0.9); // 인코더 총량이 한계 (실제 나눠 인코딩은 그 90%쯤, 11절)
+    expect(s[3]).toBeCloseTo(3.41 * 0.9);
     expect(suggestedSplit(m4max)).toBe(2);
   });
 
@@ -23,7 +23,7 @@ describe("기기 프로필", () => {
     expect(slow).toEqual({ 1: 1.5, 2: 2.4, 3: 2.4 });
     const hd = modelSpeeds(m4max, { outPx: BASIS_PX / 4, decode: 8 });
     expect(hd[1]).toBeCloseTo(8);
-    expect(hd[2]).toBeCloseTo(3.45 * 4);
+    expect(hd[2]).toBeCloseTo(3.45 * 4 * 0.9);
   });
 
   it("프로필은 같은 ffmpeg·버전에서 90일까지", () => {
