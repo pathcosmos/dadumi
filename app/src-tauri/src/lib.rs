@@ -805,15 +805,43 @@ struct ColorSample {
     hi: f64,
     avg: f64,
     sat: f64,
+    /// 화면 위쪽 1/3의 파란 하늘 정도 (0~1). 맑은 날 스타일을 추천할 때 쓴다
+    #[serde(skip_serializing_if = "Option::is_none")]
+    sky: Option<f64>,
 }
 
-/// ffmpeg signalstats(metadata=print) 출력에서 밝기 10%/90%/평균, 평균 채도를 읽는다 (값/255)
+/// 위쪽 1/3의 밝기·색차 평균(8bit)으로 파란 하늘 정도를 0~1로.
+/// 파란 하늘은 U(Cb)가 128보다 크고 V(Cr)가 작다. 어두우면(밤·터널) 하늘로 보지 않는다.
+/// 실제 맑은 날 주행 영상: U 148~163 / V 94~106 → 0.85~1, 흐리거나 하늘이 적으면 0.4 아래.
+fn sky_score(y: f64, u: f64, v: f64) -> f64 {
+    if y < 90.0 {
+        return 0.0;
+    }
+    let blue = ((u - 128.0).max(0.0) + (128.0 - v).max(0.0)) / 2.0;
+    (blue / 25.0).clamp(0.0, 1.0)
+}
+
+/// ffmpeg signalstats(metadata=print) 출력에서 밝기 10%/90%/평균, 평균 채도를 읽는다 (값/255).
+/// 출력이 두 묶음이면(전체 → 위쪽 1/3 순서) 두 번째 묶음으로 하늘 정도를 잰다.
 fn parse_signalstats(text: &str) -> Option<ColorSample> {
-    let get = |k: &str| -> Option<f64> {
+    // 줄 앞의 "[Parsed_metadata_N @ 0x…]"로 어느 metadata 필터가 찍었는지 나눈다
+    let mut groups: Vec<&str> = Vec::new();
+    for l in text.lines().filter(|l| l.contains("lavfi.signalstats.")) {
+        let tag = l.split(']').next().unwrap_or("");
+        if !groups.contains(&tag) {
+            groups.push(tag);
+        }
+    }
+    let get = |g: usize, k: &str| -> Option<f64> {
         let key = format!("lavfi.signalstats.{k}=");
-        text.lines().find_map(|l| l.split(&key).nth(1)).and_then(|v| v.trim().parse().ok())
+        let tag = *groups.get(g)?;
+        text.lines()
+            .filter(|l| l.split(']').next().unwrap_or("") == tag)
+            .find_map(|l| l.split(&key).nth(1))
+            .and_then(|v| v.trim().parse().ok())
     };
-    Some(ColorSample { lo: get("YLOW")? / 255.0, hi: get("YHIGH")? / 255.0, avg: get("YAVG")? / 255.0, sat: get("SATAVG")? })
+    let sky = if groups.len() > 1 { Some(sky_score(get(1, "YAVG")?, get(1, "UAVG")?, get(1, "VAVG")?)) } else { None };
+    Some(ColorSample { lo: get(0, "YLOW")? / 255.0, hi: get(0, "YHIGH")? / 255.0, avg: get(0, "YAVG")? / 255.0, sat: get(0, "SATAVG")?, sky })
 }
 
 /// 파일의 여러 지점에서 프레임 하나씩 뽑아 색 통계를 잰다 (출력과 같은 리미티드 레인지로 변환 후).
@@ -827,7 +855,8 @@ async fn analyze_color(path: String, duration: f64, samples: u32) -> Result<Vec<
             let t = duration * (k as f64 + 0.5) / n as f64;
             let o = ffmpeg_cmd()
                 .args(["-hide_banner", "-nostdin", "-ss", &format!("{t:.3}"), "-i", &path, "-frames:v", "1", "-an"])
-                .args(["-vf", "scale=640:-2:out_range=limited,format=yuv420p,signalstats,metadata=print", "-f", "null", "-"])
+                // 전체 프레임 통계를 찍은 뒤, 위쪽 1/3만 잘라 다시 찍는다 (하늘 정도)
+                .args(["-vf", "scale=640:-2:out_range=limited,format=yuv420p,signalstats,metadata=print,crop=iw:ih/3:0:0,signalstats,metadata=print", "-f", "null", "-"])
                 .output()
                 .map_err(|e| e.to_string())?;
             if let Some(s) = parse_signalstats(&String::from_utf8_lossy(&o.stderr)) {
@@ -1029,7 +1058,24 @@ mod tests {
         let s = parse_signalstats(t).unwrap();
         assert!((s.lo - 51.0 / 255.0).abs() < 1e-9 && (s.hi - 204.0 / 255.0).abs() < 1e-9);
         assert!((s.avg - 122.4 / 255.0).abs() < 1e-9 && (s.sat - 21.5).abs() < 1e-9);
+        assert_eq!(s.sky, None);
         assert_eq!(parse_signalstats("no stats"), None);
+        // 두 묶음: 전체 → 위쪽 1/3 (맑은 하늘)
+        let t2 = format!(
+            "{t}[Parsed_metadata_7 @ 0x2] lavfi.signalstats.YAVG=144\n[Parsed_metadata_7 @ 0x2] lavfi.signalstats.UAVG=162.7\n\
+             [Parsed_metadata_7 @ 0x2] lavfi.signalstats.VAVG=94.4\n[Parsed_metadata_7 @ 0x2] lavfi.signalstats.YLOW=1\n"
+        );
+        let s2 = parse_signalstats(&t2).unwrap();
+        assert!((s2.lo - 51.0 / 255.0).abs() < 1e-9, "전체 통계는 첫 묶음에서");
+        assert_eq!(s2.sky, Some(1.0));
+    }
+
+    #[test]
+    fn sky_score_from_top_third() {
+        assert_eq!(sky_score(144.0, 162.7, 94.4), 1.0); // 맑은 하늘
+        assert!((sky_score(119.5, 136.6, 118.4) - 0.364).abs() < 0.01); // 옅은 하늘
+        assert_eq!(sky_score(138.8, 120.7, 133.7), 0.0); // 하늘 없음(따뜻한 색)
+        assert_eq!(sky_score(60.0, 160.0, 90.0), 0.0); // 어두우면 하늘로 보지 않음
     }
 
     #[test]

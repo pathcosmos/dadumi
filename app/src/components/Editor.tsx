@@ -114,10 +114,13 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   /** 플레이어 k를 원본 위치로 (파일을 여는 중이면 열린 뒤 그 위치로) */
   const seekSlot = useCallback((k: number, source: number, play: boolean) => {
     const v = vids.current[k];
-    if (!v || pending.current[k] || v.readyState < 1) {
+    const path = slots.current[k].path;
+    // 그 파일이 이미 열려 있으면 바로 이동, 아니면 열린 뒤(loadedmetadata) 이동
+    if (!v || !path || v.getAttribute("src") !== convertFileSrc(path) || v.readyState < 1) {
       pending.current[k] = { source, play };
       return;
     }
+    pending.current[k] = null;
     if (Math.abs(v.currentTime - source) > 1e-3) v.currentTime = source;
     if (play) void v.play();
   }, []);
@@ -132,9 +135,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     const cand = pool.length ? pool : all;
     const k = cand.find((x) => S[x].path === path) ?? cand.find((x) => S[x].block < 0) ?? cand[0];
     const fresh = S[k].path !== path;
-    if (fresh) pending.current[k] = { source: 0, play: false }; // 새 파일을 연다 (열리면 seekSlot이 정한 위치로)
     S[k] = { path, block: i };
-    if (fresh) rerender((n) => n + 1);
+    if (fresh) rerender((n) => n + 1); // 새 파일을 연다 (열리면 seekSlot이 정해 둔 위치로)
     return k;
   }, []);
 
@@ -166,6 +168,19 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     },
     [blocks, total, pathOf, slotFor, seekSlot],
   );
+
+  // 화면을 그린 뒤: 파일이 이미 열려 있는데 이동이 남아 있으면 처리한다
+  // (같은 파일로 되돌아가 src가 그대로면 loadedmetadata가 다시 오지 않으므로)
+  useEffect(() => {
+    slots.current.forEach((sl, k) => {
+      const p = pending.current[k];
+      const v = vids.current[k];
+      if (!p || !v || !sl.path || v.readyState < 1 || v.getAttribute("src") !== convertFileSrc(sl.path)) return;
+      pending.current[k] = null;
+      v.currentTime = p.source;
+      if (p.play && k === active.current) void v.play();
+    });
+  });
 
   // 편집으로 타임라인이 바뀌면 위치를 유지하며 다시 맞추고, 번호가 바뀐 선택은 해제
   useEffect(() => {

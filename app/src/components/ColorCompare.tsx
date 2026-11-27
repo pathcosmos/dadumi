@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
-import { COLOR_STYLES, colorParams, describe, colorFilter, isIdentity, resolveStyle, type ColorStats, type ColorStyle } from "../core/color";
+import { COLOR_STYLES, colorParams, describe, resolveStyle, styleFilter, type ColorStats, type ColorStyle } from "../core/color";
 
 export type CompareTarget = "clip" | "selection" | "project";
 import { formatTime } from "../core/editor";
@@ -47,8 +47,7 @@ export function ColorCompare({
     const nonce = Date.now();
     void (async () => {
       for (const o of options) {
-        const p = o.id === "none" ? null : colorParams(stats, strength, o.id);
-        const filter = p && !isIdentity(p) ? colorFilter(p) : "";
+        const filter = o.id === "none" ? "" : styleFilter(stats, strength, o.id) ?? "";
         try {
           const file = await invoke<string>("render_frame", { path, time, filter, name: `cmp-${o.id}-${nonce}` });
           if (alive) setImgs((m) => ({ ...m, [o.id]: `${convertFileSrc(file)}?v=${nonce}` }));
@@ -99,7 +98,7 @@ export function ColorCompare({
                 {imgs[o.id] ? <img src={imgs[o.id]} alt={o.label} /> : <div className="cmpwait">만드는 중…</div>}
                 <div className="cmpinfo">
                   <b>{o.label}</b>{resolved ? <span className="dim small"> → {unit}는 {resolved}</span> : null}
-                  <div className="small dim">{p ? describe(p) : "보정 없음"}</div>
+                  <div className="small dim">{p ? describe(p) : "보정 없음"}{o.id !== "none" && resolveStyle(o.id, stats) === "clear" ? " · 하늘 강조" : ""}</div>
                   <div className="small dim">{o.desc}</div>
                 </div>
               </button>
@@ -107,7 +106,7 @@ export function ColorCompare({
           })}
         </div>
         <div className="small dim" style={{ padding: "0 12px 12px" }}>
-          "{unit}만"은 {unit}에만, "선택한 조각"은 타임라인에서 고른 조각이 속한 파일·컴파운드 모두에, "전체"는 개별 지정이 없는 클립 모두에 적용합니다. 값은 파일마다 따로 계산하고, 컴파운드는 구성 파일을 함께 분석한 값 하나를 씁니다. "추천"은 어두운 클립에 야간, 나머지에 표준을 씁니다.
+          "{unit}만"은 {unit}에만, "선택한 조각"은 타임라인에서 고른 조각이 속한 파일·컴파운드 모두에, "전체"는 개별 지정이 없는 클립 모두에 적용합니다. 값은 파일마다 따로 계산하고, 컴파운드는 구성 파일을 함께 분석한 값 하나를 씁니다. "추천"은 어두운 클립에 야간, 파란 하늘이 뚜렷한 클립에 맑은 날, 나머지에 표준을 씁니다.
         </div>
       </div>
     </div>

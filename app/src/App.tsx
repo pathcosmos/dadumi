@@ -17,7 +17,7 @@ import { ProjectBar } from "./components/ProjectBar";
 import { EnqueueBar } from "./components/EnqueueBar";
 import { ErrorBanner } from "./components/ErrorBanner";
 import { ColorCompare } from "./components/ColorCompare";
-import { COLOR_STYLES, colorParams, cssFilter, describe as describeColor, isIdentity, resolveStyle, summarize, unitStats, type ColorStats } from "./core/color";
+import { COLOR_STYLES, colorParams, cssPreview, describe as describeColor, resolveStyle, styleFilter, summarize, unitStats, type ColorStats } from "./core/color";
 import type { Queue } from "./core/queue";
 import { ClipList } from "./components/ClipList";
 import { MusicPanel } from "./components/MusicPanel";
@@ -91,7 +91,8 @@ export default function App() {
   }, [colorCache]);
   /** 편집 상태의 클립에 색 분석 결과를 붙인다 (인코딩·저장용) */
   const withColor = useCallback(
-    (cs: E.Clips): E.Clips => cs.map((c) => (c.colorStats || !colorCache[c.path] ? c : { ...c, colorStats: colorCache[c.path] })),
+    // 캐시가 더 최신일 수 있다 (하늘 정도를 새로 잰 결과 등) → 캐시 우선
+    (cs: E.Clips): E.Clips => cs.map((c) => (colorCache[c.path] && colorCache[c.path] !== c.colorStats ? { ...c, colorStats: colorCache[c.path] } : c)),
     [colorCache],
   );
   // 타임라인 편집기: 이동 요청과 메뉴에서 부르는 동작
@@ -188,14 +189,19 @@ export default function App() {
   // 색 분석: 아직 결과가 없는 파일을 하나씩 백그라운드로 (파일 여러 지점의 프레임 8개)
   useEffect(() => {
     if (analyzing) return;
-    const next = clips.find((c) => !c.colorStats && !colorCache[c.path] && !missing.has(c.path) && !colorFailed.current.has(c.path));
+    // 아직 분석 안 했거나, 예전 분석이라 하늘 정도(sky)가 없는 파일
+    const next = clips.find((c) => {
+      const st = colorCache[c.path] ?? c.colorStats;
+      return (!st || st.sky === undefined) && !missing.has(c.path) && !colorFailed.current.has(c.path);
+    });
     if (!next) return;
     setAnalyzing(next.path);
     void invoke<ColorStats[]>("analyze_color", { path: next.path, duration: next.duration, samples: 8 })
       .then((samples) => {
         const st = summarize(samples);
         if (st) setColorCache((m) => ({ ...m, [next.path]: st }));
-        else colorFailed.current.add(next.path);
+        // 결과가 없거나 하늘 정도를 못 쟀으면 다시 시도하지 않는다 (무한 반복 방지)
+        if (!st || st.sky === undefined) colorFailed.current.add(next.path);
       })
       .catch(() => colorFailed.current.add(next.path))
       .finally(() => setAnalyzing(null));
@@ -203,7 +209,9 @@ export default function App() {
 
   const applyDoc = useCallback((doc: ProjectDoc, path: string | null, snapshot: string | null) => {
     const seeded = Object.fromEntries(doc.clips.filter((c) => c.colorStats).map((c) => [c.path, c.colorStats!]));
-    if (Object.keys(seeded).length) setColorCache((m) => ({ ...m, ...seeded }));
+    // 이미 하늘 정도까지 잰 캐시는 프로젝트의 예전 값으로 덮지 않는다
+    if (Object.keys(seeded).length)
+      setColorCache((m) => ({ ...m, ...Object.fromEntries(Object.entries(seeded).filter(([k]) => m[k]?.sky === undefined)) }));
     setHist(H.initHistory({ clips: doc.clips, music: doc.music }));
     setSettings(doc.settings);
     setProjectName(doc.name);
@@ -476,7 +484,7 @@ export default function App() {
   };
 
   /** 보정에 쓸 통계: 파일은 그 파일 것, 컴파운드는 구성원 가중 평균 하나 */
-  const statsFor = useMemo(() => unitStats(clips, (c) => c.colorStats ?? colorCache[c.path]), [clips, colorCache]);
+  const statsFor = useMemo(() => unitStats(clips, (c) => colorCache[c.path] ?? c.colorStats), [clips, colorCache]);
   /** 목록 한 줄(파일 또는 컴파운드)의 색 보정 요약 */
   const colorInfo = (c: E.EditorClip): string | null => {
     if (settings.color === "none") return null;
@@ -490,7 +498,8 @@ export default function App() {
     const waiting = members.filter((x) => !(x.colorStats ?? colorCache[x.path])).length;
     const chosen = c.colorStyle ?? settings.colorStyle ?? "auto";
     const style = COLOR_STYLES.find((x) => x.id === resolveStyle(chosen, st))?.label;
-    return `색(${style}${c.colorStyle ? `·${mine}` : ""}): ${describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen))}${waiting ? ` (분석 대기 ${waiting}개)` : ""}`;
+    const sky = resolveStyle(chosen, st) === "clear" ? " · 하늘 강조" : "";
+    return `색(${style}${c.colorStyle ? `·${mine}` : ""}): ${describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen))}${sky}${waiting ? ` (분석 대기 ${waiting}개)` : ""}`;
   };
   const previewFilters = useMemo(() => {
     if (settings.color !== "auto") return {};
@@ -498,8 +507,8 @@ export default function App() {
     for (const c of clips) {
       const st = statsFor(c);
       if (!st || c.colorStyle === "none") continue;
-      const p = colorParams(st, settings.colorStrength ?? 0.7, c.colorStyle ?? settings.colorStyle ?? "auto");
-      if (!isIdentity(p)) m[c.id] = cssFilter(p);
+      const style = c.colorStyle ?? settings.colorStyle ?? "auto";
+      if (styleFilter(st, settings.colorStrength ?? 0.7, style)) m[c.id] = cssPreview(st, settings.colorStrength ?? 0.7, style);
     }
     return m;
   }, [clips, statsFor, settings.color, settings.colorStrength, settings.colorStyle]);

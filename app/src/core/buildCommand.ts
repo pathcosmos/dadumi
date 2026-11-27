@@ -1,6 +1,6 @@
 import type { OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
-import { colorParams, colorFilter, escapeFilterPath, isIdentity, unitStats, type ColorStats } from "./color";
+import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -54,10 +54,7 @@ const f = (n: number) => String(Math.round(n * 1000) / 1000);
  */
 function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stats: ColorStats | undefined): string | null {
   if (clip.colorStyle === "none") return null; // 이 파일(컴파운드)은 보정 없음 (LUT 모드에서도)
-  if (o.color === "auto" && stats) {
-    const p = colorParams(stats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
-    return isIdentity(p) ? null : colorFilter(p);
-  }
+  if (o.color === "auto" && stats) return styleFilter(stats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
   if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
   return null;
 }

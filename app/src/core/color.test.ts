@@ -1,5 +1,5 @@
 import { describe as d, expect, it } from "vitest";
-import { colorParams, cssFilter, describe, colorFilter, escapeFilterPath, isIdentity, isNight, LIMITS, resolveStyle, summarize, TARGET } from "./color";
+import { colorParams, combineStats, cssFilter, describe, colorFilter, escapeFilterPath, isIdentity, isNight, LIMITS, resolveStyle, styleFilter, summarize, TARGET } from "./color";
 
 d("색 보정 값 계산", () => {
   it("중앙값으로 대표값 (튀는 장면 하나에 흔들리지 않음)", () => {
@@ -63,3 +63,28 @@ d("색 보정 값 계산", () => {
   });
 });
 
+
+d("맑은 날 스타일", () => {
+  const day = { lo: 0.17, hi: 0.73, avg: 0.43, sat: 18.7 };
+  it("하늘이 뚜렷하면 추천이 맑은 날, 아니면 표준, 어두우면 야간 (하늘 정보가 없으면 맑은 날을 고르지 않음)", () => {
+    expect(resolveStyle("auto", { ...day, sky: 0.9 })).toBe("clear");
+    expect(resolveStyle("auto", { ...day, sky: 0.3 })).toBe("standard");
+    expect(resolveStyle("auto", day)).toBe("standard");
+    expect(resolveStyle("auto", { ...day, avg: 0.13, sky: 0.9 })).toBe("night");
+  });
+  it("맑은 날 필터: 기본 보정 뒤에 하늘(c+b) 채도·vibrance, 출력 규격으로 되돌림, 강도에 비례", () => {
+    const f = styleFilter({ ...day, sky: 0.9 }, 1, "auto")!;
+    expect(f.startsWith("lutyuv=")).toBe(true);
+    expect(f).toContain("huesaturation=saturation=0.5:intensity=-0.07:colors=c+b,vibrance=intensity=0.2");
+    expect(f.endsWith("scale=out_color_matrix=bt709:out_range=limited,format=yuv420p")).toBe(true);
+    expect(styleFilter({ ...day, sky: 0.9 }, 0.5, "clear")).toContain("saturation=0.25:intensity=-0.035");
+    expect(styleFilter({ ...day, sky: 0.9 }, 0, "clear")).toBeNull();
+    expect(styleFilter(day, 1, "standard")).not.toContain("huesaturation");
+  });
+  it("하늘 정도는 중앙값, 컴파운드는 구성원 모두 있을 때만 가중 평균", () => {
+    expect(summarize([{ ...day, sky: 0.2 }, { ...day, sky: 0.9 }, { ...day, sky: 1 }])!.sky).toBe(0.9);
+    expect(summarize([day])!.sky).toBeUndefined();
+    expect(combineStats([{ stats: { ...day, sky: 1 }, weight: 3 }, { stats: { ...day, sky: 0 }, weight: 1 }])!.sky).toBe(0.75);
+    expect(combineStats([{ stats: { ...day, sky: 1 }, weight: 3 }, { stats: day, weight: 1 }])!.sky).toBeUndefined();
+  });
+});
