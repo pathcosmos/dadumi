@@ -197,6 +197,8 @@ docs/               설계·개선 계획, 배포·공개 점검, 런타임 의�
 
 ## 문서
 
+- [docs/dev-setup.md](docs/dev-setup.md) — 다른 Mac에서 개발 이어 하기: 도구 설치, 빌드, 테스트, 측정·시험 모드
+- [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — 인코딩 성능 측정과 결과, 다음 작업의 goal text(12절)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — 개선 계획과 구현 결과
 - [docs/distribution.md](docs/distribution.md) — GitHub 릴리스·App Store 배포 안내
 - [docs/runtime-deps.md](docs/runtime-deps.md) — 실행에 필요한 구성요소와 ffmpeg 제공 방식
