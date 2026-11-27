@@ -724,7 +724,6 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
             &item("delete-pieces", "선택한 조각 삭제        Delete", None)?,
             &item("merge-selected", "선택한 조각으로 컴파운드 만들기", None)?,
             &item("merge-all", "전체를 컴파운드로", None)?,
-            &item("dissolve", "컴파운드 풀기", None)?,
             &sep()?,
             &item("select-pieces", "모든 조각 선택", None)?,
             &item("clear-selection", "선택 해제        Esc", None)?,

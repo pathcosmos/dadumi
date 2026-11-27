@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./editor";
-import { blockAt, boundaries, compoundAll, deletePiece, deletePieces, dissolve, hasSplits, locate, makeCompound, mergeContiguous, mergePieces, moveUnit, pieceKey, removeRange, removeUnit, splitAt, trimPiece, unitName, units } from "./compound";
+import { blockAt, boundaries, compoundAll, deletePiece, deletePieces, hasSplits, locate, makeCompound, mergeContiguous, mergePieces, moveUnit, pieceKey, removeRange, removeUnit, splitAt, trimPiece, unitName, units } from "./compound";
 
 // 파일 3개(각 100초, 60초, 80초)를 이어 붙인 합친 타임라인 = 240초
 const base = () => {
@@ -188,13 +188,14 @@ describe("컴파운드 클립 (하나의 단위)", () => {
     expect(c2.every((x) => x.compound === c1[0].compound)).toBe(true);
   });
 
-  it("풀면 나뉘었던 같은 파일 항목이 다시 하나로", () => {
-    const s = splitAt(base(), 50);
-    const r = makeCompound(s, keysOf(s, 1, 2), nid) as E.Clips;
-    const d = dissolve(r, r[1].compound!);
+  it("컴파운드를 빼면 나뉘었던 같은 파일의 남은 항목끼리 다시 하나로", () => {
+    // a 앞(0~50) | 컴파운드(a 50~100 + b) | a는 더 없음 → 여기선 c 앞뒤로 a 조각이 붙는 경우를 만든다
+    const s = splitAt(splitAt(base(), 30), 60); // a: 0~30, 30~60, 60~100
+    const r = makeCompound(s, keysOf(s, 1, 1), nid) as E.Clips; // a 30~60만 컴파운드
+    expect(r.map((c) => c.compound ? "K" : c.path)).toEqual(["/a.mp4", "K", "/a.mp4", "/b.mp4", "/c.mp4"]);
+    const d = removeUnit(r, r[1].compound!);
     expect(d.map((c) => c.path)).toEqual(["/a.mp4", "/b.mp4", "/c.mp4"]);
-    expect(d[0].segments).toEqual([]); // 0~50 + 50~100 → 전체
-    expect(d.every((c) => !c.compound)).toBe(true);
+    expect(d[0].segments).toEqual([{ start: 0, end: 30 }, { start: 60, end: 100 }]);
   });
 
   it("옮기기·빼기는 단위로", () => {

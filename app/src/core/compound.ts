@@ -318,18 +318,6 @@ export const compoundAll = (clips: Clips, newId: () => string): Clips => {
   return typeof r === "string" ? clips : r;
 };
 
-/** 컴파운드 풀기: 구성 파일들이 다시 각각의 항목이 된다 (색 지정은 각 파일에 그대로 남음) */
-export function dissolve(clips: Clips, compound: string): Clips {
-  if (!clips.some((c) => c.compound === compound)) return clips;
-  return normalizeEntries(
-    clips.map((c) => {
-      if (c.compound !== compound) return c;
-      const { compound: _drop, ...rest } = c;
-      return rest;
-    }),
-  );
-}
-
 /** 단위(컴파운드 또는 파일)를 앞/뒤로 옮긴다 */
 export function moveUnit(clips: Clips, key: string, dir: -1 | 1): Clips {
   const us = units(clips);

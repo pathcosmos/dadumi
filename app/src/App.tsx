@@ -23,7 +23,7 @@ import { ClipList } from "./components/ClipList";
 import { MusicPanel } from "./components/MusicPanel";
 import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
-import { canCompoundAll, compoundAll, deletePieces, dissolve, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
+import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
@@ -296,17 +296,47 @@ export default function App() {
 
   const newId = () => `${Date.now()}-${counter.current++}`;
   /** 선택한 조각으로 컴파운드 만들기 (떨어져 있으면 안내) */
-  const makeCompoundFrom = (keys: PieceKey[]) => {
+  const makeCompoundFrom = async (keys: PieceKey[]) => {
     const r = makeCompound(clips, keys, newId);
     if (typeof r === "string") return setError(r);
     setError(null);
-    setClips(() => r);
+    if (r === clips) return;
     // 컴파운드는 타임라인 시간을 바꾸지 않으므로, 첫 선택 조각의 위치로 새 컴파운드를 찾는다
     const b0 = E.timeline(clips).blocks.find((b) => keys.some((k) => k.clipId === b.clipId && Math.abs(k.start - b.start) < 1e-6));
     const at = b0 ? locate(r, b0.offset + Math.min(0.01, b0.length / 2)) : null;
     const u = at ? unitOf(r, at.clipId) : null;
-    if (u?.compound) setNotice(`${unitName(r, u)} 만들어짐 — 왼쪽 목록에 한 줄로, 색 보정 값도 하나로 다룹니다`);
+    if (!u?.compound) return setClips(() => r);
+    const name = unitName(r, u);
+    // 이미 한 컴파운드 안의 조각만 고른 경우(나뉜 조각 붙이기)는 묻지 않는다
+    const already = new Set(keys.map((k) => clips.find((c) => c.id === k.clipId)?.compound));
+    if (!(already.size === 1 && [...already][0])) {
+      const members = r.slice(u.first, u.last + 1);
+      const len = E.timeline(members).total;
+      const nPieces = E.timeline(members).blocks.length;
+      const style = members[0].colorStyle;
+      const ownBefore = clips.some((c) => c.colorStyle && members.some((m) => m.path === c.path));
+      const styleNote = style
+        ? `색 스타일은 구성 파일의 지정(${style === "none" ? "보정 없음" : COLOR_STYLES.find((x) => x.id === style)?.label})을 이어받습니다.`
+        : ownBefore
+          ? "구성 파일마다 따로 정한 색 스타일은 서로 달라 없어지고, 프로젝트 설정을 따릅니다."
+          : "색 스타일은 프로젝트 설정을 따릅니다.";
+      const ok = await ask(
+        [
+          `${name}: 파일 ${new Set(members.map((m) => m.path)).size}개 · 조각 ${nPieces}개 · 길이 ${E.formatTime(len)}`,
+          "",
+          "• 왼쪽 목록에 클립 하나로 나오고, 순서·빼기·색 보정을 한 단위로 다룹니다.",
+          `• 색 보정은 구성 파일을 함께 분석한 값 하나로 통일됩니다. ${styleNote}`,
+          "• 컴파운드 안에서도 자르기·삭제·다듬기는 그대로 할 수 있습니다.",
+          "• 컴파운드는 다시 파일별로 풀 수 없습니다. 방금 만든 것은 실행 취소(⌘Z)로만 되돌릴 수 있고, 프로젝트를 닫았다 다시 열면 그것도 안 됩니다.",
+        ].join("\n"),
+        { title: "컴파운드 클립 만들기", kind: "warning", okLabel: "컴파운드 만들기", cancelLabel: "취소" },
+      );
+      if (!ok) return;
+    }
+    setClips((cs) => (cs === clips ? r : cs));
+    setNotice(`${name} 만들어짐 — 왼쪽 목록에 한 줄로, 색 보정 값도 하나로 다룹니다`);
   };
+  const compoundEverything = () => void makeCompoundFrom(E.timeline(clips).blocks.map(pieceKey));
 
   const relink = async (id: string) => {
     const r = await open({ multiple: false, filters: [{ name: "Video", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "mts", "m2ts"] }] });
@@ -337,7 +367,8 @@ export default function App() {
         "  ⌘N 새 프로젝트 · ⌘O 열기 · ⌘S 저장 · ⇧⌘I 영상 추가 · ⇧⌘M 음악 추가 · ⌘E 큐에 추가",
         "",
         "컴파운드: 고른 조각(여러 파일도)을 하나의 클립으로 묶습니다. 왼쪽 목록에 한 줄로 나오고 색 보정 값도 하나입니다.",
-        "  안에서 자르기·삭제는 그대로 되고, 다시 '컴파운드 만들기'를 하면 나뉜 조각이 붙습니다. '컴파운드 풀기'로 되돌립니다.",
+        "  안에서 자르기·삭제는 그대로 되고, 다시 '컴파운드 만들기'를 하면 나뉜 조각이 붙습니다.",
+        "  인코딩을 위해 하나로 확정하는 것이라 풀 수 없습니다 (만들기 전에 확인을 받습니다).",
       ].join("\n"),
       { title: "Dadumi 단축키와 사용법" },
     );
@@ -360,8 +391,7 @@ export default function App() {
       case "split": return ed?.split();
       case "delete-pieces": return ed?.deleteSelected();
       case "merge-selected": return ed?.mergeSelected();
-      case "merge-all": return setClips((cs) => compoundAll(cs, newId));
-      case "dissolve": return ed?.dissolveSelected();
+      case "merge-all": return compoundEverything();
       case "select-pieces": return ed?.selectAll();
       case "clear-selection": return ed?.clearSelection();
       case "play": return ed?.togglePlay();
@@ -698,7 +728,6 @@ export default function App() {
           onAdd={() => pick("video")}
           onRemove={(key) => setClips((cs) => removeUnit(cs, key))}
           onMove={(key, d) => setClips((cs) => moveUnit(cs, key, d))}
-          onDissolve={(key) => setClips((cs) => dissolve(cs, key))}
           onReset={(id) => setClips((cs) => E.clearSegments(cs, id))}
           onClearAll={() => setClips(() => [])}
           missing={missing}
@@ -730,10 +759,9 @@ export default function App() {
           seek={editorSeek}
           onSplit={(t) => setClips((cs) => splitAt(cs, t))}
           onDeletePieces={(keys) => setClips((cs) => deletePieces(cs, keys))}
-          onMergePieces={makeCompoundFrom}
-          onMergeAll={() => setClips((cs) => compoundAll(cs, newId))}
+          onMergePieces={(keys) => void makeCompoundFrom(keys)}
+          onMergeAll={compoundEverything}
           canMergeAll={canCompoundAll(clips)}
-          onDissolve={(ids) => setClips((cs) => ids.reduce((acc, id) => dissolve(acc, id), cs))}
           onCutRange={(a, b) => setClips((cs) => removeRange(cs, a, b))}
           onTrim={(key, st, en) => setClips((cs) => trimPiece(cs, key, st, en))}
         />

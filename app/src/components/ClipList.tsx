@@ -6,11 +6,12 @@ const used = (c: EditorClip) => (c.segments.length ? c.segments.reduce((a, s) =>
 const pieces = (c: EditorClip) => Math.max(1, c.segments.length);
 
 /**
- * 타임라인의 클립 목록: 파일 하나 또는 컴파운드 하나가 한 줄. 순서, 빼기, 원래대로, 컴파운드 풀기, 원본 없음 → 다시 연결.
+ * 타임라인의 클립 목록: 파일 하나 또는 컴파운드 하나가 한 줄. 순서, 빼기, 원래대로, 원본 없음 → 다시 연결.
+ * 컴파운드는 인코딩을 위해 하나로 확정한 클립이라 풀지 않는다.
  * 편집은 타임라인에서 한다.
  */
 export function ClipList({
-  clips, onFocus, onAdd, onRemove, onMove, onReset, onDissolve, onClearAll, busy, missing, onRelink, colorInfo, colorMode, onClipStyle,
+  clips, onFocus, onAdd, onRemove, onMove, onReset, onClearAll, busy, missing, onRelink, colorInfo, colorMode, onClipStyle,
 }: {
   clips: Clips;
   onFocus: (id: string) => void;
@@ -19,7 +20,6 @@ export function ClipList({
   onRemove: (key: string) => void;
   onMove: (key: string, d: -1 | 1) => void;
   onReset: (id: string) => void;
-  onDissolve: (compound: string) => void;
   onClearAll: () => void;
   busy: boolean;
   missing: Set<string>;
@@ -106,7 +106,6 @@ export function ClipList({
               <button onClick={() => onMove(u.key, -1)} disabled={ui === 0} aria-label="위로" title="타임라인에서 앞으로">↑</button>
               <button onClick={() => onMove(u.key, 1)} disabled={ui === us.length - 1} aria-label="아래로" title="타임라인에서 뒤로">↓</button>
               <button onClick={() => onRemove(u.key)} title={isComp ? "이 컴파운드를 타임라인에서 빼기" : "이 파일을 타임라인에서 빼기"}>빼기</button>
-              {isComp && <button onClick={() => onDissolve(u.compound!)} title="컴파운드를 풀어 구성 파일을 각각의 클립으로 되돌립니다">컴파운드 풀기</button>}
               {!isComp && head.segments.length > 0 && !shared(head.path) && (
                 <button onClick={() => onReset(head.id)} title="자르기를 모두 취소하고 파일 전체를 사용">원래대로</button>
               )}
