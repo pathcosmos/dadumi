@@ -7,7 +7,8 @@ import type { OutputSettings, Project } from "./project";
 /**
  * 인코딩 속도 제안: 큐에 넣을 때 방식마다 예상 시간을 계산해 가장 빠른 것을 고른다.
  * 속도값은 ① 같은 조건으로 끝난 작업의 실제 속도 ② 기기 프로필(deviceProfile.ts)과 원본의 짧은 확인으로 계산한 값
- * ③ 프로필이 없거나 예상이 많이 틀렸을 때 직접 잰 값 순으로 쓴다. 기기별 고정값은 쓰지 않는다.
+ * ③ 프로필이 없거나 예상이 많이 틀렸을 때, 또는 나눠 인코딩의 실제 값이 없는 긴 작업(PROBE_MIN_SEC)일 때 직접 잰 값 순으로 쓴다
+ * (어느 것을 쓸지는 speedSource). 기기별 고정값은 쓰지 않는다.
  * - 결과가 같은 방법(동시 인코딩)은 빠르면 그냥 쓰고 알려 준다
  * - 화면이 달라지는 방법(자동 화질 → 고정 비트레이트)은 직접 골라야 쓴다
  */
@@ -124,6 +125,49 @@ export function learn(book: SpeedBook, key: string, n: number, speed: number, no
 }
 
 export const needsReprobe = (expected: number | undefined, actual: number) => !!expected && Math.abs(actual / expected - 1) > REPROBE_AT;
+
+/**
+ * 이만큼(영상 초) 이상 긴 작업은 나눌지를 기기 프로필 대신 이 원본을 직접 재서 정한다 (10~20초).
+ * 프로필은 합성 시험 영상으로 재서, 기기에 따라 한 번에 속도를 높게·나눠서 속도를 낮게 볼 수 있다
+ * (M6: 프로필로는 한 번에, 실제로는 둘로가 11~26% 빠름. 실제 원본 8초 측정은 실제 작업과 맞음. 문서 14절).
+ * 긴 작업은 측정 시간보다 잘못 고른 손해가 훨씬 크다.
+ */
+export const PROBE_MIN_SEC = 300;
+
+/**
+ * 직접 잰 값을 보관값에 더한다. 끝난 작업의 실제 속도는 덮어쓰지 않는다: 직접 측정은 출력을 쓰지 않아
+ * 출력 드라이브에 쓰며 느려지는 한 번에 인코딩을 빠르게 본다 (외장 → 외장: 직접 잰 값 3.19배, 실제 2.69배. 문서 14절)
+ */
+export function mergeProbe(known: SpeedSet, got: SpeedSet): SpeedSet {
+  const out: SpeedSet = { ...known };
+  for (const [n, e] of Object.entries(got)) if (known[Number(n)]?.from !== "job") out[Number(n)] = e;
+  return out;
+}
+
+/** 속도값을 어디서 얻을지. probe: 직접 잰다 / model: 기기 프로필로 계산 / known: 보관값만 쓴다 */
+export type SpeedSource = "probe" | "model" | "known";
+
+export function speedSource(c: {
+  busy: boolean;
+  /** 지난 예상이 실제와 많이 달라 다시 재야 함 */
+  reprobe: boolean;
+  hasProfile: boolean;
+  /** 보관값 (끝난 작업·직접 잰 값) */
+  known: SpeedSet;
+  /** 나눠 인코딩이 가능한 작업인지 */
+  splittable: boolean;
+  /** 작업 길이(영상 초) */
+  duration: number;
+}): SpeedSource {
+  const haveSplit = Object.keys(c.known).some((n) => Number(n) >= 2);
+  if (!c.busy) {
+    if (c.reprobe || (!c.hasProfile && !c.known[1])) return "probe";
+    // 긴 작업인데 나눠 인코딩의 실제 값이 없으면 (한 번에만 끝내 본 조건 포함) 직접 잰다
+    if (c.splittable && c.duration >= PROBE_MIN_SEC && !haveSplit) return "probe";
+  }
+  if (c.hasProfile && (!c.known[1] || (c.splittable && !haveSplit))) return "model";
+  return "known";
+}
 
 /**
  * 이 Mac에서 직접 잰다: 한 번에, 그리고 counts에 든 개수로 나눠 동시에 (측정 위치는 달리 해 디스크 캐시 효과를 줄인다).

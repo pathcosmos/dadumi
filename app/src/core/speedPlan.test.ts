@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_OUTPUT, type Project } from "./project";
-import { applyOption, cacheKey, freshEntries, learn, makePlan, measure, needsReprobe, usesClear, type Measure, type SpeedSet } from "./speedPlan";
+import { applyOption, cacheKey, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_MIN_SEC, speedSource, usesClear, type Measure, type SpeedSet } from "./speedPlan";
 
 const clear = { lo: 0.17, hi: 0.73, avg: 0.43, sat: 18.7, sky: 0.95 };
 // 10분 4K 영상, 자동 화질(상한 60Mbps)
@@ -98,6 +98,45 @@ describe("인코딩 속도 제안", () => {
     expect(needsReprobe(3.4, 3.0)).toBe(false);
     expect(needsReprobe(3.4, 2.5)).toBe(true);
     expect(needsReprobe(undefined, 2.5)).toBe(false);
+  });
+
+  it("직접 잰 값은 끝난 작업의 실제 속도를 덮어쓰지 않는다: 한 번에만 끝내 본 조건도 다음에는 둘로를 고를 수 있다", () => {
+    // 외장 → 외장 6분: 한 번에 작업이 실제 2.69배로 끝남, 그 뒤 직접 측정은 한 번에 3.19 · 둘로 3.69
+    const job: SpeedSet = { 1: { speed: 2.69, at: 5, from: "job", inclJoin: true } };
+    const got: SpeedSet = { 1: { speed: 3.19, at: 9, from: "probe" }, 2: { speed: 3.69, at: 9, from: "probe" } };
+    const m = mergeProbe(job, got);
+    expect(m).toEqual({ 1: job[1], 2: got[2] });
+    // 고정 비트레이트(화질 분석 없음). 15% 기준은 분석까지 포함한 전체 시간에 대한 비율이다 (14절에서 유지하기로 함)
+    const p = proj({ path: "/Volumes/SSD/out/x.mp4", autoQuality: undefined });
+    p.clips[0].segments = [{ start: 0, end: 360 }];
+    expect(makePlan(p, m, 70, null, 288).best).toBe("parallel");
+    // 직접 잰 값끼리는 새 값으로 바꾼다, 기록에 없는 개수는 더한다
+    expect(mergeProbe({ 1: { speed: 2, at: 0, from: "probe" } }, got)).toEqual(got);
+    // 덮어쓰지 않았다면 (예전) 한 번에 3.19 대 둘로 3.69로 한 번에를 골랐다
+    expect(makePlan(p, got, 70, null, 288).best).toBe("single");
+  });
+
+  it("속도값의 출처: 긴 작업은 나눠 인코딩의 실제 값이 없으면 프로필 대신 직접 잰다 (인코딩 중이면 재지 않는다)", () => {
+    const one: SpeedSet = { 1: { speed: 3.1, at: 0, from: "job", inclJoin: true } };
+    const both: SpeedSet = { ...one, 2: { speed: 3.5, at: 0, from: "probe" } };
+    const base = { busy: false, reprobe: false, hasProfile: true, known: {} as SpeedSet, splittable: true, duration: PROBE_MIN_SEC };
+    // 긴 작업: 기록이 없거나 한 번에만 끝내 본 조건이면 직접 잰다, 나눠서 값도 있으면 그대로 쓴다
+    expect(speedSource(base)).toBe("probe");
+    expect(speedSource({ ...base, known: one })).toBe("probe");
+    expect(speedSource({ ...base, known: both })).toBe("known");
+    // 짧은 작업은 지금처럼 프로필로 (원본의 짧은 확인만)
+    expect(speedSource({ ...base, duration: PROBE_MIN_SEC - 1 })).toBe("model");
+    expect(speedSource({ ...base, duration: 80, known: one })).toBe("model");
+    // 나눌 수 없는 작업은 길어도 프로필로 충분하다
+    expect(speedSource({ ...base, splittable: false })).toBe("model");
+    expect(speedSource({ ...base, splittable: false, known: one })).toBe("known");
+    // 인코딩 중에는 재지 않고 프로필·기록만
+    expect(speedSource({ ...base, busy: true })).toBe("model");
+    expect(speedSource({ ...base, busy: true, known: both })).toBe("known");
+    expect(speedSource({ ...base, busy: true, hasProfile: false, known: one })).toBe("known");
+    // 이전 규칙: 프로필이 없으면 직접, 예상이 많이 틀렸으면 다시
+    expect(speedSource({ ...base, hasProfile: false, duration: 80 })).toBe("probe");
+    expect(speedSource({ ...base, reprobe: true, known: both })).toBe("probe");
   });
 
   it("조건 키: 크기·코덱·원본/출력 볼륨·맑은 날이 같을 때만 같은 기록을 쓴다", () => {

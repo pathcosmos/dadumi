@@ -27,7 +27,7 @@ import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalize
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
-import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, needsReprobe, PROBE_WARMUP, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
+import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
@@ -915,18 +915,19 @@ export default function App() {
     const splittable = canSplit(o) && dur >= 60;
     const prof = o.codec === "hevc_videotoolbox" ? currentProfile(now) : null;
     let why = "";
+    const source = speedSource({ busy, reprobe: !!reprobe[key], hasProfile: !!prof, known: speeds, splittable, duration: dur });
     try {
-      if (!busy && (reprobe[key] || (!prof && !speeds[1]))) {
-        // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐을 때
+      if (source === "probe") {
+        // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐거나, 나눠 인코딩의 실제 값이 없는 긴 작업일 때
         setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
         const counts = splittable ? [prof ? Math.max(2, suggestedSplit(prof)) : 2] : [];
         const got = await runner.whileMeasuring(() => measure(project, measurer, now, counts));
-        Object.assign(speeds, got);
-        localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: { ...(book[key] ?? {}), ...got } }));
+        Object.assign(speeds, mergeProbe(speeds, got));
+        localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: mergeProbe(freshEntries(book[key], now), got) }));
         const { [key]: _done, ...rest } = reprobe;
         localStorage.setItem("speedReprobe", JSON.stringify(rest));
         why = "직접 잰 값";
-      } else if (prof && (!speeds[1] || (splittable && !Object.keys(speeds).some((n) => Number(n) >= 2)))) {
+      } else if (source === "model" && prof) {
         // 기기 프로필로 계산. 인코딩이 돌고 있지 않으면 이 원본의 디코딩·읽기 속도를 짧게 확인해 반영한다
         const cond: Parameters<typeof modelSpeeds>[1] = { outPx: o.width * o.height * fpsOf(o) };
         const at = probeAt(project, 0.5, 4);
