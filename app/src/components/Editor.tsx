@@ -260,8 +260,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       tRef.current = range.a;
       setT(range.a);
     },
-    goStart: () => goTo(0, false),
-    goEnd: () => goTo(total, false),
+    // 재생 중이면 처음부터 이어서 재생, 끝으로 가면 멈춘다
+    goStart: () => goTo(0, !!video.current && !video.current.paused),
+    goEnd: () => { video.current?.pause(); goTo(total, false); },
     current: () => {
       const b = blocks[blockAt(blocks, tRef.current)];
       return b ? { clipId: b.clipId, source: Math.min(b.end, b.start + (tRef.current - b.offset)) } : null;
@@ -471,7 +472,21 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
         })}
       </div>
       <div className="controls">
-        <button onClick={togglePlay} title="재생/일시정지 (Space)">{playing ? "일시정지" : "재생"}</button>
+        <span className="transport" role="group" aria-label="재생 조작">
+          <button className="icon" onClick={actions.goStart} title="처음으로 (Home)" aria-label="처음으로">
+            <svg viewBox="0 0 16 16" aria-hidden><rect x="2.5" y="3" width="2" height="10" rx="0.6" /><path d="M13 3.6v8.8a.6.6 0 0 1-.92.5L5.6 8.5a.6.6 0 0 1 0-1l6.48-4.4a.6.6 0 0 1 .92.5z" /></svg>
+          </button>
+          <button className="icon play" onClick={togglePlay} title="재생 / 일시정지 (Space)" aria-label={playing ? "일시정지" : "재생"}>
+            {playing ? (
+              <svg viewBox="0 0 16 16" aria-hidden><rect x="3.5" y="2.5" width="3" height="11" rx="0.8" /><rect x="9.5" y="2.5" width="3" height="11" rx="0.8" /></svg>
+            ) : (
+              <svg viewBox="0 0 16 16" aria-hidden><path d="M4.5 2.9v10.2a.7.7 0 0 0 1.06.6l8.1-5.1a.7.7 0 0 0 0-1.2l-8.1-5.1a.7.7 0 0 0-1.06.6z" /></svg>
+            )}
+          </button>
+          <button className="icon" onClick={actions.goEnd} title="끝으로 (End)" aria-label="끝으로">
+            <svg viewBox="0 0 16 16" aria-hidden><rect x="11.5" y="3" width="2" height="10" rx="0.6" /><path d="M3 3.6v8.8a.6.6 0 0 0 .92.5l6.48-4.4a.6.6 0 0 0 0-1L3.92 3.1a.6.6 0 0 0-.92.5z" /></svg>
+          </button>
+        </span>
         <span className="mono">{formatTime(t)} / {formatTime(total)}</span>
         <button onClick={actions.split} title="재생 위치에서 조각을 둘로 나눕니다 (B)">✂ 자르기</button>
         <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title="선택한 조각을 지우고 뒤를 앞으로 당깁니다 (Delete)">

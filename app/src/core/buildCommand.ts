@@ -1,6 +1,6 @@
 import type { OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
-import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
+import { escapeFilterPath, resolveStyle, styleFilter, unitStats, type ColorStats } from "./color";
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -54,7 +54,12 @@ const f = (n: number) => String(Math.round(n * 1000) / 1000);
  */
 function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stats: ColorStats | undefined): string | null {
   if (clip.colorStyle === "none") return null; // 이 파일(컴파운드)은 보정 없음 (LUT 모드에서도)
-  if (o.color === "auto" && stats) return styleFilter(stats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
+  if (o.color === "auto" && stats) {
+    const style = clip.colorStyle ?? o.colorStyle ?? "auto";
+    // 빠르게: 맑은 날 → 선명하게 (속도 제안에서 고른 경우)
+    const use = o.skipSkyBoost && resolveStyle(style, stats) === "clear" ? "vivid" : style;
+    return styleFilter(stats, o.colorStrength ?? 0.7, use);
+  }
   if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
   return null;
 }
@@ -81,6 +86,17 @@ export function musicFades(o: Pick<OutputSettings, "musicFadeInSec" | "musicFade
   return { fadeIn, fadeOut };
 }
 
+/**
+ * 원본 디코딩을 하드웨어(VideoToolbox)로. CPU로 푼 것과 화면이 비트 단위로 같고 CPU 사용이 절반으로 준다.
+ * 하드웨어가 못 푸는 형식이면 ffmpeg가 알아서 CPU 디코딩으로 돌아간다.
+ */
+export const HW_DECODE = ["-hwaccel", "videotoolbox"];
+/**
+ * 하드웨어 인코더 속도 우선: M4 Max 4K60 측정 1.85배 → 2.33배, 같은 q에서 VMAF -0.2.
+ * 자동 화질은 시험 인코딩에도 같은 옵션을 써서 목표 화질을 그대로 맞춘다.
+ */
+export const VT_SPEED = ["-prio_speed", "1"];
+
 /** 인코딩 중 임시 파일 경로 */
 export const partPathFor = (outputPath: string) => `${outputPath}.part`;
 
@@ -103,10 +119,10 @@ function encoderArgs(o: OutputSettings, warnings: string[], pass?: { n: 1 | 2; l
     else a.push("-b:v", `${o.videoBitrateMbps}M`);
     if (ten) a.push("-profile:v", "main10", "-pix_fmt", "p010le");
     else a.push("-pix_fmt", "yuv420p");
-    a.push("-tag:v", "hvc1");
+    a.push("-tag:v", "hvc1", ...VT_SPEED);
     if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
   } else if (o.codec === "h264_videotoolbox") {
-    a.push("-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", "yuv420p");
+    a.push("-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", "yuv420p", ...VT_SPEED);
     if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
   } else {
     const hevc = o.codec === "libx265";
@@ -117,6 +133,30 @@ function encoderArgs(o: OutputSettings, warnings: string[], pass?: { n: 1 | 2; l
   return a;
 }
 
+/** 음악 배치: 순서대로 깔고, 반복 채우기면 모자란 만큼 처음 곡부터 다시 (입력으로 넣을 곡 순서) */
+export function musicSequence(p: Project, totalDuration: number) {
+  const music = layoutMusic(p.music.map((m) => m.duration), totalDuration, p.output.musicRepeat ?? false);
+  const seq = p.music.length ? (music.placements.length ? music.placements.map((x) => p.music[x.index]) : p.music) : [];
+  return { seq, silence: music.silence };
+}
+
+/** 음악 입력들(firstInput번부터)을 이어 영상 길이에 맞추고 페이드인·아웃하는 필터 → [aout] */
+export function musicFilter(o: OutputSettings, count: number, firstInput: number, totalDuration: number): string {
+  const parts: string[] = [];
+  for (let j = 0; j < count; j++) parts.push(`[${firstInput + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${j}]`);
+  const aIn = Array.from({ length: count }, (_, j) => `[a${j}]`).join("");
+  const { fadeIn, fadeOut } = musicFades(o, totalDuration);
+  parts.push(
+    `${aIn}concat=n=${count}:v=0:a=1,apad=whole_dur=${f(totalDuration)},atrim=0:${f(totalDuration)},` +
+      (fadeIn > 0 ? `afade=t=in:st=0:d=${f(fadeIn)},` : "") +
+      `afade=t=out:st=${f(Math.max(0, totalDuration - fadeOut))}:d=${f(fadeOut)}[aout]`,
+  );
+  return parts.join(";");
+}
+
+/** 출력 색 규격 태그: 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 방송 규격(리미티드 tv, BT.709)으로 통일 */
+export const COLOR_TAGS = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
+
 export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand {
   if (!p.clips.length) throw new Error("클립이 없습니다");
   const warnings: string[] = [];
@@ -124,9 +164,8 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const segs = resolveSegments(p.clips);
   const totalDuration = segs.reduce((a, s) => a + (s.seg.end - s.seg.start), 0);
   const hasMusic = p.music.length > 0;
-  // 음악 배치: 순서대로 깔고, 반복 채우기면 모자란 만큼 처음 곡부터 다시. 끝은 atrim으로 영상 길이에 맞춰 자른다
-  const music = layoutMusic(p.music.map((m) => m.duration), totalDuration, o.musicRepeat ?? false);
-  const musicSeq = hasMusic ? (music.placements.length ? music.placements.map((x) => p.music[x.index]) : p.music) : [];
+  const music = musicSequence(p, totalDuration);
+  const musicSeq = music.seq;
   const software = o.codec === "libx264" || o.codec === "libx265";
   const multiPass = !!o.multiPass && software;
   const passLog = `${opts.tmpDir ?? "/tmp"}/dadumi-${hash(o.path)}`;
@@ -134,7 +173,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const inputs = (withAudio: boolean): string[] => {
     const a: string[] = [];
     // 구간마다 별도 입력: 입력 단계 -ss/-t 로 빠르게 탐색 (긴 4K 원본에서 trim 필터는 앞부터 디코딩해 매우 느림)
-    segs.forEach(({ clipIndex, seg }) => a.push("-ss", f(seg.start), "-t", f(seg.end - seg.start), "-i", p.clips[clipIndex].path));
+    segs.forEach(({ clipIndex, seg }) => a.push(...HW_DECODE, "-ss", f(seg.start), "-t", f(seg.end - seg.start), "-i", p.clips[clipIndex].path));
     if (withAudio) musicSeq.forEach((m) => a.push("-i", m.path));
     return a;
   };
@@ -151,19 +190,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     }
     const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");
     filters.push(`${vIn}concat=n=${n}:v=1:a=0[vout]`);
-    if (withAudio) {
-      const m = musicSeq.length;
-      musicSeq.forEach((_, j) =>
-        filters.push(`[${n + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${j}]`),
-      );
-      const aIn = musicSeq.map((_, j) => `[a${j}]`).join("");
-      const { fadeIn, fadeOut } = musicFades(o, totalDuration);
-      filters.push(
-        `${aIn}concat=n=${m}:v=0:a=1,apad=whole_dur=${f(totalDuration)},atrim=0:${f(totalDuration)},` +
-          (fadeIn > 0 ? `afade=t=in:st=0:d=${f(fadeIn)},` : "") +
-          `afade=t=out:st=${f(Math.max(0, totalDuration - fadeOut))}:d=${f(fadeOut)}[aout]`,
-      );
-    }
+    if (withAudio) filters.push(musicFilter(o, musicSeq.length, n, totalDuration));
     return filters.join(";");
   };
 
@@ -180,8 +207,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   }
 
   const head = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
-  // 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 방송 규격(리미티드 tv, BT.709)으로 통일
-  const tags = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
+  const tags = COLOR_TAGS;
 
   const prePasses: string[][] = [];
   if (multiPass) {

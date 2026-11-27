@@ -51,4 +51,30 @@ describe.skipIf(!hasFfmpeg)("e2e 음악이 영상보다 길 때", () => {
       rmSync(dir, { recursive: true, force: true });
     }
   }, 60000);
+
+  const hasVt = hasFfmpeg && spawnSync("ffmpeg", ["-hide_banner", "-encoders"], { encoding: "utf8" }).stdout.includes("hevc_videotoolbox");
+  it.skipIf(!hasVt)("하드웨어 경로: GPU 디코드 + 속도 우선 HEVC 10bit로 실제 인코딩된다", () => {
+    const dir = mkdtempSync(join(tmpdir(), "dadumi-vt-"));
+    try {
+      const src = join(dir, "a.mp4");
+      expect(run(["-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=4", "-c:v", "libx264", "-pix_fmt", "yuv420p", src]).status).toBe(0);
+      const p: Project = {
+        clips: [{ path: src, duration: 4, segments: [] }],
+        music: [],
+        output: { ...DEFAULT_OUTPUT, path: join(dir, "out.mp4"), width: 1280, height: 720, fps: 30, codec: "hevc_videotoolbox", vtQuality: 50, color: "none" },
+      };
+      const b = buildCommand(p);
+      expect(b.args.join(" ")).toContain("-hwaccel videotoolbox -ss 0 -t 4 -i");
+      expect(b.args.join(" ")).toContain("-prio_speed 1");
+      const r = spawnSync("ffmpeg", b.args, { encoding: "utf8" });
+      expect(r.status, r.stderr.slice(-500)).toBe(0);
+      renameSync(b.partPath, b.outputPath);
+      const info = spawnSync("ffprobe", ["-v", "error", "-select_streams", "v:0", "-show_entries", "stream=codec_name,pix_fmt", "-of", "csv=p=0", b.outputPath], { encoding: "utf8" }).stdout.trim();
+      expect(info).toBe("hevc,yuv420p10le");
+      expect(Math.abs(dur(b.outputPath, "v:0") - 4)).toBeLessThan(0.05);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }, 60000);
 });
+

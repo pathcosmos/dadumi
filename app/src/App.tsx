@@ -26,6 +26,10 @@ import { Editor, type EditorHandle } from "./components/Editor";
 import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
+import { SpeedPlanDialog } from "./components/SpeedPlan";
+import { applyOption, cacheKey, dirOf, isFresh, makePlan, measure, PROBE_WARMUP, type Measure, type Plan, type SpeedOption, type Speeds } from "./core/speedPlan";
+import { learnedSpeed, projectDuration } from "./core/eta";
+import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import "./styles.css";
 
@@ -100,7 +104,8 @@ export default function App() {
   const editor = useRef<EditorHandle>(null);
   const [settings, setSettings] = useState<E.UiSettings>(() => ({ ...E.DEFAULT_SETTINGS, ...load("settings", {}) }));
   const [presets, setPresets] = useState<Preset[]>(() => parsePresets(localStorage.getItem("presets")));
-  const [paused, setPaused] = useState(() => localStorage.getItem("queuePaused") === "1");
+  // 큐는 넣는다고 바로 시작하지 않는다: "인코딩 시작"을 눌러야 진행하고, 다 끝나면 다시 멈춘다
+  const [paused, setPaused] = useState(true);
 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -140,9 +145,12 @@ export default function App() {
   useEffect(() => localStorage.setItem("presets", JSON.stringify(presets)), [presets]);
 
   useEffect(() => {
-    const un = runner.subscribe(setQueue);
-    // 일시정지 상태는 재시작 후에도 유지: init 전에 설정해야 복원된 대기 작업이 바로 시작되지 않는다
-    void runner.init({ paused: localStorage.getItem("queuePaused") === "1" });
+    const un = runner.subscribe((q) => {
+      setQueue(q);
+      setPaused(runner.isPaused);
+    });
+    // 다시 켜도 남은 작업은 "인코딩 시작"을 누를 때까지 기다린다
+    void runner.init({ paused: true });
     return () => { un(); runner.dispose(); };
   }, [runner]);
 
@@ -425,6 +433,7 @@ export default function App() {
   // 실행 중인 작업이 있는지 앱(Rust)에 알려, 종료 시 확인 창을 띄울지 판단하게 한다
   const queueBusy = queue.some((j) => j.status === "running");
   const activeJobs = queue.filter((j) => j.status === "running" || j.status === "queued").length;
+  const waitingJobs = queue.filter((j) => j.status === "queued").length;
   useEffect(() => {
     void invoke("set_busy", { busy: queueBusy });
   }, [queueBusy]);
@@ -554,10 +563,7 @@ export default function App() {
   }, [clips, music, settings, missing, withColor, caps]);
 
   const togglePause = () => {
-    const next = !paused;
-    setPaused(next);
-    localStorage.setItem("queuePaused", next ? "1" : "0");
-    void runner.setPaused(next);
+    void runner.setPaused(!runner.isPaused);
   };
 
   useEffect(() => {
@@ -565,10 +571,15 @@ export default function App() {
     smokeDone.current = true;
     void invoke<string | null>("smoke_dir").then(async (dir) => {
       if (!dir) return;
-      const c = clips[0];
+      const c = { ...clips[0], segments: [] };
       const cs = E.addSegment(E.addSegment([c], c.id, 100, 106), c.id, 300, 306);
       const project = E.toProject(cs, E.toMusicRefs(music), E.resolveOutput(settings, cs, `${dir}/smoke-auto.mp4`));
       await runner.add(project, "smoke-auto");
+      // 동시 인코딩 경로: 80초 (구간 두 개), 둘로 나눠 동시에
+      const cp = E.addSegment(E.addSegment([c], c.id, 100, 140), c.id, 300, 340);
+      const pp = E.toProject(cp, E.toMusicRefs(music), E.resolveOutput(settings, cp, `${dir}/smoke-parallel.mp4`));
+      await runner.add({ ...pp, output: { ...pp.output, parallel: 2, vtQuality: 50 } }, "smoke-parallel");
+      await runner.add({ ...pp, output: { ...pp.output, path: `${dir}/smoke-single.mp4`, vtQuality: 50 } }, "smoke-single");
     });
   }, [clips, music, settings, runner]);
 
@@ -640,12 +651,60 @@ export default function App() {
     }
   };
 
-  const addJob = async (jobClips: E.Clips, path: string, label: string) => {
+  const makeProject = (jobClips: E.Clips, path: string): Project => {
     if (jobClips.some((c) => c.path === path)) throw new Error("출력 파일이 원본 영상과 같은 경로입니다");
     if (queue.some((j) => (j.status === "queued" || j.status === "running") && j.project.output.path === path))
       throw new Error("같은 출력 경로의 작업이 이미 큐에 있습니다");
-    const project = E.toProject(withColor(jobClips), E.toMusicRefs(music), E.resolveOutput(settings, jobClips, path));
-    await runner.add(project, label);
+    return E.toProject(withColor(jobClips), E.toMusicRefs(music), E.resolveOutput(settings, jobClips, path));
+  };
+
+  // ───────── 인코딩 속도 제안 ─────────
+  const [speedAsk, setSpeedAsk] = useState<{ plan: Plan; where: string; resolve: (o: SpeedOption | null) => void } | null>(null);
+  const measurer: Measure = {
+    speed: (runs) => invoke<number>("measure_speed", { runs, warmup: PROBE_WARMUP }),
+    writeSpeed: (dir) => invoke<number>("write_speed", { dir }),
+    freeSpace: (dir) => invoke<number | null>("free_space", { dir }),
+  };
+  /**
+   * 큐에 넣기 전: 이 Mac에서 후보별 속도를 재고(같은 조건으로 잰 값이 있으면 재사용) 가장 빠른 방식을 고른다.
+   * 결과가 같은 방법은 바로 쓰고, 화면이 달라지는 방법이 눈에 띄게 빠르면 물어본다. 취소하면 null.
+   */
+  const chooseSpeed = async (project: Project): Promise<{ option: SpeedOption | null; speed?: number; note: string } | null> => {
+    const o = project.output;
+    if (o.codec !== "hevc_videotoolbox" && o.codec !== "h264_videotoolbox") return { option: null, note: "" };
+    const key = cacheKey(project);
+    const cache = load<Record<string, Speeds>>("speedCache", {});
+    let s: Speeds | undefined = isFresh(cache[key], Date.now()) ? cache[key] : undefined;
+    if (!s) {
+      if (queue.some((j) => j.status === "running")) return { option: null, note: " · 인코딩 중이라 속도 측정은 건너뛰었습니다" };
+      setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
+      try {
+        s = await measure(project, measurer, Date.now());
+      } catch (e) {
+        return { option: null, note: ` · 속도 측정 실패(${String(e instanceof Error ? e.message : e).slice(0, 80)}), 한 번에 인코딩합니다` };
+      }
+      localStorage.setItem("speedCache", JSON.stringify({ ...cache, [key]: s }));
+    }
+    const freeTemp = await invoke<number | null>("free_space", { dir: await invoke<string>("temp_dir") }).catch(() => null);
+    const analysis = learnedSpeed(queue).analysis;
+    const plan = makePlan(project, s, analysis, freeTemp);
+    const best = plan.options.find((x) => x.id === plan.best)!;
+    const single = plan.options[0];
+    let pick: SpeedOption | null = best;
+    if (plan.ask) {
+      const where = `원본 ${project.clips[0].path.startsWith("/Volumes/") ? project.clips[0].path.split("/")[2] : "내장 디스크"} → 출력 ${dirOf(o.path)}`;
+      setNotice(null);
+      pick = await new Promise<SpeedOption | null>((resolve) => setSpeedAsk({ plan, where, resolve }));
+      setSpeedAsk(null);
+      if (!pick) return null;
+    }
+    const auto = !!o.autoQuality && !(pick.id === "fixed" || pick.id === "fixed-parallel");
+    const encodeSec = pick.estSec - (auto ? analysis : 0);
+    const speed = projectDuration(project) / Math.max(1, encodeSec);
+    const pct = Math.round((1 - pick.estSec / single.estSec) * 100);
+    const note =
+      pick.id === "single" ? "" : pick.id === "parallel" ? ` · 둘로 나눠 동시에 인코딩 (이 Mac에서 재 보니 약 ${pct}% 빠름, 화질 동일)` : ` · ${pick.label} (약 ${pct}% 빠름)`;
+    return { option: pick, speed, note };
   };
 
   const enqueue = async () => {
@@ -654,8 +713,11 @@ export default function App() {
     try {
       const path = await resolveTarget(projectLabel, clips[0].path, new Set());
       if (!path) return;
-      await addJob(clips, path, projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path));
-      setNotice(`큐에 추가됨: ${E.basename(path)}`);
+      const project = makeProject(clips, path);
+      const choice = await chooseSpeed(project);
+      if (!choice) return setNotice("큐에 추가하지 않았습니다");
+      await runner.add(choice.option ? applyOption(project, choice.option) : project, projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path), choice.speed);
+      setNotice(`큐에 추가됨: ${E.basename(path)}${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
       setError(null);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
@@ -674,15 +736,27 @@ export default function App() {
     const reserved = new Set<string>();
     let n = 0;
     try {
+      // 출력 경로를 먼저 정하고, 속도는 가장 긴 클립으로 한 번만 재서 모든 작업에 같은 방식을 쓴다
+      const jobs: { project: Project; path: string }[] = [];
       for (const u of us) {
         const part = clips.slice(u.first, u.last + 1);
         const path = await resolveTarget("", part[0].path, reserved);
         if (!path) break;
         reserved.add(path);
-        await addJob(part, path, E.basename(path));
+        jobs.push({ project: makeProject(part, path), path });
+      }
+      if (!jobs.length) return;
+      const longest = jobs.reduce((a, b) => (projectDuration(b.project) > projectDuration(a.project) ? b : a));
+      const choice = await chooseSpeed(longest.project);
+      if (!choice) return setNotice("큐에 추가하지 않았습니다");
+      for (const j of jobs) {
+        let project = choice.option ? applyOption(j.project, choice.option) : j.project;
+        // 1분 안쪽 짧은 클립은 나눠 봐야 이득이 없다
+        if (project.output.parallel && projectDuration(project) < 60) project = { ...project, output: { ...project.output, parallel: undefined } };
+        await runner.add(project, E.basename(j.path), choice.speed);
         n++;
       }
-      setNotice(`큐에 ${n}개 작업 추가됨`);
+      setNotice(`큐에 ${n}개 작업 추가됨${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
       setError(null);
     } catch (e) {
       setError(`${n}개 추가 후 중단: ${String(e instanceof Error ? e.message : e)}`);
@@ -781,7 +855,12 @@ export default function App() {
         <div className="rtabs" role="tablist">
           <button role="tab" aria-selected={rightTab === "settings"} className={rightTab === "settings" ? "on" : ""} onClick={() => setRightTab("settings")}>출력 설정</button>
           <button role="tab" aria-selected={rightTab === "queue"} className={rightTab === "queue" ? "on" : ""} onClick={() => setRightTab("queue")}>
-            인코딩 큐{activeJobs > 0 && <span className="badge">{activeJobs}</span>}
+            인코딩 큐
+            {paused && waitingJobs > 0 ? (
+              <span className="badge wait" title="'인코딩 시작'을 눌러야 시작합니다">{waitingJobs} 대기</span>
+            ) : (
+              activeJobs > 0 && <span className="badge">{activeJobs}</span>
+            )}
           </button>
         </div>
         <div className="rbody">
@@ -836,6 +915,9 @@ export default function App() {
         onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
         onClose={() => setCheckOpen(false)}
       />
+    )}
+    {speedAsk && (
+      <SpeedPlanDialog plan={speedAsk.plan} where={speedAsk.where} onPick={(o) => speedAsk.resolve(o)} onCancel={() => speedAsk.resolve(null)} />
     )}
     {compare && (() => {
       const c = clips.find((x) => x.id === compare.clipId);

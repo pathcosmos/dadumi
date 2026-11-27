@@ -17,9 +17,10 @@ export function learnedSpeed(jobs: Job[]): { speed: number; analysis: number } {
   return { speed: speeds.length ? avg(speeds) : DEFAULT_SPEED, analysis: analyses.length ? avg(analyses) : DEFAULT_ANALYSIS_SEC };
 }
 
-/** 작업 하나의 남은 시간(초). 끝난 작업은 0 */
-export function remainingSec(j: Job, learned: { speed: number; analysis: number }, now: number): number {
+/** 작업 하나의 남은 시간(초). 끝난 작업은 0. 큐에 넣을 때 잰 속도가 있으면 그것을 쓴다 */
+export function remainingSec(j: Job, learnedAll: { speed: number; analysis: number }, now: number): number {
   if (j.status === "done" || j.status === "failed" || j.status === "cancelled") return 0;
+  const learned = j.expectedSpeed ? { ...learnedAll, speed: j.expectedSpeed } : learnedAll;
   const dur = projectDuration(j.project);
   const needsAnalysis = !!j.project.output.autoQuality && j.project.output.vtQuality === undefined;
   if (j.status === "queued") return (needsAnalysis ? learned.analysis : 0) + dur / learned.speed;

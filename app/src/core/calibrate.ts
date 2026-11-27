@@ -1,4 +1,4 @@
-import { normFilter, resolveSegments } from "./buildCommand";
+import { HW_DECODE, normFilter, resolveSegments, VT_SPEED } from "./buildCommand";
 import type { OutputSettings, Project } from "./project";
 
 /** 화질 분석에 쓰는 원본의 짧은 구간 */
@@ -59,9 +59,9 @@ export function pickSamples(p: Project, n = 3, len = 3): SamplePoint[] {
 /** 샘플 하나를 하드웨어 품질 모드(q)로 인코딩하는 ffmpeg 인자 */
 export function sampleEncodeArgs(s: SamplePoint, q: number, o: OutputSettings, outPath: string): string[] {
   return [
-    "-hide_banner", "-loglevel", "error", "-y", "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
+    "-hide_banner", "-loglevel", "error", "-y", ...HW_DECODE, "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
     "-vf", normFilter(o), "-an", "-c:v", "hevc_videotoolbox", "-q:v", String(q),
-    "-profile:v", "main10", "-pix_fmt", "p010le", "-color_range", "tv", "-tag:v", "hvc1", outPath,
+    "-profile:v", "main10", "-pix_fmt", "p010le", "-color_range", "tv", "-tag:v", "hvc1", ...VT_SPEED, outPath,
   ];
 }
 
@@ -70,7 +70,7 @@ export function sampleVmafArgs(s: SamplePoint, o: OutputSettings, distPath: stri
   // 두 입력의 타임스탬프 단위가 달라 프레임이 어긋나지 않도록 프레임 번호 기준으로 통일한다
   const pts = `setpts=N/(${o.fps})/TB`;
   return [
-    "-hide_banner", "-i", distPath, "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
+    "-hide_banner", "-i", distPath, ...HW_DECODE, "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
     "-lavfi", `[0:v]${pts},format=yuv420p[d];[1:v]${normFilter(o)},${pts},format=yuv420p[r];[d][r]libvmaf=n_threads=${threads}:n_subsample=3`,
     "-f", "null", "-",
   ];

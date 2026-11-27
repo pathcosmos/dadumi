@@ -11,8 +11,8 @@ interface RustProgress {
 }
 
 export const tauriBackend: Backend = {
-  render: (jobId, passes, totalDuration, passLogPrefix, output) =>
-    invoke("render", { jobId, passes, totalDuration, passLogPrefix, outputPart: output.part, outputFinal: output.final }),
+  render: (jobId, passes, totalDuration, passLogPrefix, output, parallel) =>
+    invoke("render", { jobId, passes, totalDuration, passLogPrefix, outputPart: output.part, outputFinal: output.final, parallel: parallel ?? null }),
   removePart: (path) => invoke("remove_part", { path }),
   runFfmpeg: (jobId, args) => invoke("run_ffmpeg", { jobId, args }),
   fileSize: (path) => invoke("file_size", { path }),

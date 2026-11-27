@@ -20,14 +20,16 @@ export interface Job {
   startedAt?: number;
   /** 인코딩(분석 뒤) 시작 시각 — 처리 속도 학습과 남은 시간 추정용 */
   encodeStartedAt?: number;
+  /** 큐에 넣을 때 이 Mac에서 잰 처리 속도(영상 초/실제 초). 있으면 남은 시간 추정에 쓴다 */
+  expectedSpeed?: number;
   finishedAt?: number;
 }
 
 export type Queue = Job[];
 
-export function enqueue(q: Queue, project: Project, name: string, id: string, now: number): Queue {
+export function enqueue(q: Queue, project: Project, name: string, id: string, now: number, expectedSpeed?: number): Queue {
   buildCommand(project); // 검증: 잘못된 프로젝트는 큐에 넣기 전에 에러
-  return [...q, { id, name, project, status: "queued", ratio: 0, createdAt: now }];
+  return [...q, { id, name, project, status: "queued", ratio: 0, createdAt: now, ...(expectedSpeed ? { expectedSpeed } : {}) }];
 }
 
 const patch = (q: Queue, id: string, f: (j: Job) => Job): Queue => q.map((j) => (j.id === id ? f(j) : j));

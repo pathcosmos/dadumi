@@ -1,4 +1,4 @@
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::sync::{Arc, Mutex};
@@ -251,6 +251,197 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
     Ok(RunResult { ok, output })
 }
 
+/// 동시 인코딩 단계: 타임라인을 나눈 구간들을 각각 임시 파일로 동시에 인코딩한다 (하드웨어 인코더가 여러 개인 Mac).
+/// 끝나면 `list_file`(concat 목록)을 써 두고, 이어지는 패스가 그 목록으로 이어 붙인다.
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ParallelStage {
+    runs: Vec<Vec<String>>,
+    /// 구간별 영상 길이(초) — 진행률 계산용
+    durations: Vec<f64>,
+    /// 구간별 임시 출력 (작업 폴더 안)
+    temps: Vec<String>,
+    list_file: String,
+    list: String,
+}
+
+/// ffmpeg 여러 개를 동시에 돌리며 `-progress` 출력(out_time_us)을 읽는다. 하나라도 실패하면 나머지를 멈춘다.
+/// on_progress(i, 초)는 각 실행의 진행 시각, 결과는 실패 시 stderr 끝부분.
+fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[String]>, on_progress: Arc<dyn Fn(usize, f64) + Send + Sync>) -> Result<(), String> {
+    let mut children = Vec::new();
+    let mut readers = Vec::new();
+    let tails: Vec<Arc<Mutex<VecDeque<String>>>> = runs.iter().map(|_| Arc::new(Mutex::new(VecDeque::new()))).collect();
+    let kill_all = |children: &Vec<std::process::Child>| {
+        for c in children {
+            unsafe {
+                libc::kill(c.id() as i32, libc::SIGTERM);
+            }
+        }
+    };
+    for (i, args) in runs.iter().enumerate() {
+        let mut child = match ffmpeg_cmd().args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+            Ok(c) => c,
+            Err(e) => {
+                kill_all(&children);
+                return Err(e.to_string());
+            }
+        };
+        let k = format!("{key}#{i}");
+        app.state::<Running>().0.lock().unwrap().insert(k.clone(), child.id());
+        if let Some(p) = parts {
+            app.state::<Parts>().0.lock().unwrap().insert(k.clone(), p[i].clone());
+        }
+        spawn_reaper(std::process::id(), child.id(), parts.map(|p| p[i].as_str()));
+        let stdout = child.stdout.take().unwrap();
+        let stderr = child.stderr.take().unwrap();
+        let tail = tails[i].clone();
+        readers.push(std::thread::spawn(move || {
+            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+                let mut t = tail.lock().unwrap();
+                if t.len() >= 20 {
+                    t.pop_front();
+                }
+                t.push_back(line);
+            }
+        }));
+        let cb = on_progress.clone();
+        readers.push(std::thread::spawn(move || {
+            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+                if let Some(us) = line.strip_prefix("out_time_us=").and_then(|x| x.trim().parse::<f64>().ok()) {
+                    cb(i, us / 1e6);
+                }
+            }
+        }));
+        children.push(child);
+    }
+    // 끝날 때까지 기다리며, 하나라도 실패(또는 취소)하면 나머지를 멈춘다
+    let pids: Vec<u32> = children.iter().map(|c| c.id()).collect();
+    let mut status: Vec<Option<bool>> = vec![None; children.len()];
+    let mut failed: Option<usize> = None;
+    while status.iter().any(|s| s.is_none()) {
+        for (i, c) in children.iter_mut().enumerate() {
+            if status[i].is_none() {
+                if let Ok(Some(st)) = c.try_wait() {
+                    status[i] = Some(st.success());
+                    if !st.success() && failed.is_none() {
+                        failed = Some(i);
+                        for p in &pids {
+                            unsafe {
+                                libc::kill(*p as i32, libc::SIGTERM);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    for r in readers {
+        let _ = r.join();
+    }
+    for i in 0..runs.len() {
+        let k = format!("{key}#{i}");
+        app.state::<Running>().0.lock().unwrap().remove(&k);
+        app.state::<Parts>().0.lock().unwrap().remove(&k);
+    }
+    match failed {
+        Some(i) => Err(tails[i].lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n")),
+        None => Ok(()),
+    }
+}
+
+fn run_parallel(app: &AppHandle, job_id: &str, ps: &ParallelStage, weight: f64) -> Result<(), String> {
+    std::fs::write(&ps.list_file, &ps.list).map_err(|e| e.to_string())?;
+    let total: f64 = ps.durations.iter().sum::<f64>().max(1e-6);
+    let done = Arc::new(Mutex::new(vec![0.0f64; ps.runs.len()]));
+    let durations = ps.durations.clone();
+    let (app2, id) = (app.clone(), job_id.to_string());
+    let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| {
+        let mut d = done.lock().unwrap();
+        d[i] = t.min(durations[i]);
+        let r = d.iter().sum::<f64>() / total;
+        let _ = app2.emit("render-progress", Progress { job_id: id.clone(), ratio: weight * r.clamp(0.0, 1.0), done: false, ok: true, error: None });
+    });
+    run_many(app, job_id, &ps.runs, Some(&ps.temps), cb)
+}
+
+/// 속도 측정: ffmpeg 여러 개를 동시에 짧게 돌려, 시작 직후(warmup초)를 뺀 구간의 처리 속도(영상 초/실제 초)를 더해 돌려준다.
+/// 각 실행 인자에는 `-progress pipe:1 -stats_period 0.25`가 들어 있어야 한다.
+#[tauri::command]
+async fn measure_speed(app: AppHandle, runs: Vec<Vec<String>>, warmup: f64) -> Result<f64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let start = std::time::Instant::now();
+        let samples: Arc<Mutex<Vec<Vec<(f64, f64)>>>> = Arc::new(Mutex::new(vec![Vec::new(); runs.len()]));
+        let s2 = samples.clone();
+        let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| s2.lock().unwrap()[i].push((start.elapsed().as_secs_f64(), t)));
+        run_many(&app, "speed-probe", &runs, None, cb)?;
+        let all = samples.lock().unwrap();
+        overlap_rate(&all, warmup).ok_or_else(|| "속도를 잴 수 없습니다 (진행 정보 없음)".to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// 동시에 돈 여러 실행의 합계 처리 속도: 모두가 함께 돌던 구간(warmup ~ 가장 먼저 끝난 실행의 마지막 기록)에서
+/// 각 실행이 처리한 영상 길이를 더해 그 시간으로 나눈다. (실행마다 속도를 따로 재서 더하면, 하나가 먼저 끝난 뒤
+/// 혼자 빨라진 구간까지 더해져 동시 처리 속도를 부풀린다.)
+fn overlap_rate(series: &[Vec<(f64, f64)>], warmup: f64) -> Option<f64> {
+    if series.len() == 1 {
+        return steady_rate(&series[0], warmup);
+    }
+    let end = series.iter().map(|v| v.last().map(|x| x.0)).collect::<Option<Vec<_>>>()?.into_iter().fold(f64::INFINITY, f64::min);
+    let at = |v: &[(f64, f64)], t: f64| v.iter().take_while(|x| x.0 <= t).last().map(|x| x.1).unwrap_or(0.0);
+    let start = if end - warmup >= 0.5 { warmup } else { 0.0 };
+    let dt = end - start;
+    if dt <= 0.0 {
+        return None;
+    }
+    let done: f64 = series.iter().map(|v| at(v, end) - at(v, start)).sum();
+    (done > 0.0).then(|| done / dt)
+}
+
+/// (경과 초, 처리한 영상 초) 기록에서 warmup 이후의 처리 속도. 기록이 짧으면 처음부터 계산
+fn steady_rate(v: &[(f64, f64)], warmup: f64) -> Option<f64> {
+    let last = *v.last()?;
+    let first = v.iter().find(|(t, o)| *t >= warmup && *o > 0.0).copied().filter(|f| last.0 - f.0 >= 0.5).unwrap_or((0.0, 0.0));
+    let dt = last.0 - first.0;
+    (dt > 0.0 && last.1 > first.1).then(|| (last.1 - first.1) / dt)
+}
+
+/// 작업 폴더 안에 텍스트 파일을 쓴다 (concat 목록 등)
+#[tauri::command]
+fn write_temp_text(path: String, content: String) -> Result<(), String> {
+    std::fs::write(in_work_dir(&path)?, content).map_err(|e| e.to_string())
+}
+
+/// 폴더 쓰기 속도(MB/s): 64MB를 써서 디스크까지 내린 시간을 잰다 (NAS·외장 드라이브 판단용). 쓴 파일은 지운다
+#[tauri::command]
+async fn write_speed(dir: String) -> Result<f64, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::Write;
+        let d = std::path::PathBuf::from(&dir);
+        if !d.is_dir() {
+            return Err("폴더가 없습니다".to_string());
+        }
+        let p = d.join(format!(".dadumi-speedtest-{}", std::process::id()));
+        let buf = vec![0x5au8; 4 << 20];
+        let t = std::time::Instant::now();
+        let res = (|| -> std::io::Result<()> {
+            let mut f = std::fs::File::create(&p)?;
+            for _ in 0..16 {
+                f.write_all(&buf)?;
+            }
+            f.sync_all()
+        })();
+        let secs = t.elapsed().as_secs_f64();
+        let _ = std::fs::remove_file(&p);
+        res.map_err(|e| e.to_string())?;
+        Ok(64.0 / secs.max(1e-3))
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// 패스들을 순서대로 실행하고(마지막이 최종 출력) `render-progress` 이벤트로 전체 진행률을 보낸다.
 /// 인자 배열은 TS 명령 생성기가 만든다. 2-pass 로그 파일은 끝난 뒤 정리한다.
 #[tauri::command]
@@ -262,6 +453,7 @@ fn render(
     pass_log_prefix: Option<String>,
     output_part: String,
     output_final: String,
+    parallel: Option<ParallelStage>,
 ) -> Result<(), String> {
     if passes.is_empty() {
         return Err("실행할 패스가 없습니다".into());
@@ -269,12 +461,31 @@ fn render(
     if final_of_part(&output_part).as_deref() != Some(output_final.as_str()) {
         return Err("임시 출력 경로가 올바르지 않습니다".into());
     }
+    if let Some(ps) = &parallel {
+        if ps.runs.is_empty() || ps.runs.len() != ps.durations.len() || ps.runs.len() != ps.temps.len() {
+            return Err("동시 인코딩 설정이 올바르지 않습니다".into());
+        }
+        for t in ps.temps.iter().chain(std::iter::once(&ps.list_file)) {
+            in_work_dir(t)?;
+        }
+    }
     app.state::<Parts>().0.lock().unwrap().insert(job_id.clone(), output_part.clone());
     let n = passes.len() as f64;
+    // 동시 인코딩이 있으면 진행률의 90%를 그 단계에, 나머지를 이어 붙이기·음악 단계에
+    let w1 = if parallel.is_some() { 0.9 } else { 0.0 };
     std::thread::spawn(move || {
         let mut ok = true;
         let mut error: Option<String> = None;
+        if let Some(ps) = &parallel {
+            if let Err(e) = run_parallel(&app, &job_id, ps, w1) {
+                ok = false;
+                error = Some(e);
+            }
+        }
         for (i, args) in passes.iter().enumerate() {
+            if !ok {
+                break;
+            }
             let mut child = match ffmpeg_cmd().args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
                 Ok(c) => c,
                 Err(e) => {
@@ -306,7 +517,7 @@ fn render(
                     let r = (us / 1e6 / total_duration).clamp(0.0, 1.0);
                     let _ = app.emit(
                         "render-progress",
-                        Progress { job_id: job_id.clone(), ratio: (i as f64 + r) / n, done: false, ok: true, error: None },
+                        Progress { job_id: job_id.clone(), ratio: w1 + (1.0 - w1) * (i as f64 + r) / n, done: false, ok: true, error: None },
                     );
                 }
             }
@@ -332,6 +543,11 @@ fn render(
                         }
                     }
                 }
+            }
+        }
+        if let Some(ps) = &parallel {
+            for t in ps.temps.iter().chain(std::iter::once(&ps.list_file)) {
+                let _ = std::fs::remove_file(t);
             }
         }
         // 성공하면 임시 파일을 최종 이름으로, 실패·취소면 임시 파일 삭제 (미완성 파일이 최종 이름으로 남지 않게)
@@ -475,6 +691,12 @@ fn free_bytes(dir: &str) -> Option<u64> {
     Some(st.f_bavail as u64 * st.f_frsize as u64)
 }
 
+/// 폴더가 있는 디스크의 남은 용량(바이트). 동시 인코딩 임시 파일이 들어갈지 판단용
+#[tauri::command]
+fn free_space(dir: String) -> Option<u64> {
+    free_bytes(&dir)
+}
+
 /// 앱이 쓰는 구성요소가 이 Mac에서 실제로 동작하는지 점검한다 (1초 안팎)
 #[tauri::command]
 async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
@@ -538,7 +760,10 @@ async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
 
 #[tauri::command]
 fn cancel_render(running: State<'_, Running>, job_id: String) -> Result<(), String> {
-    if let Some(pid) = running.0.lock().unwrap().get(&job_id) {
+    // 동시 인코딩 중이면 "job#0", "job#1"… 도 함께 종료
+    let prefix = format!("{job_id}#");
+    let pids: Vec<u32> = running.0.lock().unwrap().iter().filter(|(k, _)| **k == job_id || k.starts_with(&prefix)).map(|(_, v)| *v).collect();
+    for pid in pids {
         Command::new("kill").args(["-TERM", &pid.to_string()]).status().map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -751,7 +976,7 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
             &item("enqueue", "큐에 추가", Some("CmdOrCtrl+E"))?,
             &item("enqueue-each", "클립마다 따로 큐에 추가", Some("Shift+CmdOrCtrl+E"))?,
             &sep()?,
-            &item("queue-pause", "큐 일시정지 / 재개", None)?,
+            &item("queue-pause", "인코딩 시작 / 멈춤", None)?,
             &item("clear-finished", "끝난 작업 정리", None)?,
             &sep()?,
             &item("recommend", "이 Mac에 맞는 추천 설정 적용", None)?,
@@ -960,7 +1185,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
-            remove_temp_file, remove_part, quit_now, set_busy, read_project_file, write_project_file,
+            remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
         ])
         .build(tauri::generate_context!())
@@ -1068,6 +1293,22 @@ mod tests {
         let s2 = parse_signalstats(&t2).unwrap();
         assert!((s2.lo - 51.0 / 255.0).abs() < 1e-9, "전체 통계는 첫 묶음에서");
         assert_eq!(s2.sky, Some(1.0));
+    }
+
+    #[test]
+    fn steady_rate_skips_warmup() {
+        // 처음 1초는 준비(0.2초분만 처리), 그 뒤 초당 2초씩
+        let v = [(0.5, 0.0), (1.0, 0.2), (1.5, 1.2), (2.0, 2.2), (2.5, 3.2)];
+        assert!((steady_rate(&v, 1.0).unwrap() - 2.0).abs() < 1e-9);
+        assert_eq!(steady_rate(&[], 1.0), None);
+    }
+
+    #[test]
+    fn overlap_rate_counts_only_time_running_together() {
+        // A는 2초에 끝, B는 혼자 남아 4초까지 → 함께 돈 1~2초 구간만: A 1.0 + B 0.5 = 1.5배속
+        let a = vec![(1.0, 1.0), (1.5, 1.5), (2.0, 2.0)];
+        let b = vec![(1.0, 0.5), (1.5, 0.75), (2.0, 1.0), (3.0, 3.0), (4.0, 5.0)];
+        assert!((overlap_rate(&[a, b], 1.0).unwrap() - 1.5).abs() < 1e-9);
     }
 
     #[test]

@@ -19,6 +19,8 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
   const learned = learnedSpeed(queue);
   const totalLeft = queue.reduce((a, j) => a + remainingSec(j, learned, now), 0);
   const pending = queue.filter((j) => j.status === "running" || j.status === "queued");
+  const waiting = queue.filter((j) => j.status === "queued").length;
+  const running = queue.some((j) => j.status === "running");
   const reveal = (path: string) => void invoke("reveal_in_finder", { path }).catch((e) => alert(String(e)));
 
   return (
@@ -26,18 +28,29 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
       <div className="panel-head">
         <b>인코딩 큐</b>
         <span>
-          <button onClick={onTogglePause} title="진행 중인 작업은 끝까지 두고 다음 작업만 멈춥니다">{paused ? "▶ 재개" : "⏸ 일시정지"}</button>{" "}
+          {paused ? (
+            <button className={`startq ${waiting ? "ready" : ""}`} onClick={onTogglePause} disabled={!waiting} title="대기 중인 작업을 차례로 인코딩합니다. 다 끝나면 다시 멈춥니다">
+              ▶ 인코딩 시작
+            </button>
+          ) : (
+            <button onClick={onTogglePause} title="진행 중인 작업은 끝까지 두고 다음 작업은 시작하지 않습니다">⏸ 멈춤</button>
+          )}{" "}
           <button onClick={() => runner.clearFinished()}>끝난 작업 정리</button>
         </span>
       </div>
       {pending.length > 0 && (
         <div className="small dim qsum">
           남은 작업 {pending.length}개 · 전체 남은 시간 약 {formatDuration(totalLeft)}
-          {paused ? " (일시정지 중)" : ""} · 처리 속도 약 {learned.speed.toFixed(1)}배속
+          {paused ? " (시작 대기)" : ""} · 처리 속도 약 {learned.speed.toFixed(1)}배속
         </div>
       )}
-      {paused && <div className="small warn" style={{ padding: "4px 10px" }}>일시정지됨 — 대기 중인 작업은 재개하기 전까지 시작되지 않습니다</div>}
-      {queue.length === 0 && <span className="empty">비어 있음. "큐에 추가"를 누르면 출력 폴더에 바로 쌓입니다.</span>}
+      {paused && waiting > 0 && !running && (
+        <div className="startbanner">
+          대기 중인 작업 {waiting}개 — <b>▶ 인코딩 시작</b>을 눌러야 시작합니다
+        </div>
+      )}
+      {paused && running && <div className="small warn" style={{ padding: "4px 10px" }}>지금 작업이 끝나면 멈춥니다 (다음 작업은 시작하지 않음)</div>}
+      {queue.length === 0 && <span className="empty">비어 있음. "큐에 추가"로 작업을 쌓은 뒤 "인코딩 시작"을 누르면 차례로 인코딩합니다.</span>}
       {queue.map((j) => {
         const size = estimatedBytes(j.project);
         const left = remainingSec(j, learned, now);
@@ -53,6 +66,8 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
             {(j.status === "queued" || j.status === "running") && (
               <div className="small dim note">
                 영상 {formatDuration(projectDuration(j.project))} · 남은 약 {formatDuration(left)} · 예상 {size.upTo ? "최대 " : ""}{formatBytes(size.bytes)}
+                {(j.project.output.parallel ?? 1) > 1 && " · 둘로 나눠 동시에"}
+                {j.project.output.skipSkyBoost && " · 맑은 날 대신 선명하게"}
               </div>
             )}
             {j.status === "done" && took !== null && <div className="small dim note">걸린 시간 {formatDuration(took)}</div>}

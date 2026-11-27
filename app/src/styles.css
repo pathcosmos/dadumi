@@ -204,6 +204,24 @@ label.check.inline { padding: 0; }
 .cmptarget button.on { background: #3b6fe0; border-color: #4f84f5; }
 /* 환경 점검 */
 .modal.check { width: min(620px, 94vw); }
+.modal.speed { width: min(720px, 94vw); }
+.transport { display: inline-flex; gap: 2px; align-items: center; }
+.transport button.icon { width: 30px; height: 26px; padding: 0; display: grid; place-items: center; }
+.transport button.icon svg { width: 14px; height: 14px; fill: currentColor; }
+.transport button.icon.play { width: 36px; background: #3b6fe0; border-color: #4f84f5; color: #fff; }
+.transport button.icon.play:hover { background: #4a7df0; }
+.badge.wait { background: #f1b44c; color: #1d2027; }
+.startbanner { margin: 6px 10px; padding: 8px 10px; border-radius: 8px; background: #f1b44c22; border: 1px solid #f1b44c88; color: #f5cd84; font-size: 12px; }
+button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; font-weight: 600; }
+.speedopts { list-style: none; margin: 0; padding: 8px 10px; display: grid; gap: 6px; }
+.speedopts li { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border: 1px solid #2c3039; border-radius: 8px; cursor: pointer; }
+.speedopts li.on { border-color: #4f84f5; background: #4f84f514; }
+.speedopts .tag { font-size: 10px; padding: 1px 6px; border-radius: 8px; margin-left: 4px; }
+.speedopts .tag.ok { background: #34c38f33; color: #7fe0b8; }
+.speedopts .tag.warn { background: #f1b44c33; color: #f5cd84; }
+.speedest { text-align: right; }
+.modal.speed .checkfoot .small { flex: 1; }
+.modal.speed .checkfoot button.primary { width: auto; margin: 0; padding: 6px 14px; }
 .checkrows { list-style: none; margin: 0; padding: 8px 14px; display: grid; gap: 8px; }
 .checkrows li { display: grid; grid-template-columns: 22px 1fr; gap: 8px; align-items: start; }
 .checkrows .mark { width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: #2a2e38; color: #8a90a0; }

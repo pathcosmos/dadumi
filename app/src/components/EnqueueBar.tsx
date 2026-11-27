@@ -43,7 +43,7 @@ export function EnqueueBar({
       {notice && <div className="small accent">{notice}</div>}
       <button className="qline small" onClick={onShowQueue} title="인코딩 큐 보기">
         {running || waiting
-          ? `큐: ${running ? (running.phase === "analyzing" ? "분석 중" : `진행 ${Math.round(running.ratio * 100)}%`) : "대기"}${waiting ? ` · 대기 ${waiting}` : ""} · 남은 약 ${formatDuration(left)}${paused ? " · 일시정지" : ""}`
+          ? `큐: ${running ? (running.phase === "analyzing" ? "분석 중" : `진행 ${Math.round(running.ratio * 100)}%`) : "대기"}${waiting ? ` · 대기 ${waiting}` : ""} · 남은 약 ${formatDuration(left)}${paused ? (running ? " · 이 작업 뒤 멈춤" : " · 시작 대기 — 인코딩 큐 탭에서 시작") : ""}`
           : `큐: ${queue.length ? `완료 ${done}${failed ? ` · 실패 ${failed}` : ""}` : "비어 있음"}`}
       </button>
     </div>

@@ -65,7 +65,7 @@ describe("QueueRunner", () => {
   it("한 번에 하나씩 순차 실행", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await r.add(proj("b"), "b");
     await settle();
@@ -84,7 +84,7 @@ describe("QueueRunner", () => {
   it("실패는 에러 메시지를 남기고 다음 작업으로 진행, 재시도 가능", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await r.add(proj("b"), "b");
     await settle();
@@ -99,7 +99,7 @@ describe("QueueRunner", () => {
   it("실행 중 작업 취소 시 프로세스 종료를 요청하고 다음 작업 진행", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await r.add(proj("b"), "b");
     await settle();
@@ -116,7 +116,7 @@ describe("QueueRunner", () => {
   it("대기 중 작업 취소/삭제/순서 변경", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     for (const n of ["a", "b", "c"]) await r.add(proj(n), n);
     await r.move(r.queue[2].id, -1);
     expect(r.queue.map((j) => j.name)).toEqual(["a", "c", "b"]);
@@ -129,27 +129,51 @@ describe("QueueRunner", () => {
   it("저장 후 재시작하면 복원, 실행 중이던 작업은 failed로 복구", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await r.add(proj("b"), "b");
     await settle();
     const r2 = new QueueRunner(f.be);
     await r2.init();
-    expect(r2.queue.map((j) => j.status)).toEqual(["failed", "running"]); // 복구 후 대기 작업은 자동 재개
+    // 다시 켜면 대기 작업은 저절로 시작하지 않고 "인코딩 시작"을 기다린다
+    expect(r2.queue.map((j) => j.status)).toEqual(["failed", "queued"]);
+    expect(r2.isPaused).toBe(true);
     expect(r2.queue[0].error).toContain("중단");
+    await r2.setPaused(false);
+    await settle();
+    expect(r2.queue.map((j) => j.status)).toEqual(["failed", "running"]);
+  });
+
+  it("큐에 넣어도 바로 시작하지 않고, 시작하면 다 처리한 뒤 다시 멈춘다", async () => {
+    const f = fake();
+    const r = new QueueRunner(f.be);
+    await r.init();
+    await r.add(proj("a"), "a");
+    await settle();
+    expect(r.queue[0].status).toBe("queued");
+    expect(f.started).toHaveLength(0);
+    await r.setPaused(false);
+    await settle();
+    expect(r.queue[0].status).toBe("running");
+    f.emit({ jobId: r.queue[0].id, ratio: 1, done: true, ok: true });
+    await settle();
+    expect(r.queue[0].status).toBe("done");
+    expect(r.isPaused).toBe(true);
+    await r.add(proj("b"), "b");
+    expect(r.queue[1].status).toBe("queued");
   });
 
   it("손상된 큐 파일은 빈 큐로 시작", async () => {
     const f = fake();
     f.saved = "{not json";
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     expect(r.queue).toEqual([]);
   });
 
   it("잘못된 프로젝트는 큐에 넣기 전에 거부", async () => {
     const r = new QueueRunner(fake().be);
-    await r.init();
+    await r.init({ paused: false });
     await expect(r.add({ ...proj(), clips: [] }, "bad")).rejects.toThrow();
     expect(Q.nextQueued(r.queue)).toBeUndefined();
   });
@@ -157,7 +181,7 @@ describe("QueueRunner", () => {
   it("일시정지하면 다음 작업을 시작하지 않고, 재개하면 시작", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.setPaused(true);
     await r.add(proj("a"), "a");
     await settle();
@@ -192,7 +216,7 @@ describe("자동 화질 분석", () => {
   it("작업 시작 시 분석해 q를 정하고, 그 값으로 인코딩 명령을 만든다", async () => {
     const f = fake(1);
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a"), "a");
     await until(() => f.started.length === 1);
     expect(f.ffmpegCalls.length).toBeGreaterThan(0); // 샘플 인코딩 + VMAF
@@ -207,7 +231,7 @@ describe("자동 화질 분석", () => {
   it("비트레이트 상한에 걸리면 상한 안의 q를 쓰고 그 사실을 표시", async () => {
     const f = fake(3); // 같은 q에서 3배 큰 비트레이트
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a", 60), "a");
     await until(() => f.started.length === 1);
     const job = r.queue[0];
@@ -218,7 +242,7 @@ describe("자동 화질 분석", () => {
   it("분석을 이미 마친 작업(재시도)은 다시 분석하지 않는다", async () => {
     const f = fake(1);
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a"), "a");
     await until(() => f.started.length === 1);
     const calls = f.ffmpegCalls.length;
@@ -233,7 +257,7 @@ describe("자동 화질 분석", () => {
     const f = fake(1);
     f.failEncodes();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a"), "a");
     await r.add(proj("b"), "b");
     await until(() => r.queue[0].status === "failed");
@@ -246,7 +270,7 @@ describe("자동 화질 분석", () => {
     const f = fake(1);
     f.makeSlow();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a"), "a");
     await until(() => r.queue[0].phase === "analyzing" && f.ffmpegCalls.length > 0);
     await r.cancel(r.queue[0].id);
@@ -259,7 +283,7 @@ describe("자동 화질 분석", () => {
   it("고정 비트레이트 작업은 분석 없이 바로 인코딩", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await until(() => f.started.length === 1);
     expect(f.ffmpegCalls).toHaveLength(0);
@@ -268,7 +292,7 @@ describe("자동 화질 분석", () => {
   it("소프트웨어 2-pass 작업은 선행 패스와 로그 접두사를 함께 넘긴다", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     const p = proj("a");
     p.output = { ...p.output, codec: "libx265", multiPass: true };
     await r.add(p, "a");
@@ -280,7 +304,7 @@ describe("자동 화질 분석", () => {
   it("출력은 .part 임시 파일로 쓰고 최종 경로를 함께 넘긴다", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await until(() => f.started.length === 1);
     expect(f.started[0].output).toEqual({ part: "/a-out.mp4.part", final: "/a-out.mp4" });
@@ -291,7 +315,7 @@ describe("자동 화질 분석", () => {
   it("재시작 시 실행 중이던 작업의 미완성 .part를 지운다", async () => {
     const f = fake();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(proj("a"), "a");
     await until(() => f.started.length === 1);
     // 같은 저장 내용으로 재시작
@@ -307,7 +331,7 @@ describe("자동 화질 분석", () => {
     const f = fake(1);
     f.failEncodes();
     const r = new QueueRunner(f.be);
-    await r.init();
+    await r.init({ paused: false });
     await r.add(autoProj("a"), "a");
     await until(() => r.queue[0].status === "failed");
     expect(r.queue[0].note).toBeUndefined();

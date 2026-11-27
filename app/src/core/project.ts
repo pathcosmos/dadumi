@@ -63,6 +63,13 @@ export interface OutputSettings {
   multiPass?: boolean;
   /** 10bit로 인코딩 (HEVC 계열). 기본 true */
   tenBit?: boolean;
+  /**
+   * 동시 인코딩 수: 2 이상이면 타임라인을 나눠 하드웨어 인코더 여러 개로 동시에 인코딩한 뒤 재인코딩 없이 이어 붙인다
+   * (결과는 한 번에 인코딩한 것과 같다). 큐에 넣을 때 이 Mac에서 재 보고 빠를 때만 정한다.
+   */
+  parallel?: number;
+  /** 맑은 날 스타일 대신 선명하게 (하늘만 골라 강조하는 RGB 단계를 건너뛰어 CPU를 덜 씀) */
+  skipSkyBoost?: boolean;
 }
 
 export interface AutoQuality {

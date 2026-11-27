@@ -1,4 +1,5 @@
 import { buildCommand, partPathFor } from "./buildCommand";
+import { buildParallel, canSplit, type ParallelPlan } from "./parallel";
 import { parseVmaf, pickSamples, sampleEncodeArgs, sampleVmafArgs, searchQuality, type Evaluation } from "./calibrate";
 import * as Q from "./queue";
 import type { Project } from "./project";
@@ -21,6 +22,8 @@ export interface Backend {
     totalDuration: number,
     passLogPrefix: string | null,
     output: { part: string; final: string },
+    /** 동시 인코딩: 먼저 이 구간들을 동시에 인코딩하고, passes(이어 붙이기·음악)를 이어서 실행 */
+    parallel?: ParallelPlan["stage"],
   ): Promise<void>;
   /** 앱이 비정상 종료돼 남은 임시 출력(.part)을 지운다 */
   removePart(path: string): Promise<void>;
@@ -35,13 +38,18 @@ export interface Backend {
   tempDir(): Promise<string>;
 }
 
-/** 큐를 보관하고 한 번에 한 작업씩 순차 실행한다. 상태가 바뀔 때마다 저장하고 구독자에게 알린다. */
+/**
+ * 큐를 보관하고 한 번에 한 작업씩 순차 실행한다. 상태가 바뀔 때마다 저장하고 구독자에게 알린다.
+ * 큐에 넣는다고 바로 시작하지 않는다: 사용자가 "인코딩 시작"을 누르면(setPaused(false)) 대기 작업을 차례로 처리하고,
+ * 대기 작업이 다 끝나면 다시 멈춘 상태로 돌아가 다음에 넣는 작업도 시작을 기다린다.
+ */
 export class QueueRunner {
   private q: Q.Queue = [];
   private listeners = new Set<(q: Q.Queue) => void>();
   private off?: () => void;
   private seq = 0;
-  private paused = false;
+  private paused = true;
+  private ranSinceStart = false;
   private ready = false; // init(큐 파일 로드) 전에는 저장하지 않는다 — 빈 큐로 덮어쓰기 방지
 
   constructor(
@@ -53,7 +61,7 @@ export class QueueRunner {
     return this.paused;
   }
 
-  /** 일시정지: 진행 중인 작업은 끝까지 두고, 다음 작업을 시작하지 않는다 */
+  /** 멈춤(true): 진행 중인 작업은 끝까지 두고 다음 작업을 시작하지 않는다. false = 인코딩 시작 */
   setPaused(v: boolean): Promise<void> {
     this.paused = v;
     return this.update((q) => q);
@@ -90,9 +98,10 @@ export class QueueRunner {
     this.off?.();
   }
 
-  add(project: Project, name: string): Promise<void> {
+  /** expectedSpeed: 큐에 넣을 때 이 Mac에서 잰 처리 속도(영상 초/실제 초) — 남은 시간 추정용 */
+  add(project: Project, name: string, expectedSpeed?: number): Promise<void> {
     const id = `${this.now()}-${this.seq++}`;
-    return this.update((q) => Q.enqueue(q, project, name, id, this.now()));
+    return this.update((q) => Q.enqueue(q, project, name, id, this.now(), expectedSpeed));
   }
 
   async cancel(id: string): Promise<void> {
@@ -126,7 +135,13 @@ export class QueueRunner {
   private pump(): void {
     if (this.paused || Q.isBusy(this.q)) return;
     const next = Q.nextQueued(this.q);
-    if (!next) return;
+    if (!next) {
+      // 시작한 뒤 대기 작업을 다 처리했으면 다시 시작을 기다린다 (다음에 넣는 작업이 저절로 시작되지 않게)
+      if (this.ranSinceStart) this.paused = true;
+      this.ranSinceStart = false;
+      return;
+    }
+    this.ranSinceStart = true;
     this.q = Q.markRunning(this.q, next.id, this.now());
     void this.runJob(next.id);
   }
@@ -155,8 +170,16 @@ export class QueueRunner {
       this.q = Q.setJob(this.q, id, { phase: "encoding", encodeStartedAt: this.now() });
       await this.commit();
       if (!this.isRunning(id)) return this.finishAborted(id);
-      const b = buildCommand(project, { tmpDir: await this.be.tempDir() });
-      await this.be.render(id, [...b.prePasses, b.args], b.totalDuration, b.passLogPrefix, { part: b.partPath, final: b.outputPath });
+      const tmpDir = await this.be.tempDir();
+      const n = project.output.parallel ?? 1;
+      if (n > 1 && canSplit(project.output)) {
+        // 나눠서 동시에 인코딩 → 재인코딩 없이 이어 붙이며 음악을 넣는다 (결과는 한 번에 한 것과 같음)
+        const plan = buildParallel(project, n, tmpDir, id);
+        await this.be.render(id, [plan.mux], plan.totalDuration, null, { part: plan.partPath, final: plan.outputPath }, plan.stage);
+      } else {
+        const b = buildCommand(project, { tmpDir });
+        await this.be.render(id, [...b.prePasses, b.args], b.totalDuration, b.passLogPrefix, { part: b.partPath, final: b.outputPath });
+      }
     } catch (err) {
       if (!this.isRunning(id)) return this.finishAborted(id);
       this.q = Q.applyProgress(this.q, { jobId: id, ratio: 0, done: true, ok: false, error: String(err instanceof Error ? err.message : err) }, this.now());
