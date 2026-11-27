@@ -1,32 +1,49 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
-  <!-- Dadumi app icon: D자(딥 그린) 안에 타임라인 클립(민트)과 재생 헤드. macOS 아이콘 격자(824px 둥근 사각, 여백 100px) 기준 -->
+  <!-- Dadumi app icon: 짙은 차콜 그린 바탕 위 민트 D, 그 안에 타임라인 클립과 노란 재생 헤드. macOS 아이콘 격자(824px 둥근 사각, 여백 100px) 기준 -->
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#FBFAF6"/>
-      <stop offset="1" stop-color="#ECE8DF"/>
+      <stop offset="0" stop-color="#25332F"/>
+      <stop offset="1" stop-color="#0D1412"/>
     </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.42" r="0.5">
+      <stop offset="0" stop-color="#3FD08A" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#3FD08A" stop-opacity="0"/>
+    </radialGradient>
     <linearGradient id="d" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#245A4B"/>
-      <stop offset="1" stop-color="#1A4539"/>
+      <stop offset="0" stop-color="#7CEBB2"/>
+      <stop offset="1" stop-color="#2BB271"/>
+    </linearGradient>
+    <linearGradient id="ph" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFD45E"/>
+      <stop offset="1" stop-color="#FFB21E"/>
     </linearGradient>
     <filter id="shadow" x="-10%" y="-10%" width="120%" height="125%">
-      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.22"/>
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+    <filter id="lift" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000" flood-opacity="0.45"/>
     </filter>
   </defs>
 
-  <!-- 배경: 오프화이트 둥근 사각 -->
-  <rect x="100" y="100" width="824" height="824" rx="185" ry="185" fill="url(#bg)" filter="url(#shadow)"/>
-  <rect x="100.5" y="100.5" width="823" height="823" rx="184.5" ry="184.5" fill="none" stroke="#000" stroke-opacity="0.06"/>
+  <!-- 바탕: 짙은 둥근 사각 + D 뒤의 옅은 민트 빛 + 위쪽 가장자리 빛 -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#bg)" filter="url(#shadow)"/>
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#glow)"/>
+  <rect x="101.5" y="101.5" width="821" height="821" rx="183.5" fill="none" stroke="#FFFFFF" stroke-opacity="0.10" stroke-width="3"/>
 
-  <!-- D: 왼쪽은 곧고 모서리만 둥글게, 오른쪽은 반원 -->
-  <path d="M 280 240 H 519.5 A 272.5 272.5 0 0 1 519.5 785 H 280 A 48 48 0 0 1 232 737 V 288 A 48 48 0 0 1 280 240 Z" fill="url(#d)"/>
+  <!-- D: 왼쪽은 곧고 모서리만 둥글게, 오른쪽은 반원. 아래로 그림자, 위 가장자리에 얇은 빛 -->
+  <g filter="url(#lift)">
+    <path d="M 286 248 H 517 A 268 268 0 0 1 517 784 H 286 A 50 50 0 0 1 236 734 V 298 A 50 50 0 0 1 286 248 Z" fill="url(#d)"/>
+  </g>
+  <path d="M 286 250.5 H 517 A 265.5 265.5 0 0 1 700 322" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="4" stroke-linecap="round"/>
 
-  <!-- 타임라인 클립 -->
-  <rect x="286" y="392" width="408" height="116" rx="30" fill="#D8F1E2"/>
-  <rect x="286" y="554" width="148" height="116" rx="30" fill="#D8F1E2"/>
-  <rect x="465" y="554" width="229" height="116" rx="30" fill="#8FCDA8"/>
+  <!-- 타임라인 클립: D를 파낸 듯 짙게, 두 줄 -->
+  <rect x="292" y="398" width="404" height="112" rx="28" fill="#0F2A20"/>
+  <rect x="292" y="548" width="150" height="112" rx="28" fill="#0F2A20"/>
+  <rect x="472" y="548" width="224" height="112" rx="28" fill="#1A4A36"/>
 
-  <!-- 재생 헤드와 깃발 -->
-  <rect x="493.5" y="297" width="11" height="429" rx="5.5" fill="#FFFFFF"/>
-  <path d="M 499 297 L 561 331 Q 566 334 561 337 L 499 371 Z" fill="#FFFFFF"/>
+  <!-- 재생 헤드: 아래를 가리키는 둥근 삼각형 머리(D 위로 살짝 올라옴)와 세로선, 짙은 테두리로 D·클립과 분리 -->
+  <g stroke="#0D1412" stroke-width="14" stroke-linejoin="round" paint-order="stroke" fill="url(#ph)">
+    <rect x="572.0" y="250" width="36" height="522" rx="18.0"/>
+    <path d="M 526.0 190 H 654.0 Q 686.0 190 668.0 220 L 606 306 Q 590 328 574 306 L 512.0 220 Q 494.0 190 526.0 190 Z"/>
+  </g>
 </svg>
