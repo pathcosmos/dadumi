@@ -149,7 +149,8 @@ export function makePlan(p: Project, speeds: SpeedSet, analysisSec: number, free
   const dur = resolveSegments(p.clips).reduce((a, x) => a + x.seg.end - x.seg.start, 0);
   const auto = !!o.autoQuality && o.vtQuality === undefined;
   const bytes = estimatedBytes(p).bytes * (o.autoQuality ? 0.8 : 1); // 자동 화질은 상한의 80% 정도로 본다
-  // 동시 인코딩은 조각을 임시 폴더에 쓴 뒤 이어 붙이며 출력 위치에 한 번 더 쓴다
+  // 동시 인코딩은 조각을 임시 폴더에 쓴 뒤 이어 붙이며 출력 위치에 한 번 쓴다 (색인 자리를 미리 잡아 다시 쓰지 않으므로
+  // 출력 크기 ÷ 쓰기 속도). 한 번에 인코딩은 인코딩하는 동안 나눠 쓰므로 끝난 뒤 붙는 시간이 없다 (10절 측정)
   const tempOk = freeTemp === null || freeTemp > bytes * 1.2;
   const joinSec = writeMBps ? bytes / (writeMBps * 1e6) : 0;
   const est = (n: number, analysis = auto) => (analysis ? analysisSec : 0) + dur / speeds[n].speed + (n > 1 && !speeds[n].inclJoin ? joinSec : 0);

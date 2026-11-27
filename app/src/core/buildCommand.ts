@@ -149,6 +149,31 @@ export function musicFilter(o: OutputSettings, count: number, firstInput: number
   return parts.join(";");
 }
 
+/**
+ * 색인(moov) 자리를 파일 앞에 미리 잡아 둘 크기(바이트).
+ * 예전에는 -movflags +faststart로 끝까지 쓴 뒤 색인을 앞으로 옮기며 파일 전체를 다시 썼다. NAS에서는 그 시간이
+ * 4GB에 20초쯤 더 걸렸다(docs/encode-optimization-plan.md 10절). 자리를 미리 잡으면 다시 쓰지 않아도 색인이 앞에 온다.
+ * 모자라면 ffmpeg가 마지막에 실패하므로(앱은 이때 faststart로 한 번 더 시도한다), 샘플 하나에 48바이트(실측 약 11바이트)와
+ * 64KB 여유로 넉넉히 잡는다. 34분 4K60 영상이면 10MB 남짓으로 출력 크기의 0.1%도 안 된다.
+ */
+export function moovReserve(totalDuration: number, fps: number, hasAudio: boolean): number {
+  const video = Math.ceil(totalDuration * fps) + 2;
+  const audio = hasAudio ? Math.ceil((totalDuration * 48000) / 1024) + 2 : 0; // AAC 48kHz, 프레임당 1024샘플
+  const bytes = (video + audio) * 48 + 65536;
+  return Math.ceil(bytes / 4096) * 4096;
+}
+
+/** 출력 프레임레이트: 정확한 분수 식이 있으면 그것으로 */
+export const outputFps = (o: Pick<OutputSettings, "fps" | "fpsExpr">) => {
+  const m = o.fpsExpr?.match(/^(\d+)\/(\d+)$/);
+  return m ? Number(m[1]) / Number(m[2]) : o.fps;
+};
+
+/** 최종 mp4의 마무리: 색인 자리를 앞에 미리 잡아 둔다 (+faststart처럼 색인이 앞에 오되 파일을 다시 쓰지 않음) */
+export const finishArgs = (o: Pick<OutputSettings, "fps" | "fpsExpr">, totalDuration: number, hasAudio: boolean) => [
+  "-moov_size", String(moovReserve(totalDuration, outputFps(o), hasAudio)),
+];
+
 /** 출력 색 규격 태그: 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 방송 규격(리미티드 tv, BT.709)으로 통일 */
 export const COLOR_TAGS = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
 
@@ -218,7 +243,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   if (hasMusic) args.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
   // 미완성 파일이 최종 이름으로 남지 않도록 임시 이름(.part)으로 쓴다. 확장자가 mp4가 아니므로 형식을 지정한다.
   const partPath = partPathFor(o.path);
-  args.push("-t", f(totalDuration), "-movflags", "+faststart", "-f", "mp4", partPath);
+  args.push("-t", f(totalDuration), ...finishArgs(o, totalDuration, hasMusic), "-f", "mp4", partPath);
 
   return { args, prePasses, passLogPrefix: multiPass ? passLog : null, partPath, outputPath: o.path, totalDuration, warnings };
 }

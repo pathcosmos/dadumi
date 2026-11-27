@@ -1,4 +1,4 @@
-import { buildCommand, COLOR_TAGS, musicFilter, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
+import { buildCommand, COLOR_TAGS, finishArgs, musicFilter, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
 import { unitStats } from "./color";
 import type { ClipRef, OutputSettings, Project, Segment } from "./project";
 
@@ -96,8 +96,8 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
     const part = sliceProject(p, pts[k], pts[k + 1]);
     part.output = { ...part.output, path: `${tmpDir}/par-${id}-${k}.mp4` };
     const b = buildCommand(part);
-    // 임시 조각은 바로 이어 붙이므로 faststart(파일 앞쪽으로 다시 쓰기)가 필요 없다
-    const i = b.args.indexOf("-movflags");
+    // 임시 조각은 바로 이어 붙이므로 색인 위치를 신경 쓸 필요가 없다 (자리를 미리 잡지 않음)
+    const i = b.args.indexOf("-moov_size");
     runs.push(i >= 0 ? [...b.args.slice(0, i), ...b.args.slice(i + 2)] : b.args);
     temps.push(b.partPath);
     durations.push(b.totalDuration);
@@ -115,7 +115,7 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
   if (music.length) mux.push("-c:a", "aac", "-b:a", `${o.audioBitrateKbps}k`);
   else mux.push("-an");
   const partPath = partPathFor(o.path);
-  mux.push("-t", f(total), "-movflags", "+faststart", "-f", "mp4", partPath);
+  mux.push("-t", f(total), ...finishArgs(o, total, music.length > 0), "-f", "mp4", partPath);
   return { stage: { runs, durations, temps, listFile, list: temps.map(listLine).join("\n") + "\n" }, mux, partPath, outputPath: o.path, totalDuration: total };
 }
 
@@ -126,7 +126,7 @@ export function buildParallel(p: Project, n: number, tmpDir: string, id: string)
 export function probeArgs(p: Project, at: number, len: number): string[] {
   const slice = sliceProject(p, at, at + len);
   const b = buildCommand({ ...slice, output: { ...slice.output, path: "/dev/null/probe.mp4" } });
-  const i = b.args.indexOf("-movflags");
+  const i = b.args.indexOf("-moov_size");
   const body = b.args.slice(0, i >= 0 ? i : b.args.length - 3);
   const k = body.indexOf("-nostats");
   body.splice(k + 1, 0, "-stats_period", "0.25");

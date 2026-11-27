@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildCommand } from "./buildCommand";
 import { DEFAULT_OUTPUT, type Project } from "./project";
+import { moovFirst, topAtoms } from "./mp4atoms.testutil";
 
 // 실제 ffmpeg로: 음악이 영상보다 길면 영상 끝에서 잘리고(페이드인·아웃 적용), 영상과 오디오 길이가 같다.
 // 시험용 파일은 ffmpeg로 만들어 쓰므로 원본이 필요 없다 (ffmpeg가 없으면 건너뜀).
@@ -47,6 +48,8 @@ describe.skipIf(!hasFfmpeg)("e2e 음악이 영상보다 길 때", () => {
       const ad = dur(b.outputPath, "a:0");
       expect(Math.abs(vd - 7)).toBeLessThan(0.05);
       expect(Math.abs(ad - 7)).toBeLessThan(0.05);
+      // 색인이 앞쪽: ftyp → moov → free(남은 자리) … → mdat
+      expect(moovFirst(b.outputPath), JSON.stringify(topAtoms(b.outputPath))).toBe(true);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

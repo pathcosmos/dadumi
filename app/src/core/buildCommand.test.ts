@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommand, resolveSegments } from "./buildCommand";
+import { buildCommand, moovReserve, outputFps, resolveSegments } from "./buildCommand";
 import { DEFAULT_OUTPUT, type Project } from "./project";
 
 const base = (): Project => ({
@@ -176,6 +176,21 @@ describe("buildCommand", () => {
     p.output.musicFadeInSec = 60;
     p.output.musicFadeOutSec = 30; // 합 90초 > 45초 → 30초 + 15초
     expect(graph()).toContain("afade=t=in:st=0:d=30,afade=t=out:st=30:d=15");
+  });
+  it("색인(moov) 자리를 앞에 미리 잡는다: faststart로 파일을 다시 쓰지 않음, 프레임·오디오 수에 비례해 넉넉히", () => {
+    const p = base(); // 45초, 음악 있음, 기본 fps 29.97
+    const a = buildCommand(p).args;
+    expect(a).not.toContain("+faststart");
+    const i = a.indexOf("-moov_size");
+    expect(i).toBeGreaterThan(0);
+    expect(a.slice(i + 2, i + 4)).toEqual(["-f", "mp4"]);
+    expect(Number(a[i + 1])).toBe(moovReserve(45, 30000 / 1001, true));
+    // 34분 4K60: 10MB 남짓 (출력 15GB의 0.1% 미만), 실측 색인(샘플당 약 11바이트)의 4배 이상
+    const big = moovReserve(2076.31, 60000 / 1001, true);
+    expect(big).toBeGreaterThan((124454 + 97327) * 11 * 4);
+    expect(big).toBeLessThan(12e6);
+    expect(moovReserve(10, 30, false)).toBe(Math.ceil(((302 * 48 + 65536) / 4096)) * 4096);
+    expect(outputFps({ fps: 59.94, fpsExpr: "60000/1001" })).toBeCloseTo(59.94006, 5);
   });
 });
 

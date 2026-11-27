@@ -251,6 +251,17 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
     Ok(RunResult { ok, output })
 }
 
+/// 색인 자리를 미리 잡는 인자(-moov_size N)를 예전 방식(-movflags +faststart)으로 바꾼 인자. 해당 인자가 없으면 None
+fn faststart_fallback(args: &[String]) -> Option<Vec<String>> {
+    let i = args.iter().position(|a| a == "-moov_size")?;
+    if i + 1 >= args.len() {
+        return None;
+    }
+    let mut out = args.to_vec();
+    out.splice(i..i + 2, ["-movflags".to_string(), "+faststart".to_string()]);
+    Some(out)
+}
+
 /// 동시 인코딩 단계: 타임라인을 나눈 구간들을 각각 임시 파일로 동시에 인코딩한다 (하드웨어 인코더가 여러 개인 Mac).
 /// 끝나면 `list_file`(concat 목록)을 써 두고, 이어지는 패스가 그 목록으로 이어 붙인다.
 #[derive(Deserialize)]
@@ -539,11 +550,15 @@ fn render(
                 error = Some(e);
             }
         }
-        for (i, args) in passes.iter().enumerate() {
+        let mut passes = passes;
+        let mut i = 0;
+        let mut retried = false;
+        while i < passes.len() {
             if !ok {
                 break;
             }
-            let mut child = match ffmpeg_cmd().args(args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
+            let args = passes[i].clone();
+            let mut child = match ffmpeg_cmd().args(&args).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn() {
                 Ok(c) => c,
                 Err(e) => {
                     ok = false;
@@ -582,10 +597,21 @@ fn render(
             let _ = reader.join();
             app.state::<Running>().0.lock().unwrap().remove(&job_id);
             if !pass_ok {
+                let tail_text = tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
+                // 미리 잡아 둔 색인 자리가 모자라 마지막에 실패했으면, 예전 방식(+faststart)으로 그 패스를 한 번 더 한다
+                if !retried && tail_text.contains("reserved_moov_size is too small") {
+                    if let Some(fallback) = faststart_fallback(&args) {
+                        retried = true;
+                        let _ = std::fs::remove_file(&output_part);
+                        passes[i] = fallback;
+                        continue;
+                    }
+                }
                 ok = false;
-                error = Some(tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n"));
+                error = Some(tail_text);
                 break;
             }
+            i += 1;
         }
         if let Some(prefix) = pass_log_prefix {
             // 로그 파일 정리: 임시 폴더 안에서 접두사가 같은 파일만
@@ -820,8 +846,10 @@ fn cancel_render(running: State<'_, Running>, job_id: String) -> Result<(), Stri
     // 동시 인코딩 중이면 "job#0", "job#1"… 도 함께 종료
     let prefix = format!("{job_id}#");
     let pids: Vec<u32> = running.0.lock().unwrap().iter().filter(|(k, _)| **k == job_id || k.starts_with(&prefix)).map(|(_, v)| *v).collect();
+    // 바로 끝낸다(KILL): 쓰던 임시 파일(.part)은 어차피 지운다. TERM이면 ffmpeg가 파일을 마무리하느라
+    // NAS에서 수십 초 더 걸렸다 (faststart 시절 32초, 지금도 TERM 9초 / KILL 8초, 10절)
     for pid in pids {
-        Command::new("kill").args(["-TERM", &pid.to_string()]).status().map_err(|e| e.to_string())?;
+        Command::new("kill").args(["-KILL", &pid.to_string()]).status().map_err(|e| e.to_string())?;
     }
     Ok(())
 }
@@ -1358,6 +1386,14 @@ mod tests {
         let v = [(0.5, 0.0), (1.0, 0.2), (1.5, 1.2), (2.0, 2.2), (2.5, 3.2)];
         assert!((steady_rate(&v, 1.0).unwrap() - 2.0).abs() < 1e-9);
         assert_eq!(steady_rate(&[], 1.0), None);
+    }
+
+    #[test]
+    fn faststart_fallback_replaces_moov_size() {
+        let a: Vec<String> = ["-i", "x", "-t", "5", "-moov_size", "65536", "-f", "mp4", "o.part"].iter().map(|s| s.to_string()).collect();
+        let b = faststart_fallback(&a).unwrap();
+        assert_eq!(b, ["-i", "x", "-t", "5", "-movflags", "+faststart", "-f", "mp4", "o.part"]);
+        assert_eq!(faststart_fallback(&b), None);
     }
 
     #[test]

@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { buildCommand, resolveSegments } from "./buildCommand";
 import { buildParallel, probeArgs, probeAt, sliceProject, splitPoints } from "./parallel";
+import { moovFirst } from "./mp4atoms.testutil";
 import { DEFAULT_OUTPUT, type Project } from "./project";
 
 const st = (avg: number) => ({ lo: 0.2, hi: 0.7, avg, sat: 18 });
@@ -44,13 +45,14 @@ describe("동시 인코딩 (나눠서 인코딩 후 이어 붙이기)", () => {
     expect(s.music).toEqual([]);
   });
 
-  it("계획: 조각 인코딩 2개(영상만, faststart 없음) + 이어 붙이기·음악·최종 출력", () => {
+  it("계획: 조각 인코딩 2개(영상만, 색인 자리 잡지 않음) + 이어 붙이기·음악·최종 출력", () => {
     const plan = buildParallel(base(), 2, "/tmp/dadumi", "j1");
     expect(plan.stage.runs).toHaveLength(2);
     expect(plan.stage.temps).toEqual(["/tmp/dadumi/par-j1-0.mp4.part", "/tmp/dadumi/par-j1-1.mp4.part"]);
     expect(plan.stage.durations).toEqual([45, 45]);
     for (const r of plan.stage.runs) {
       expect(r).not.toContain("+faststart");
+      expect(r).not.toContain("-moov_size");
       expect(r.join(" ")).not.toContain(".mp3");
       expect(r.join(" ")).toContain("-prio_speed 1");
     }
@@ -59,7 +61,9 @@ describe("동시 인코딩 (나눠서 인코딩 후 이어 붙이기)", () => {
     expect(m).toContain("-f concat -safe 0 -i /tmp/dadumi/par-j1.txt -i /m.mp3");
     expect(m).toContain("-map 0:v -map [aout] -c:v copy -tag:v hvc1");
     expect(m).toContain("atrim=0:90");
-    expect(m).toContain("-t 90 -movflags +faststart -f mp4 /out/x.mp4.part");
+    // 90초 30fps 영상 + 음악: (2702 + 4221) × 48 + 64KB → 4KB 단위로 올림 = 401408
+    expect(m).toContain("-t 90 -moov_size 401408 -f mp4 /out/x.mp4.part");
+    expect(m).not.toContain("+faststart");
     expect(plan.totalDuration).toBe(90);
   });
 
@@ -109,6 +113,9 @@ describe.skipIf(!hasVt)("e2e 동시 인코딩", () => {
       renameSync(plan.partPath, plan.outputPath);
 
       expect(probe(plan.outputPath, "stream=nb_read_frames")).toBe(probe(one.outputPath, "stream=nb_read_frames"));
+      // 색인이 파일 앞쪽 (자리를 미리 잡아 다시 쓰지 않음)
+      expect(moovFirst(one.outputPath)).toBe(true);
+      expect(moovFirst(plan.outputPath)).toBe(true);
       const ad = (x: string) => Number(spawnSync("ffprobe", ["-v", "error", "-select_streams", "a:0", "-show_entries", "stream=duration", "-of", "csv=p=0", x], { encoding: "utf8" }).stdout);
       expect(Math.abs(ad(plan.outputPath) - ad(one.outputPath))).toBeLessThan(0.05);
       const ps = spawnSync("ffmpeg", ["-hide_banner", "-i", one.outputPath, "-i", plan.outputPath, "-lavfi", "psnr", "-f", "null", "-"], { encoding: "utf8" }).stderr;
