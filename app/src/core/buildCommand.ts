@@ -70,6 +70,20 @@ export function normFilter(o: Pick<OutputSettings, "width" | "height" | "fps" | 
   );
 }
 
+/**
+ * 음악 페이드인(영상 시작)·페이드아웃(영상 끝) 길이. 둘을 합쳐 영상보다 길면 비율대로 줄여 겹치지 않게 한다.
+ */
+export function musicFades(o: Pick<OutputSettings, "musicFadeInSec" | "musicFadeOutSec">, total: number) {
+  let fadeIn = Math.max(0, o.musicFadeInSec ?? 0);
+  let fadeOut = Math.max(0, o.musicFadeOutSec);
+  if (fadeIn + fadeOut > total && fadeIn + fadeOut > 0) {
+    const k = total / (fadeIn + fadeOut);
+    fadeIn *= k;
+    fadeOut *= k;
+  }
+  return { fadeIn, fadeOut };
+}
+
 /** 인코딩 중 임시 파일 경로 */
 export const partPathFor = (outputPath: string) => `${outputPath}.part`;
 
@@ -146,10 +160,11 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
         filters.push(`[${n + j}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo[a${j}]`),
       );
       const aIn = musicSeq.map((_, j) => `[a${j}]`).join("");
-      const fade = Math.min(o.musicFadeOutSec, totalDuration);
+      const { fadeIn, fadeOut } = musicFades(o, totalDuration);
       filters.push(
         `${aIn}concat=n=${m}:v=0:a=1,apad=whole_dur=${f(totalDuration)},atrim=0:${f(totalDuration)},` +
-          `afade=t=out:st=${f(Math.max(0, totalDuration - fade))}:d=${f(fade)}[aout]`,
+          (fadeIn > 0 ? `afade=t=in:st=0:d=${f(fadeIn)},` : "") +
+          `afade=t=out:st=${f(Math.max(0, totalDuration - fadeOut))}:d=${f(fadeOut)}[aout]`,
       );
     }
     return filters.join(";");

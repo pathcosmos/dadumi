@@ -67,7 +67,7 @@ export function OutputPanel({
     s.encodeMode === "auto" ? `${MODE_LABEL.auto} · ${QUALITY_LEVELS[s.quality].label.split(" ")[0]}` : `${MODE_LABEL[s.encodeMode]} · ${s.videoBitrateMbps}Mbps`;
   const styleLabel = COLOR_STYLES.find((x) => x.id === (s.colorStyle ?? "auto"))?.label ?? "";
   const colorLabel = s.color === "auto" ? `${styleLabel} · ${Math.round((s.colorStrength ?? 0.7) * 100)}%` : s.color === "lut" ? "LUT" : "없음";
-  const vidSummary = `${RES_LABEL[s.resolution]} · ${s.fps === "source" ? "원본 fps" : `${s.fps}fps`} · 페이드 ${s.musicFadeOutSec}초`;
+  const vidSummary = `${RES_LABEL[s.resolution]} · ${s.fps === "source" ? "원본 fps" : `${s.fps}fps`} · 페이드 인 ${s.musicFadeInSec ?? 0}초 · 아웃 ${s.musicFadeOutSec}초`;
 
   return (
     <section className="output">
@@ -125,7 +125,12 @@ export function OutputPanel({
               {FPS.map((f) => <option key={f} value={f}>{f}</option>)}
             </select>
           </label>
-          <label>음악 페이드아웃 (초)
+        </div>
+        <div className="two">
+          <label title="영상이 시작할 때 음악 소리를 0에서 서서히 키우는 시간 (0이면 바로 시작)">음악 페이드인 (초)
+            <input type="number" min={0} max={30} step={0.5} value={s.musicFadeInSec ?? 0} onChange={(e) => set("musicFadeInSec", Math.max(0, Number(e.target.value) || 0))} />
+          </label>
+          <label title="영상이 끝날 때 음악 소리를 서서히 줄이는 시간 (0이면 바로 끊김)">음악 페이드아웃 (초)
             <input type="number" min={0} max={30} step={0.5} value={s.musicFadeOutSec} onChange={(e) => set("musicFadeOutSec", Math.max(0, Number(e.target.value) || 0))} />
           </label>
         </div>

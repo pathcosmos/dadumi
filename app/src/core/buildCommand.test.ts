@@ -165,4 +165,17 @@ describe("buildCommand", () => {
     p.clips[1].colorStyle = "none";
     expect(g().slice(0, 3).some((x) => x.includes("lutyuv"))).toBe(false);
   });
+  it("음악 페이드인·아웃을 따로: 0이면 페이드인 없음, 합이 영상보다 길면 비율대로 줄임", () => {
+    const p = base(); // 영상 45초
+    const graph = () => { const a = buildCommand(p).args; return a[a.indexOf("-filter_complex") + 1]; };
+    p.output.musicFadeOutSec = 3;
+    expect(graph()).not.toContain("afade=t=in");
+    expect(graph()).toContain("afade=t=out:st=42:d=3");
+    p.output.musicFadeInSec = 2;
+    expect(graph()).toContain("atrim=0:45,afade=t=in:st=0:d=2,afade=t=out:st=42:d=3[aout]");
+    p.output.musicFadeInSec = 60;
+    p.output.musicFadeOutSec = 30; // 합 90초 > 45초 → 30초 + 15초
+    expect(graph()).toContain("afade=t=in:st=0:d=30,afade=t=out:st=30:d=15");
+  });
 });
+

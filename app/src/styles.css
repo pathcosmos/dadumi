@@ -122,6 +122,9 @@ button.danger { background: #b8324f; border-color: #e8618c; }
 .mpiece.cut { background-image: repeating-linear-gradient(135deg, transparent 0 6px, #0002 6px 9px); }
 .msilence { position: absolute; top: 3px; bottom: 3px; border: 1px dashed #8a90a0; border-radius: 3px; color: #8a90a0; font-size: 10px; display: flex; align-items: center; padding: 0 4px; }
 .mtrack .scrub-head, .ctrack .scrub-head { pointer-events: none; }
+.mfade { position: absolute; top: 0; bottom: 0; z-index: 1; pointer-events: none; }
+.mfade.in { background: linear-gradient(to right, #000a, transparent); }
+.mfade.out { background: linear-gradient(to left, #000a, transparent); }
 .ctxmenu { max-height: calc(100vh - 12px); overflow-y: auto; }
 .tl.scrubbing, .tl.scrubbing * { cursor: ew-resize !important; }
 .scrub.compound .scrub-head::before { content: ""; position: absolute; top: -3px; left: -4px; width: 10px; height: 8px; background: #fff; border-radius: 2px 2px 5px 5px; }

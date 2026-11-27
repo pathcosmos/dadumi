@@ -218,6 +218,9 @@ export interface UiSettings {
   colorStyle: import("./color").ColorStyle;
   /** LUT 모드에서 쓸 .cube 파일 */
   lutPath: string | null;
+  /** 음악 페이드인(초, 영상 시작) */
+  musicFadeInSec: number;
+  /** 음악 페이드아웃(초, 영상 끝) */
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 반복해서 채우기 */
   musicRepeat: boolean;
@@ -241,6 +244,7 @@ export const DEFAULT_SETTINGS: UiSettings = {
   colorStrength: 0.7,
   colorStyle: "auto",
   lutPath: null,
+  musicFadeInSec: 0,
   musicFadeOutSec: 3,
   musicRepeat: true,
   outputDir: null,
@@ -283,6 +287,7 @@ export function resolveOutput(s: UiSettings, clips: Clips, path: string): Output
     colorStrength: s.colorStrength ?? 0.7,
     colorStyle: s.colorStyle ?? "auto",
     ...(s.color === "lut" && s.lutPath ? { lutPath: s.lutPath } : {}),
+    musicFadeInSec: s.musicFadeInSec ?? 0,
     musicFadeOutSec: s.musicFadeOutSec,
     musicRepeat: s.musicRepeat ?? true,
     tenBit: true,

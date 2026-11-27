@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { buildCommand } from "./buildCommand";
 import { DEFAULT_OUTPUT, type Project } from "./project";
 
-// 실제 ffmpeg로: 음악이 영상보다 길면 영상 끝에서 잘리고(페이드아웃), 영상과 오디오 길이가 같다.
+// 실제 ffmpeg로: 음악이 영상보다 길면 영상 끝에서 잘리고(페이드인·아웃 적용), 영상과 오디오 길이가 같다.
 // 시험용 파일은 ffmpeg로 만들어 쓰므로 원본이 필요 없다 (ffmpeg가 없으면 건너뜀).
 const hasFfmpeg = spawnSync("ffmpeg", ["-version"]).status === 0;
 const run = (args: string[]) => spawnSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { encoding: "utf8" });
@@ -34,12 +34,12 @@ describe.skipIf(!hasFfmpeg)("e2e 음악이 영상보다 길 때", () => {
           { path: v("b.mp4", 3), duration: 3, segments: [] },
         ],
         music: [{ path: m("m1.m4a", 12, 440), duration: 12 }, { path: m("m2.m4a", 8, 660), duration: 8 }],
-        output: { ...DEFAULT_OUTPUT, path: join(dir, "out.mp4"), width: 320, height: 180, fps: 30, codec: "libx264", videoBitrateMbps: 1, color: "none", musicFadeOutSec: 2, musicRepeat: true },
+        output: { ...DEFAULT_OUTPUT, path: join(dir, "out.mp4"), width: 320, height: 180, fps: 30, codec: "libx264", videoBitrateMbps: 1, color: "none", musicFadeInSec: 1, musicFadeOutSec: 2, musicRepeat: true },
       };
       const b = buildCommand(p);
       // 첫 곡만으로 영상이 덮이므로 둘째 곡은 입력에 넣지 않는다
       expect(b.args.filter((a) => a.endsWith(".m4a"))).toEqual([p.music[0].path]);
-      expect(b.args[b.args.indexOf("-filter_complex") + 1]).toContain("atrim=0:7,afade=t=out:st=5:d=2");
+      expect(b.args[b.args.indexOf("-filter_complex") + 1]).toContain("atrim=0:7,afade=t=in:st=0:d=1,afade=t=out:st=5:d=2");
       const r = spawnSync("ffmpeg", b.args, { encoding: "utf8" });
       expect(r.status, r.stderr.slice(-500)).toBe(0);
       renameSync(b.partPath, b.outputPath);

@@ -3,6 +3,7 @@ import { convertFileSrc } from "@tauri-apps/api/core";
 import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor";
 import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from "../core/compound";
 import { layoutMusic } from "../core/musicLayout";
+import { musicFades } from "../core/buildCommand";
 import { color } from "./ClipList";
 
 const FRAME = 1 / 30;
@@ -33,6 +34,9 @@ export interface EditorProps {
   clips: Clips;
   music: MusicItem[];
   musicRepeat: boolean;
+  /** 음악 페이드인/아웃(초): 음악 트랙에 표시 */
+  musicFadeIn: number;
+  musicFadeOut: number;
   missing: Set<string>;
   seek: { time: number; nonce: number } | null;
   onSplit: (t: number) => void;
@@ -532,6 +536,15 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
               <span>{p.round > 0 ? "↻ " : ""}{music[p.index].name}</span>
             </div>
           ))}
+          {music.length > 0 && (() => {
+            const { fadeIn, fadeOut } = musicFades({ musicFadeInSec: props.musicFadeIn, musicFadeOutSec: props.musicFadeOut }, total);
+            return (
+              <>
+                {fadeIn > 0 && <div className="mfade in" style={{ left: 0, width: pct(fadeIn) }} title={`페이드인 ${fadeIn.toFixed(1)}초`} />}
+                {fadeOut > 0 && <div className="mfade out" style={{ left: pct(total - fadeOut), width: pct(fadeOut) }} title={`페이드아웃 ${fadeOut.toFixed(1)}초`} />}
+              </>
+            );
+          })()}
           {musicLayout.silence > 0.05 && music.length > 0 && (
             <div className="msilence" style={{ left: pct(total - musicLayout.silence), width: pct(musicLayout.silence) }}><span>무음</span></div>
           )}

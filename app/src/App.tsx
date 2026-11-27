@@ -755,6 +755,8 @@ export default function App() {
           onCompareColor={openCompare}
           music={music}
           musicRepeat={settings.musicRepeat ?? true}
+          musicFadeIn={settings.musicFadeInSec ?? 0}
+          musicFadeOut={settings.musicFadeOutSec}
           missing={missing}
           seek={editorSeek}
           onSplit={(t) => setClips((cs) => splitAt(cs, t))}

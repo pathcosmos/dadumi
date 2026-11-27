@@ -49,6 +49,8 @@ export interface OutputSettings {
   colorStyle?: import("./color").ColorStyle;
   /** color가 "lut"일 때 적용할 .cube 파일 */
   lutPath?: string;
+  /** 영상 시작에서 음악 페이드인 길이(초). 없으면 0 */
+  musicFadeInSec?: number;
   /** 영상 끝에서 음악 페이드아웃 길이(초) */
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 처음 곡부터 반복해서 채운다 (false면 남는 부분은 무음) */
