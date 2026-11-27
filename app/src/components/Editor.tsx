@@ -6,6 +6,9 @@ import { layoutMusic } from "../core/musicLayout";
 import { color } from "./ClipList";
 
 const FRAME = 1 / 30;
+/** 미리보기 플레이어 수: 지금 조각 + 앞뒤 조각을 미리 열어 둔다 (파일 경계에서 끊김 없이) */
+const SLOTS = 3;
+type Slot = { path: string | null; block: number };
 
 /** 메뉴(재생/편집)에서 부르는 동작 */
 export interface EditorHandle {
@@ -55,12 +58,18 @@ type Trim = { i: number; edge: "start" | "end"; x0: number; delta: number };
 export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref) {
   const { clips, music, musicRepeat, missing, seek, onSplit, onDeletePieces, onMergePieces, onCutRange, onTrim } = props;
   const { blocks, total } = useMemo(() => timeline(clips), [clips]);
-  const video = useRef<HTMLVideoElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const [src, setSrc] = useState<string | null>(null);
-  const srcRef = useRef<string | null>(null);
-  const pending = useRef<{ source: number; play: boolean } | null>(null);
+  // 플레이어 여러 개: 보이는 것(active)은 하나, 나머지는 앞뒤 조각을 열어 그 시작/끝에 맞춰 둔 채 숨겨 둔다.
+  // 경계를 넘으면 파일을 새로 열지 않고 준비된 플레이어로 바꿔 보여 준다.
+  const vids = useRef<(HTMLVideoElement | null)[]>([]);
+  const slots = useRef<Slot[]>(Array.from({ length: SLOTS }, () => ({ path: null, block: -1 })));
+  /** 파일을 여는 중인 플레이어: 열리면 갈 위치 */
+  const pending = useRef<({ source: number; play: boolean } | null)[]>(Array(SLOTS).fill(null));
+  const active = useRef(0);
+  const [, rerender] = useState(0);
+  /** 지금 보이는 플레이어 */
+  const video = useMemo(() => ({ get current() { return vids.current[active.current] ?? null; } }), []);
   const bi = useRef(0);
   const [t, setT] = useState(0);
   const tRef = useRef(0);
@@ -98,6 +107,33 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   }, [clips, blocks]);
   const musicLayout = useMemo(() => layoutMusic(music.map((m) => m.duration), total, musicRepeat), [music, total, musicRepeat]);
 
+  /** 플레이어 k를 원본 위치로 (파일을 여는 중이면 열린 뒤 그 위치로) */
+  const seekSlot = useCallback((k: number, source: number, play: boolean) => {
+    const v = vids.current[k];
+    if (!v || pending.current[k] || v.readyState < 1) {
+      pending.current[k] = { source, play };
+      return;
+    }
+    if (Math.abs(v.currentTime - source) > 1e-3) v.currentTime = source;
+    if (play) void v.play();
+  }, []);
+
+  /** 조각 i를 맡을 플레이어: 이미 맡은 것 → 같은 파일을 연 것 → 빈 것. keep의 조각을 맡은 플레이어는 되도록 남긴다 */
+  const slotFor = useCallback((i: number, path: string, keep: number[]) => {
+    const S = slots.current;
+    const has = S.findIndex((x) => x.block === i);
+    if (has >= 0) return has;
+    const all = S.map((_, k) => k);
+    const pool = all.filter((k) => !keep.includes(S[k].block));
+    const cand = pool.length ? pool : all;
+    const k = cand.find((x) => S[x].path === path) ?? cand.find((x) => S[x].block < 0) ?? cand[0];
+    const fresh = S[k].path !== path;
+    if (fresh) pending.current[k] = { source: 0, play: false }; // 새 파일을 연다 (열리면 seekSlot이 정한 위치로)
+    S[k] = { path, block: i };
+    if (fresh) rerender((n) => n + 1);
+    return k;
+  }, []);
+
   const goTo = useCallback(
     (tt: number, play: boolean) => {
       if (!blocks.length) return;
@@ -107,24 +143,30 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       bi.current = i;
       setT(x);
       const source = Math.min(b.end, b.start + (x - b.offset));
-      const p = pathOf(b.clipId);
-      const v = video.current;
-      if (p !== srcRef.current) {
-        pending.current = { source, play };
-        srcRef.current = p;
-        setSrc(p);
-      } else if (pending.current) {
-        pending.current = { source, play }; // 아직 파일을 여는 중이면 열린 뒤 갈 위치만 바꾼다 (끌기 중 파일 경계를 넘을 때)
-      } else if (v) {
-        v.currentTime = source;
-        if (play) void v.play();
+      const k = slotFor(i, pathOf(b.clipId)!, [i - 1, i + 1]);
+      if (k !== active.current) {
+        const old = vids.current[active.current];
+        active.current = k; // 먼저 바꿔 두어야 이전 플레이어의 pause가 재생 상태를 끄지 않는다
+        old?.pause();
+        rerender((n) => n + 1);
+      }
+      seekSlot(k, source, play);
+      // 앞뒤 조각을 숨은 플레이어에 미리 열어 경계 위치에 맞춰 둔다
+      for (const j of [i + 1, i - 1]) {
+        const bj = blocks[j];
+        if (!bj) continue;
+        const kj = slotFor(j, pathOf(bj.clipId)!, [i, j === i + 1 ? i - 1 : i + 1]);
+        if (kj === active.current) continue;
+        seekSlot(kj, j > i ? bj.start : Math.max(bj.start, bj.end - FRAME), false);
       }
     },
-    [blocks, total, pathOf],
+    [blocks, total, pathOf, slotFor, seekSlot],
   );
 
   // 편집으로 타임라인이 바뀌면 위치를 유지하며 다시 맞추고, 번호가 바뀐 선택은 해제
   useEffect(() => {
+    // 조각 번호가 바뀌었으니 플레이어의 조각 배정만 지운다 (연 파일은 그대로 다시 쓴다)
+    for (const sl of slots.current) sl.block = -1;
     goTo(Math.min(tRef.current, total), false);
     setMarkIn((m) => (m != null && m > total ? null : m));
     setMarkOut((m) => (m != null && m > total ? null : m));
@@ -143,7 +185,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     const tick = () => {
       const v = video.current;
       const b = blocks[bi.current];
-      if (v && b && !pending.current) {
+      if (v && b && !pending.current[active.current]) {
         const s = v.currentTime;
         if (s >= b.end - 0.02) {
           const next = bi.current + 1;
@@ -384,22 +426,31 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
 
   return (
     <div className="player">
-      <video
-        ref={video}
-        style={preview && props.previewFilters[cur.clipId] ? { filter: props.previewFilters[cur.clipId] } : undefined}
-        src={src ? convertFileSrc(src) : undefined}
-        onClick={togglePlay}
-        onLoadedMetadata={(e) => {
-          const p = pending.current;
-          if (!p) return;
-          e.currentTarget.currentTime = p.source;
-          pending.current = null;
-          if (p.play) void e.currentTarget.play();
-        }}
-        onPlay={() => setPlaying(true)}
-        onPause={() => setPlaying(false)}
-        preload="auto"
-      />
+      <div className="vstack" onClick={togglePlay}>
+        {slots.current.map((sl, k) => {
+          const clipId = sl.block >= 0 ? blocks[sl.block]?.clipId : undefined;
+          const f = preview && clipId ? props.previewFilters[clipId] : undefined;
+          return (
+            <video
+              key={k}
+              ref={(el) => { vids.current[k] = el; }}
+              className={k === active.current ? "on" : ""}
+              style={f ? { filter: f } : undefined}
+              src={sl.path ? convertFileSrc(sl.path) : undefined}
+              onLoadedMetadata={(e) => {
+                const p = pending.current[k];
+                pending.current[k] = null;
+                if (!p) return;
+                e.currentTarget.currentTime = p.source;
+                if (p.play && k === active.current) void e.currentTarget.play();
+              }}
+              onPlay={() => k === active.current && setPlaying(true)}
+              onPause={() => k === active.current && setPlaying(false)}
+              preload="auto"
+            />
+          );
+        })}
+      </div>
       <div className="controls">
         <button onClick={togglePlay} title="재생/일시정지 (Space)">{playing ? "일시정지" : "재생"}</button>
         <span className="mono">{formatTime(t)} / {formatTime(total)}</span>

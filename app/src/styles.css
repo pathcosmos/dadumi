@@ -25,7 +25,9 @@ button:disabled { opacity: .4; cursor: default; }
 .placeholder { flex: 1; display: grid; place-items: center; color: #8a90a0; }
 .error { background: #4a2228; padding: 6px 10px; cursor: pointer; }
 .player { flex: 1; display: flex; flex-direction: column; min-height: 0; padding: 10px; gap: 8px; }
-.player video { flex: 1; min-height: 0; width: 100%; background: #000; border-radius: 6px; object-fit: contain; }
+.vstack { flex: 1; min-height: 0; position: relative; background: #000; border-radius: 6px; overflow: hidden; }
+.vstack video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; }
+.vstack video.on { opacity: 1; }
 .scrub { position: relative; height: 22px; background: #262a33; border-radius: 4px; cursor: pointer; flex: none; }
 .scrub-seg { position: absolute; top: 0; bottom: 0; background: #34c38f66; border-left: 1px solid #34c38f; border-right: 1px solid #34c38f; }
 .scrub-in { position: absolute; top: 0; bottom: 0; width: 2px; background: #f1b44c; }
