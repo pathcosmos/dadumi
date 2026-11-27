@@ -5,8 +5,9 @@ import { canSplit, probeArgs, probeAt } from "./parallel";
 import type { OutputSettings, Project } from "./project";
 
 /**
- * 인코딩 속도 제안: 큐에 넣을 때 이 Mac에서 후보마다 몇 초씩 실제로 인코딩해 보고(결과는 버림)
- * 예상 시간을 계산한다. 기기·원본 위치·출력 위치·설정마다 결과가 달라서 고정값을 쓰지 않는다.
+ * 인코딩 속도 제안: 큐에 넣을 때 방식마다 예상 시간을 계산해 가장 빠른 것을 고른다.
+ * 속도값은 ① 같은 조건으로 끝난 작업의 실제 속도 ② 기기 프로필(deviceProfile.ts)과 원본의 짧은 확인으로 계산한 값
+ * ③ 프로필이 없거나 예상이 많이 틀렸을 때 직접 잰 값 순으로 쓴다. 기기별 고정값은 쓰지 않는다.
  * - 결과가 같은 방법(동시 인코딩)은 빠르면 그냥 쓰고 알려 준다
  * - 화면이 달라지는 방법(자동 화질 → 고정 비트레이트)은 직접 골라야 쓴다
  */
@@ -20,13 +21,20 @@ export interface Measure {
   freeSpace(dir: string): Promise<number | null>;
 }
 
-export interface Speeds {
-  single: number;
-  parallel?: number;
-  /** 출력 폴더 쓰기 MB/s */
-  write?: number;
+/** n개로 나눴을 때의 처리 속도 한 건 */
+export interface SpeedEntry {
+  /** 영상 초 / 실제 초 */
+  speed: number;
   at: number;
+  /** job: 끝난 작업의 실제 속도 / probe: 큐에 넣을 때 직접 잰 값 / model: 기기 프로필로 계산한 값 */
+  from: "job" | "probe" | "model";
+  /** 이어 붙여 쓰는 시간까지 들어 있는 값인지 (끝난 작업의 속도) */
+  inclJoin?: boolean;
 }
+/** 나누는 개수 → 속도 */
+export type SpeedSet = Record<number, SpeedEntry>;
+/** 조건(cacheKey) → 나누는 개수 → 속도. 끝난 작업과 직접 잰 값만 보관한다 */
+export type SpeedBook = Record<string, SpeedSet>;
 
 export type OptionId = "single" | "parallel" | "fixed" | "fixed-parallel";
 
@@ -50,6 +58,8 @@ export interface Plan {
   best: OptionId;
   /** 화면이 달라지는 선택지가 눈에 띄게 빠를 때만 물어본다 */
   ask: boolean;
+  /** 동시 인코딩 선택지의 나누는 개수 (없으면 1) */
+  split: number;
 }
 
 /** 측정 길이(영상 초)와 시작 직후 제외 시간(실제 초) */
@@ -60,8 +70,11 @@ export const MIN_GAIN = 0.1;
 export const MIN_GAIN_SEC = 60;
 /** 동시 인코딩은 원본 디스크 상태에 따라 흔들려(외장 SD카드 실측 1.4~2.7배) 15% 이상 빠를 때만 쓴다 */
 export const PARALLEL_GAIN = 0.15;
-/** 측정 결과 보관 기간 */
+/** 측정 결과 보관 기간: 직접 잰 값 14일, 끝난 작업의 실제 속도 30일 */
 export const CACHE_DAYS = 14;
+export const JOB_DAYS = 30;
+/** 예상과 실제가 이만큼 넘게 다르면 다음에 직접 다시 잰다 */
+export const REPROBE_AT = 0.2;
 
 const volumeOf = (p: string) => (p.startsWith("/Volumes/") ? p.split("/").slice(0, 3).join("/") : "내장 디스크");
 export const dirOf = (p: string) => p.replace(/\/[^/]*$/, "") || "/";
@@ -82,7 +95,7 @@ export function cacheKey(p: Project): string {
   const o = p.output;
   const first = p.clips[0]?.path ?? "";
   return JSON.stringify({
-    v: 3,
+    v: 4,
     size: `${o.width}x${o.height}@${Math.round(o.fps * 100) / 100}`,
     codec: o.codec,
     auto: !!o.autoQuality,
@@ -93,59 +106,80 @@ export function cacheKey(p: Project): string {
   });
 }
 
-export const isFresh = (s: Speeds | undefined, now: number) => !!s && now - s.at < CACHE_DAYS * 864e5;
+/** 아직 쓸 수 있는 보관값만 */
+export function freshEntries(set: SpeedSet | undefined, now: number): SpeedSet {
+  const out: SpeedSet = {};
+  for (const [n, e] of Object.entries(set ?? {})) {
+    const days = e.from === "job" ? JOB_DAYS : CACHE_DAYS;
+    if (e.speed > 0 && now - e.at < days * 864e5) out[Number(n)] = e;
+  }
+  return out;
+}
 
-/** 이 Mac에서 후보별 속도를 잰다 (측정 위치는 후보마다 달리 해 디스크 캐시 효과를 줄인다) */
-export async function measure(p: Project, m: Measure, now: number): Promise<Speeds> {
+/** 끝난 작업의 실제 속도를 기억한다 (이어 붙이기까지 포함한 값) */
+export function learn(book: SpeedBook, key: string, n: number, speed: number, now: number): SpeedBook {
+  if (!(speed > 0.02 && speed < 100)) return book;
+  return { ...book, [key]: { ...(book[key] ?? {}), [n]: { speed, at: now, from: "job", inclJoin: true } } };
+}
+
+export const needsReprobe = (expected: number | undefined, actual: number) => !!expected && Math.abs(actual / expected - 1) > REPROBE_AT;
+
+/**
+ * 이 Mac에서 직접 잰다: 한 번에, 그리고 counts에 든 개수로 나눠 동시에 (측정 위치는 달리 해 디스크 캐시 효과를 줄인다).
+ * 기기 프로필이 없거나 예상이 실제와 많이 달랐을 때 쓴다.
+ */
+export async function measure(p: Project, m: Measure, now: number, counts: number[] = [2]): Promise<SpeedSet> {
   const at = (fr: number) => probeAt(p, fr, PROBE_LEN);
   const total = resolveSegments(p.clips).reduce((a, s) => a + s.seg.end - s.seg.start, 0);
   const one = at(0.5);
   if (one === null) throw new Error("측정할 만큼 긴 구간이 없습니다");
-  const res: Speeds = { single: await m.speed([probeArgs(p, one, PROBE_LEN)]), at: now };
-  const split = canSplit(p.output) && total >= 60;
-  const a = at(0.25);
-  const b = at(0.75);
-  if (split && a !== null && b !== null) res.parallel = await m.speed([probeArgs(p, a, PROBE_LEN), probeArgs(p, b, PROBE_LEN)]);
-  if (res.parallel) res.write = await m.writeSpeed(dirOf(p.output.path)).catch(() => undefined);
+  const res: SpeedSet = { 1: { speed: await m.speed([probeArgs(p, one, PROBE_LEN)]), at: now, from: "probe" } };
+  if (!(canSplit(p.output) && total >= 60)) return res;
+  for (const n of counts) {
+    const pos = Array.from({ length: n }, (_, i) => at((i + 0.3) / n));
+    if (n < 2 || pos.some((x) => x === null)) continue;
+    res[n] = { speed: await m.speed(pos.map((x) => probeArgs(p, x!, PROBE_LEN))), at: now, from: "probe" };
+  }
   return res;
 }
 
-/** 측정값으로 선택지와 예상 시간을 만든다 */
-export function makePlan(p: Project, s: Speeds, analysisSec: number, freeTemp: number | null): Plan {
+/** 속도값으로 선택지와 예상 시간을 만든다. writeMBps: 출력 폴더 쓰기 속도 (동시 인코딩은 끝에 한 번 더 쓴다) */
+export function makePlan(p: Project, speeds: SpeedSet, analysisSec: number, freeTemp: number | null, writeMBps?: number): Plan {
   const o = p.output;
   const dur = resolveSegments(p.clips).reduce((a, x) => a + x.seg.end - x.seg.start, 0);
   const auto = !!o.autoQuality && o.vtQuality === undefined;
   const bytes = estimatedBytes(p).bytes * (o.autoQuality ? 0.8 : 1); // 자동 화질은 상한의 80% 정도로 본다
   // 동시 인코딩은 조각을 임시 폴더에 쓴 뒤 이어 붙이며 출력 위치에 한 번 더 쓴다
   const tempOk = freeTemp === null || freeTemp > bytes * 1.2;
-  const joinSec = s.write ? bytes / (s.write * 1e6) : 0;
-  const est = (speed: number, parallel: boolean, analysis = auto) => (analysis ? analysisSec : 0) + dur / speed + (parallel ? joinSec : 0);
+  const joinSec = writeMBps ? bytes / (writeMBps * 1e6) : 0;
+  const est = (n: number, analysis = auto) => (analysis ? analysisSec : 0) + dur / speeds[n].speed + (n > 1 && !speeds[n].inclJoin ? joinSec : 0);
   const opts: SpeedOption[] = [];
-  const add = (id: OptionId, label: string, detail: string, changesLook: boolean, patch: Partial<OutputSettings>, speed: number, parallel: boolean, analysis = auto) =>
-    opts.push({ id, label, detail, changesLook, patch, speed, estSec: est(speed, parallel, analysis) });
+  const add = (id: OptionId, label: string, detail: string, changesLook: boolean, patch: Partial<OutputSettings>, n: number, analysis = auto) =>
+    opts.push({ id, label, detail, changesLook, patch, speed: speeds[n].speed, estSec: est(n, analysis) });
 
-  add("single", "지금 설정 · 한 번에 인코딩", "지금까지와 같은 방식", false, {}, s.single, false);
-  if (s.parallel && tempOk)
-    add("parallel", "지금 설정 · 둘로 나눠 동시에 인코딩", "하드웨어 인코더 2개를 함께 써서 나눠 인코딩한 뒤 이어 붙입니다. 같은 설정·같은 화질입니다", false, { parallel: 2 }, s.parallel, true);
-  const sameBest = opts.reduce((a, b) => (b.estSec < a.estSec ? b : a));
+  add("single", "지금 설정 · 한 번에 인코딩", "나누지 않고 처음부터 끝까지", false, {}, 1);
+  // 나누는 개수: 더 많이 나누는 쪽이 5% 이상 빠를 때만 늘린다
+  let split = 0;
+  if (tempOk && canSplit(o) && dur >= 60)
+    for (const n of Object.keys(speeds).map(Number).filter((x) => x >= 2).sort((a, b) => a - b)) if (!split || est(n) < est(split) * 0.95) split = n;
+  if (split)
+    add("parallel", `지금 설정 · ${split}개로 나눠 동시에 인코딩`, "하드웨어 인코더를 함께 써서 나눠 인코딩한 뒤 이어 붙입니다. 같은 설정·같은 화질입니다", false, { parallel: split }, split);
   // 동시 인코딩이 충분히 빠르지 않으면 쓰지 않는다 (이어 붙이는 시간 포함)
-  const best = sameBest.id === "parallel" && opts[0].estSec - sameBest.estSec < Math.max(opts[0].estSec * PARALLEL_GAIN, 5) ? opts[0] : sameBest;
+  const useSplit = !!split && opts[0].estSec - opts[1].estSec >= Math.max(opts[0].estSec * PARALLEL_GAIN, 5);
+  const best = useSplit ? opts[1] : opts[0];
 
-  if (auto) {
-    const par = best.id === "parallel";
+  if (auto)
     add(
-      par ? "fixed-parallel" : "fixed",
+      useSplit ? "fixed-parallel" : "fixed",
       `자동 화질 대신 고정 비트레이트 ${o.videoBitrateMbps}Mbps`,
       "처음의 시험 인코딩(화질 분석)을 건너뜁니다. 장면에 맞춘 화질 조절은 없습니다",
       true,
-      { autoQuality: undefined, ...(par ? { parallel: 2 } : {}) },
-      best.speed,
-      par,
+      { autoQuality: undefined, ...(useSplit ? { parallel: split } : {}) },
+      useSplit ? split : 1,
       false,
     );
-  }
   const faster = (x: SpeedOption) => best.estSec - x.estSec >= Math.max(best.estSec * MIN_GAIN, MIN_GAIN_SEC);
-  return { options: opts, best: best.id, ask: opts.some((x) => x.changesLook && faster(x)) };
+  return { options: opts, best: best.id, ask: opts.some((x) => x.changesLook && faster(x)), split: split || 1 };
 }
 
 /** 선택을 프로젝트에 적용 (undefined 값은 지운다) */

@@ -133,6 +133,22 @@ export function probeArgs(p: Project, at: number, len: number): string[] {
   return [...body, "-f", "null", "-"];
 }
 
+/**
+ * 원본 디코딩만 재는 명령: 타임라인 at초부터 len초를 하드웨어로 풀어 GPU에 둔 채 버린다 (읽기 + 디코딩 속도).
+ * 한 번에 인코딩할 때의 한계가 디코딩이라, 이 값으로 그 원본의 "한 번에" 속도를 어림한다. 그 자리의 원본 파일도 돌려준다.
+ */
+export function decodeProbeArgs(p: Project, at: number, len: number): { args: string[]; path: string; duration: number } | null {
+  const c = sliceProject(p, at, at + len).clips[0];
+  if (!c) return null;
+  const s = c.segments[0];
+  return {
+    path: c.path,
+    duration: c.duration,
+    args: ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats", "-stats_period", "0.25", "-hwaccel", "videotoolbox", "-hwaccel_output_format", "videotoolbox_vld",
+      "-ss", f(s.start), "-t", f(Math.min(len, s.end - s.start)), "-i", c.path, "-an", "-map", "0:v", "-f", "null", "-"],
+  };
+}
+
 /** 측정 위치: 타임라인에서 len초를 잘라 쓸 수 있는 자리를 비율(0~1)에 가깝게 고른다 (짧은 조각은 건너뜀) */
 export function probeAt(p: Project, frac: number, len: number): number | null {
   const segs = resolveSegments(p.clips);

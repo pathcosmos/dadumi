@@ -11,8 +11,10 @@ const HEAD: Record<Level, string> = {
 
 /** 환경 점검 결과 창. 첫 실행 때와 문제가 있을 때 자동으로, 그 밖에는 도움말 메뉴에서 연다. */
 export function SelfCheck({
-  report, running, askEachTime, notification, modeProblem, onRerun, onApplyRecommend, onClose,
+  report, running, askEachTime, notification, modeProblem, perf, onRerun, onApplyRecommend, onClose,
 }: {
+  /** 이 Mac의 인코딩 성능 (기기 프로필): 측정 중이면 step, 끝났으면 text와 권장 동시 수 */
+  perf: { step: string | null; text: string | null; split: number | null };
   report: CheckReport | null;
   running: boolean;
   askEachTime: boolean;
@@ -50,6 +52,21 @@ export function SelfCheck({
               </div>
             </li>
           ))}
+          {report && (perf.step || perf.text) && (
+            <li className={perf.step ? "info" : "ok"}>
+              <span className="mark">{perf.step ? "…" : MARK.ok}</span>
+              <div>
+                <div><b>인코딩 성능</b> <span className="small dim">{perf.step ? `측정 중 (20초쯤) — ${perf.step}` : perf.text}</span></div>
+                {!perf.step && perf.split !== null && (
+                  <div className="small hint">
+                    {perf.split > 1
+                      ? `이 Mac은 ${perf.split}개로 나눠 동시에 인코딩하는 쪽이 빠릅니다. 큐에 넣을 때 원본에 맞춰 자동으로 고릅니다.`
+                      : "이 Mac은 나누지 않고 한 번에 인코딩하는 쪽이 빠릅니다."}
+                  </div>
+                )}
+              </div>
+            </li>
+          )}
         </ul>
         {modeProblem && (
           <div className="checkfix">
@@ -59,7 +76,7 @@ export function SelfCheck({
         )}
         <div className="checkfoot">
           <span className="small dim mono" title={report?.ffmpegPath}>{report ? report.ffmpegPath.replace(/^.*\/Contents\//, "Dadumi.app/Contents/") : ""}</span>
-          <button onClick={onRerun} disabled={running}>다시 점검</button>
+          <button onClick={onRerun} disabled={running || !!perf.step}>다시 점검</button>
           <button onClick={onClose}>닫기</button>
         </div>
       </div>

@@ -27,7 +27,9 @@ import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalize
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
-import { applyOption, cacheKey, dirOf, isFresh, makePlan, measure, PROBE_WARMUP, type Measure, type Plan, type SpeedOption, type Speeds } from "./core/speedPlan";
+import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, needsReprobe, PROBE_WARMUP, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
+import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
+import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
@@ -117,6 +119,9 @@ export default function App() {
   const [check, setCheck] = useState<CheckReport | null>(null);
   const [checkRunning, setCheckRunning] = useState(false);
   const [checkOpen, setCheckOpen] = useState(false);
+  // 기기 프로필: 이 Mac의 디코더·인코더 처리량 (환경 점검 때 재서 저장)
+  const [profile, setProfile] = useState<DeviceProfile | null>(() => load<DeviceProfile | null>("deviceProfile", null));
+  const [benchStep, setBenchStep] = useState<string | null>(null);
   const [notifyOk, setNotifyOk] = useState<boolean | null>(null);
   const firstRun = useRef(!localStorage.getItem("settings"));
   const info = useMemo(() => (sysInfo && check ? withCheck(sysInfo, check) : sysInfo), [sysInfo, check]);
@@ -578,8 +583,11 @@ export default function App() {
       // 동시 인코딩 경로: 80초 (구간 두 개), 둘로 나눠 동시에
       const cp = E.addSegment(E.addSegment([c], c.id, 100, 140), c.id, 300, 340);
       const pp = E.toProject(cp, E.toMusicRefs(music), E.resolveOutput(settings, cp, `${dir}/smoke-parallel.mp4`));
-      await runner.add({ ...pp, output: { ...pp.output, parallel: 2, vtQuality: 50 } }, "smoke-parallel");
-      await runner.add({ ...pp, output: { ...pp.output, path: `${dir}/smoke-single.mp4`, vtQuality: 50 } }, "smoke-single");
+      // 속도 기억 경로도 함께: 예상 속도와 조건 키를 붙여 넣는다 (끝나면 실제 속도가 기억되는지 확인용)
+      const par = { ...pp, output: { ...pp.output, parallel: 2, vtQuality: 50 } };
+      await runner.add(par, "smoke-parallel", 3.3, cacheKey(par));
+      const one = { ...pp, output: { ...pp.output, path: `${dir}/smoke-single.mp4`, vtQuality: 50 } };
+      await runner.add(one, "smoke-single", 9.9, cacheKey(one));
     });
   }, [clips, music, settings, runner]);
 
@@ -599,12 +607,39 @@ export default function App() {
       const worst = worstLevel(checkRows(r, { askEachTime: settings.askEachTime, notification: n }));
       if (!localStorage.getItem("selfCheckSeen") || worst === "fail") setCheckOpen(true);
       localStorage.setItem("selfCheckSeen", "1");
+      // 기기 프로필: 없거나 오래됐거나 직접 다시 점검할 때, 인코딩이 돌고 있지 않으면 잰다 (20초쯤)
+      const id = `${r.ffmpegPath}|${r.ffmpegVersion ?? ""}`;
+      const have = load<DeviceProfile | null>("deviceProfile", null);
+      const idle = !runner.queue.some((j) => j.status === "running");
+      if (r.hevcError === null && idle && (show || !profileValid(have, id, Date.now()))) {
+        setCheckRunning(false);
+        // 시작하자마자 재면 미리보기 영상을 여는 것과 겹친다: 자동으로 잴 때는 잠깐 기다린다
+        if (!show) await new Promise((res) => setTimeout(res, 5000));
+        if (runner.queue.some((j) => j.status === "running")) return;
+        try {
+          const tmp = await invoke<string>("temp_dir");
+          const p = await runDeviceBench(
+            {
+              run: (args) => invoke<{ ok: boolean; output: string }>("run_ffmpeg", { jobId: "devbench", args }),
+              speed: (runs) => invoke<number>("measure_speed", { runs, warmup: 0.7 }),
+              remove: (path) => invoke("remove_temp_file", { path }),
+            },
+            tmp, id, Date.now(), setBenchStep,
+          );
+          localStorage.setItem("deviceProfile", JSON.stringify(p));
+          setProfile(p);
+        } catch (e) {
+          setNotice(`인코딩 성능 측정 실패: ${String(e instanceof Error ? e.message : e).slice(0, 120)}`);
+        } finally {
+          setBenchStep(null);
+        }
+      } else if (!profileValid(have, id, Date.now())) setProfile(null);
     } catch (e) {
       setError(`환경 점검 실패: ${String(e).slice(0, 200)}`);
     } finally {
       setCheckRunning(false);
     }
-  }, [settings.askEachTime, outDir]);
+  }, [settings.askEachTime, outDir, runner]);
   const checkStarted = useRef(false);
   useEffect(() => {
     // 기본 출력 폴더를 알게 된 뒤 한 번 점검
@@ -666,33 +701,67 @@ export default function App() {
     freeSpace: (dir) => invoke<number | null>("free_space", { dir }),
   };
   /**
-   * 큐에 넣기 전: 이 Mac에서 후보별 속도를 재고(같은 조건으로 잰 값이 있으면 재사용) 가장 빠른 방식을 고른다.
-   * 결과가 같은 방법은 바로 쓰고, 화면이 달라지는 방법이 눈에 띄게 빠르면 물어본다. 취소하면 null.
+   * 큐에 넣기 전: 방식마다 예상 시간을 계산해 가장 빠른 것을 고른다.
+   * 속도값은 같은 조건으로 끝난 작업의 실제 속도 → 기기 프로필 + 원본의 짧은 확인(2~3초) → 직접 측정(10~20초) 순.
+   * 화질이 같은 방법은 바로 쓰고, 화면이 달라지는 방법이 눈에 띄게 빠르면 물어본다. 취소하면 null.
    */
-  const chooseSpeed = async (project: Project): Promise<{ option: SpeedOption | null; speed?: number; note: string } | null> => {
+  const chooseSpeed = async (project: Project): Promise<{ option: SpeedOption | null; speed?: number; key?: string; note: string } | null> => {
     const o = project.output;
     if (o.codec !== "hevc_videotoolbox" && o.codec !== "h264_videotoolbox") return { option: null, note: "" };
+    const now = Date.now();
     const key = cacheKey(project);
-    const cache = load<Record<string, Speeds>>("speedCache", {});
-    let s: Speeds | undefined = isFresh(cache[key], Date.now()) ? cache[key] : undefined;
-    if (!s) {
-      if (queue.some((j) => j.status === "running")) return { option: null, note: " · 인코딩 중이라 속도 측정은 건너뛰었습니다" };
-      setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
-      try {
-        s = await measure(project, measurer, Date.now());
-      } catch (e) {
-        return { option: null, note: ` · 속도 측정 실패(${String(e instanceof Error ? e.message : e).slice(0, 80)}), 한 번에 인코딩합니다` };
-      }
-      localStorage.setItem("speedCache", JSON.stringify({ ...cache, [key]: s }));
+    const book = load<SpeedBook>("speedBook", {});
+    const reprobe = load<Record<string, boolean>>("speedReprobe", {});
+    const speeds: SpeedSet = freshEntries(book[key], now);
+    const busy = queue.some((j) => j.status === "running");
+    const dur = projectDuration(project);
+    const splittable = canSplit(o) && dur >= 60;
+    const prof = profile && o.codec === "hevc_videotoolbox" ? profile : null;
+    let why = "";
+    try {
+      if (!busy && (reprobe[key] || (!prof && !speeds[1]))) {
+        // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐을 때
+        setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
+        const counts = splittable ? [prof ? Math.max(2, suggestedSplit(prof)) : 2] : [];
+        const got = await measure(project, measurer, now, counts);
+        Object.assign(speeds, got);
+        localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: { ...(book[key] ?? {}), ...got } }));
+        const { [key]: _done, ...rest } = reprobe;
+        localStorage.setItem("speedReprobe", JSON.stringify(rest));
+        why = "직접 잰 값";
+      } else if (prof && (!speeds[1] || (splittable && !Object.keys(speeds).some((n) => Number(n) >= 2)))) {
+        // 기기 프로필로 계산. 인코딩이 돌고 있지 않으면 이 원본의 디코딩·읽기 속도를 짧게 확인해 반영한다
+        const cond: Parameters<typeof modelSpeeds>[1] = { outPx: o.width * o.height * fpsOf(o) };
+        const at = probeAt(project, 0.5, 4);
+        const dp = !busy && at !== null ? decodeProbeArgs(project, at, 4) : null;
+        if (dp) {
+          setNotice("원본 읽기·디코딩 속도 확인 중… (2~3초)");
+          cond.decode = await measurer.speed([dp.args]).catch(() => undefined);
+          if (splittable) {
+            const rs = await invoke<{ mbps: number; size: number }>("read_speed", { path: dp.path, streams: 2 }).catch(() => null);
+            const mbPerSec = rs ? rs.size / 1e6 / Math.max(1, dp.duration) : 0;
+            if (rs && mbPerSec > 0 && Number.isFinite(rs.mbps)) cond.readCap = (n) => (n >= 2 ? rs.mbps / mbPerSec : undefined);
+          }
+        }
+        const model = modelSpeeds(prof, cond);
+        for (const [n, v] of Object.entries(model)) if (!speeds[Number(n)] && (Number(n) === 1 || splittable)) speeds[Number(n)] = { speed: v, at: now, from: "model" };
+        why = dp ? "기기 프로필 + 원본 확인" : "기기 프로필";
+      } else if (speeds[1]) why = "지난 작업의 실제 속도";
+    } catch (e) {
+      if (!speeds[1]) return { option: null, note: ` · 속도 측정 실패(${String(e instanceof Error ? e.message : e).slice(0, 80)}), 한 번에 인코딩합니다` };
     }
+    if (!speeds[1]) return { option: null, note: busy ? " · 인코딩 중이고 이 조건의 기록이 없어 한 번에 인코딩합니다" : "" };
+    const needJoin = Object.entries(speeds).some(([n, e]) => Number(n) >= 2 && !e.inclJoin);
+    const write = needJoin ? await measurer.writeSpeed(dirOf(o.path)).catch(() => undefined) : undefined;
     const freeTemp = await invoke<number | null>("free_space", { dir: await invoke<string>("temp_dir") }).catch(() => null);
     const analysis = learnedSpeed(queue).analysis;
-    const plan = makePlan(project, s, analysis, freeTemp);
+    const plan = makePlan(project, speeds, analysis, freeTemp, write);
     const best = plan.options.find((x) => x.id === plan.best)!;
     const single = plan.options[0];
     let pick: SpeedOption | null = best;
     if (plan.ask) {
-      const where = `원본 ${project.clips[0].path.startsWith("/Volumes/") ? project.clips[0].path.split("/")[2] : "내장 디스크"} → 출력 ${dirOf(o.path)}`;
+      const src = project.clips[0].path.startsWith("/Volumes/") ? project.clips[0].path.split("/")[2] : "내장 디스크";
+      const where = `원본 ${src} → 출력 ${dirOf(o.path)} · ${why}${prof ? ` · 이 Mac: 디코더 ${prof.dec[0].toFixed(1)}배, 인코더 ${Math.max(...prof.enc).toFixed(1)}배(4K60)` : ""}`;
       setNotice(null);
       pick = await new Promise<SpeedOption | null>((resolve) => setSpeedAsk({ plan, where, resolve }));
       setSpeedAsk(null);
@@ -700,11 +769,11 @@ export default function App() {
     }
     const auto = !!o.autoQuality && !(pick.id === "fixed" || pick.id === "fixed-parallel");
     const encodeSec = pick.estSec - (auto ? analysis : 0);
-    const speed = projectDuration(project) / Math.max(1, encodeSec);
+    const speed = dur / Math.max(1, encodeSec);
     const pct = Math.round((1 - pick.estSec / single.estSec) * 100);
     const note =
-      pick.id === "single" ? "" : pick.id === "parallel" ? ` · 둘로 나눠 동시에 인코딩 (이 Mac에서 재 보니 약 ${pct}% 빠름, 화질 동일)` : ` · ${pick.label} (약 ${pct}% 빠름)`;
-    return { option: pick, speed, note };
+      pick.id === "single" ? "" : pick.id === "parallel" ? ` · ${plan.split}개로 나눠 동시에 인코딩 (${why} 기준 약 ${pct}% 빠름, 화질 동일)` : ` · ${pick.label} (약 ${pct}% 빠름)`;
+    return { option: pick, speed, key, note };
   };
 
   const enqueue = async () => {
@@ -716,7 +785,7 @@ export default function App() {
       const project = makeProject(clips, path);
       const choice = await chooseSpeed(project);
       if (!choice) return setNotice("큐에 추가하지 않았습니다");
-      await runner.add(choice.option ? applyOption(project, choice.option) : project, projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path), choice.speed);
+      await runner.add(choice.option ? applyOption(project, choice.option) : project, projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path), choice.speed, choice.key);
       setNotice(`큐에 추가됨: ${E.basename(path)}${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
       setError(null);
     } catch (e) {
@@ -753,7 +822,7 @@ export default function App() {
         let project = choice.option ? applyOption(j.project, choice.option) : j.project;
         // 1분 안쪽 짧은 클립은 나눠 봐야 이득이 없다
         if (project.output.parallel && projectDuration(project) < 60) project = { ...project, output: { ...project.output, parallel: undefined } };
-        await runner.add(project, E.basename(j.path), choice.speed);
+        await runner.add(project, E.basename(j.path), choice.speed, cacheKey(project));
         n++;
       }
       setNotice(`큐에 ${n}개 작업 추가됨${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
@@ -770,6 +839,17 @@ export default function App() {
     const changed = queue.filter((j) => prev.has(j.id) && prev.get(j.id) === "running" && (j.status === "done" || j.status === "failed"));
     prevStatus.current = new Map(queue.map((j) => [j.id, j.status]));
     if (!changed.length) return;
+    // 끝난 작업의 실제 처리 속도를 조건별로 기억한다. 예상과 많이 달랐으면 다음에 직접 다시 잰다
+    let book = load<SpeedBook>("speedBook", {});
+    const reprobe = load<Record<string, boolean>>("speedReprobe", {});
+    for (const j of changed) {
+      if (j.status !== "done" || !j.speedKey || !j.encodeStartedAt || !j.finishedAt) continue;
+      const actual = projectDuration(j.project) / Math.max(0.5, (j.finishedAt - j.encodeStartedAt) / 1000);
+      book = learn(book, j.speedKey, j.project.output.parallel ?? 1, actual, j.finishedAt);
+      if (needsReprobe(j.expectedSpeed, actual)) reprobe[j.speedKey] = true;
+    }
+    localStorage.setItem("speedBook", JSON.stringify(book));
+    localStorage.setItem("speedReprobe", JSON.stringify(reprobe));
     void (async () => {
       let granted = await isPermissionGranted();
       if (!granted) granted = (await requestPermission()) === "granted";
@@ -911,6 +991,7 @@ export default function App() {
         askEachTime={settings.askEachTime}
         notification={notifyOk}
         modeProblem={problem}
+        perf={{ step: benchStep, text: profile ? describeProfile(profile) : null, split: profile ? suggestedSplit(profile) : null }}
         onRerun={() => void runCheck(true)}
         onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
         onClose={() => setCheckOpen(false)}

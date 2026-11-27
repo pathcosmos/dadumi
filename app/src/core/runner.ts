@@ -99,9 +99,9 @@ export class QueueRunner {
   }
 
   /** expectedSpeed: 큐에 넣을 때 이 Mac에서 잰 처리 속도(영상 초/실제 초) — 남은 시간 추정용 */
-  add(project: Project, name: string, expectedSpeed?: number): Promise<void> {
+  add(project: Project, name: string, expectedSpeed?: number, speedKey?: string): Promise<void> {
     const id = `${this.now()}-${this.seq++}`;
-    return this.update((q) => Q.enqueue(q, project, name, id, this.now(), expectedSpeed));
+    return this.update((q) => Q.enqueue(q, project, name, id, this.now(), expectedSpeed, speedKey));
   }
 
   async cancel(id: string): Promise<void> {

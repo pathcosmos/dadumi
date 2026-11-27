@@ -442,6 +442,63 @@ async fn write_speed(dir: String) -> Result<f64, String> {
     .map_err(|e| e.to_string())?
 }
 
+#[derive(Serialize)]
+struct ReadSpeed {
+    /// 동시에 읽은 전체 속도 (MB/s)
+    mbps: f64,
+    /// 파일 크기 (바이트)
+    size: u64,
+}
+
+/// 원본 파일 읽기 속도: 서로 떨어진 `streams`곳에서 동시에 32MB씩, 캐시를 쓰지 않고 1MB 단위로 읽는다.
+/// 느린 카드·네트워크 원본에서 나눠 인코딩할 때 읽기가 따라오는지 판단하는 데 쓴다 (1초 안팎).
+#[tauri::command]
+async fn read_speed(path: String, streams: u32) -> Result<ReadSpeed, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        use std::io::{Read, Seek, SeekFrom};
+        use std::os::fd::AsRawFd;
+        const CHUNK: u64 = 32 << 20;
+        let size = std::fs::metadata(&path).map_err(|e| e.to_string())?.len();
+        let n = streams.clamp(1, 4) as u64;
+        if size < CHUNK * (n + 1) {
+            return Ok(ReadSpeed { mbps: f64::INFINITY, size });
+        }
+        // 실행마다 다른 자리 (같은 자리를 다시 읽지 않게)
+        let jitter = (std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.subsec_nanos()).unwrap_or(0) as u64) % (size / (2 * n));
+        let start = std::time::Instant::now();
+        let handles: Vec<_> = (0..n)
+            .map(|i| {
+                let p = path.clone();
+                let off = ((size / n) * i + jitter).min(size - CHUNK);
+                std::thread::spawn(move || -> std::io::Result<u64> {
+                    let mut f = std::fs::File::open(&p)?;
+                    unsafe {
+                        libc::fcntl(f.as_raw_fd(), libc::F_NOCACHE, 1);
+                    }
+                    f.seek(SeekFrom::Start(off))?;
+                    let mut buf = vec![0u8; 1 << 20];
+                    let mut got = 0u64;
+                    while got < CHUNK {
+                        let k = f.read(&mut buf)?;
+                        if k == 0 {
+                            break;
+                        }
+                        got += k as u64;
+                    }
+                    Ok(got)
+                })
+            })
+            .collect();
+        let mut total = 0u64;
+        for h in handles {
+            total += h.join().map_err(|_| "읽기 스레드 오류".to_string())?.map_err(|e| e.to_string())?;
+        }
+        Ok(ReadSpeed { mbps: total as f64 / 1e6 / start.elapsed().as_secs_f64().max(1e-3), size })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// 패스들을 순서대로 실행하고(마지막이 최종 출력) `render-progress` 이벤트로 전체 진행률을 보낸다.
 /// 인자 배열은 TS 명령 생성기가 만든다. 2-pass 로그 파일은 끝난 뒤 정리한다.
 #[tauri::command]
@@ -1185,7 +1242,7 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
-            remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, set_busy, read_project_file, write_project_file,
+            remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
         ])
         .build(tauri::generate_context!())

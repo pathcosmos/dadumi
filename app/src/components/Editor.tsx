@@ -71,6 +71,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   /** 파일을 여는 중인 플레이어: 열리면 갈 위치 */
   const pending = useRef<({ source: number; play: boolean } | null)[]>(Array(SLOTS).fill(null));
   const active = useRef(0);
+  /** 플레이어마다 마지막으로 가려던 위치 (다시 열었을 때 그 자리로) */
+  const want = useRef<({ source: number; play: boolean } | null)[]>(Array(SLOTS).fill(null));
+  /** 다시 열기 감시: 언제부터 기다렸는지, 몇 번 시도했는지 */
+  const watch = useRef(Array.from({ length: SLOTS }, () => ({ since: 0, tries: 0 })));
   const [, rerender] = useState(0);
   /** 지금 보이는 플레이어 */
   const video = useMemo(() => ({ get current() { return vids.current[active.current] ?? null; } }), []);
@@ -115,6 +119,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   const seekSlot = useCallback((k: number, source: number, play: boolean) => {
     const v = vids.current[k];
     const path = slots.current[k].path;
+    want.current[k] = { source, play: false };
     // 그 파일이 이미 열려 있으면 바로 이동, 아니면 열린 뒤(loadedmetadata) 이동
     if (!v || !path || v.getAttribute("src") !== convertFileSrc(path) || v.readyState < 1) {
       pending.current[k] = { source, play };
@@ -181,6 +186,28 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       if (p.play && k === active.current) void v.play();
     });
   });
+
+  // 영상이 열리지 않고 멈춰 있으면 다시 연다. 하드웨어 인코딩이 돌고 있을 때(인코딩 중, 기기 측정 중) 영상을 열면
+  // 열기에 실패하거나 첫 장면이 나오지 않은 채 검게 남는 일이 있다. 기다리는 시간은 3초부터 두 배씩(최대 30초).
+  useEffect(() => {
+    const id = setInterval(() => {
+      const now = Date.now();
+      slots.current.forEach((sl, k) => {
+        const v = vids.current[k];
+        const w = watch.current[k];
+        if (!v || !sl.path) return;
+        if (!v.error && v.readyState >= 2) return void (watch.current[k] = { since: 0, tries: 0 }); // 장면이 나와 있음
+        if (!w.since) return void (w.since = now);
+        // 이동(탐색) 중이면 조금 더 기다린다 (끄는 동안 잠깐 비는 것은 정상)
+        if (now - w.since < Math.min(30000, (v.seeking && !v.error ? 6000 : 3000) * 2 ** w.tries)) return;
+        w.since = now;
+        w.tries++;
+        pending.current[k] = null;
+        v.load();
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, []);
 
   // 편집으로 타임라인이 바뀌면 위치를 유지하며 다시 맞추고, 번호가 바뀐 선택은 해제
   useEffect(() => {
@@ -458,8 +485,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
               style={f ? { filter: f } : undefined}
               src={sl.path ? convertFileSrc(sl.path) : undefined}
               onLoadedMetadata={(e) => {
-                const p = pending.current[k];
+                const p = pending.current[k] ?? want.current[k]; // 다시 연 경우엔 마지막으로 가려던 위치로
                 pending.current[k] = null;
+                watch.current[k].since = Date.now(); // 장면이 나올 때까지 계속 지켜본다
                 if (!p) return;
                 e.currentTarget.currentTime = p.source;
                 if (p.play && k === active.current) void e.currentTarget.play();
