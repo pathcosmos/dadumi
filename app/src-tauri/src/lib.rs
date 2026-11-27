@@ -513,32 +513,87 @@ fn write_temp_text(path: String, content: String) -> Result<(), String> {
     std::fs::write(in_work_dir(&path)?, content).map_err(|e| e.to_string())
 }
 
-/// 폴더 쓰기 속도(MB/s): 64MB를 써서 디스크까지 내린 시간을 잰다 (NAS·외장 드라이브 판단용). 쓴 파일은 지운다
+/// 파일을 디스크(또는 NAS)까지 내린다. macOS의 `sync_all`(F_FULLFSYNC)은 SMB 같은 네트워크 볼륨에서
+/// "Operation not supported"로 실패하므로 그때는 보통의 fsync로 내린다 (문서 13절)
+fn flush_to_disk(f: &std::fs::File) -> std::io::Result<()> {
+    match f.sync_all() {
+        Err(e) if matches!(e.raw_os_error(), Some(libc::ENOTSUP) | Some(libc::EINVAL) | Some(libc::ENOTTY)) => {
+            use std::os::fd::AsRawFd;
+            if unsafe { libc::fsync(f.as_raw_fd()) } == 0 {
+                Ok(())
+            } else {
+                Err(std::io::Error::last_os_error())
+            }
+        }
+        r => r,
+    }
+}
+
+/// 폴더 쓰기 속도(MB/s): 64MB를 써서 디스크까지 내린 시간을 잰다 (NAS·외장 드라이브 판단용).
+/// 시험 파일은 출력 폴더 안의 숨김 하위 폴더에 쓰고, 끝나면 그 폴더를 통째로 지운다 (성공·실패와 상관없이).
+fn measure_write(dir: &std::path::Path) -> Result<f64, String> {
+    use std::io::Write;
+    if !dir.is_dir() {
+        return Err("폴더가 없습니다".to_string());
+    }
+    let name = format!(".dadumi-speedtest-{}", std::process::id());
+    let sub = dir.join(&name);
+    if let Err(e) = std::fs::create_dir(&sub) {
+        if e.kind() != std::io::ErrorKind::AlreadyExists {
+            return Err(e.to_string());
+        }
+    }
+    let p = sub.join("t");
+    let buf = vec![0x5au8; 4 << 20];
+    let t = std::time::Instant::now();
+    let res = (|| -> std::io::Result<()> {
+        let mut f = std::fs::File::create(&p)?;
+        for _ in 0..16 {
+            f.write_all(&buf)?;
+        }
+        flush_to_disk(&f)
+    })();
+    let secs = t.elapsed().as_secs_f64();
+    let _ = std::fs::remove_file(&p);
+    let sidecar = dir.join(format!("._{name}"));
+    if !clean_test_dir(&sub, &sidecar, 15) {
+        // SMB가 아직 놓지 않았으면 잠시 뒤에 다시 지운다 (앱을 기다리게 하지 않음)
+        std::thread::spawn(move || {
+            if !clean_test_dir(&sub, &sidecar, 24 * 5) {
+                eprintln!("write_speed: 시험 폴더를 지우지 못함 {}", sub.display());
+            }
+        });
+    }
+    res.map_err(|e| e.to_string())?;
+    Ok(64.0 / secs.max(1e-3))
+}
+
+/// 쓰기 시험 폴더를 지운다. 안의 것은 모두 이 시험이 만든 것이다: 시험 파일, SMB가 확장 속성을 담는 짝 파일(`._t`),
+/// 열린 채 지워진 파일을 SMB가 바꿔 둔 `.smbdelete…`와 그 짝 파일 (13절: 출력 폴더에 `._.smbdelete…`가 남은 적이 있다).
+/// 지워질 때까지 200ms 간격으로 tries번 다시 시도한다. 폴더 자체의 짝 파일(`._.dadumi-speedtest-…`)도 지운다.
+fn clean_test_dir(sub: &std::path::Path, sidecar: &std::path::Path, tries: u32) -> bool {
+    for i in 0..tries {
+        if let Ok(rd) = std::fs::read_dir(sub) {
+            for e in rd.flatten() {
+                let _ = std::fs::remove_file(e.path());
+            }
+        }
+        if std::fs::remove_dir(sub).is_ok() || !sub.exists() {
+            let _ = std::fs::remove_file(sidecar);
+            return true;
+        }
+        if i + 1 < tries {
+            std::thread::sleep(std::time::Duration::from_millis(200));
+        }
+    }
+    false
+}
+
 #[tauri::command]
 async fn write_speed(dir: String) -> Result<f64, String> {
-    tauri::async_runtime::spawn_blocking(move || {
-        use std::io::Write;
-        let d = std::path::PathBuf::from(&dir);
-        if !d.is_dir() {
-            return Err("폴더가 없습니다".to_string());
-        }
-        let p = d.join(format!(".dadumi-speedtest-{}", std::process::id()));
-        let buf = vec![0x5au8; 4 << 20];
-        let t = std::time::Instant::now();
-        let res = (|| -> std::io::Result<()> {
-            let mut f = std::fs::File::create(&p)?;
-            for _ in 0..16 {
-                f.write_all(&buf)?;
-            }
-            f.sync_all()
-        })();
-        let secs = t.elapsed().as_secs_f64();
-        let _ = std::fs::remove_file(&p);
-        res.map_err(|e| e.to_string())?;
-        Ok(64.0 / secs.max(1e-3))
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || measure_write(std::path::Path::new(&dir)))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 #[derive(Serialize)]
@@ -1054,6 +1109,22 @@ fn smoke_dir() -> Option<String> {
     std::env::var("DADUMI_SMOKE_DIR").ok().filter(|d| !d.is_empty())
 }
 
+/// 검증용: 시험 모드에서 돌릴 시나리오 (DADUMI_SMOKE_SCENARIO: h264 / long / cancel). 없으면 기본 작업 3개
+#[tauri::command]
+fn smoke_scenario() -> Option<String> {
+    std::env::var("DADUMI_SMOKE_SCENARIO").ok().filter(|d| !d.is_empty())
+}
+
+/// 검증용: 시험 모드의 기록 한 줄을 DADUMI_SMOKE_LOG 파일에 덧붙인다 (시험 모드가 아니면 아무것도 하지 않음)
+#[tauri::command]
+fn smoke_log(line: String) {
+    use std::io::Write;
+    let Some(path) = smoke_dir().and(std::env::var("DADUMI_SMOKE_LOG").ok().filter(|p| !p.is_empty())) else { return };
+    if let Ok(mut f) = std::fs::OpenOptions::new().create(true).append(true).open(path) {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
 // ───────── 프로젝트 파일 ─────────
 
 /// 프로젝트 파일 확장자. 이전 이름(MiniCut) 때 만든 .minicut 파일도 열고 저장할 수 있다.
@@ -1443,7 +1514,7 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
-            probe, tool_info, startup_files, smoke_dir, render, run_ffmpeg, cancel_render, temp_dir, file_size,
+            probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
@@ -1466,6 +1537,56 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn write_speed_measures_and_leaves_no_file() {
+        let d = std::env::temp_dir().join(format!("dadumi-ws-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let mbps = measure_write(&d).unwrap();
+        assert!(mbps > 1.0, "{mbps}");
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0);
+        assert!(measure_write(&d.join("없음")).is_err());
+        std::fs::remove_dir(&d).unwrap();
+    }
+
+    /// 네트워크 볼륨에서: DADUMI_TEST_WRITE_DIR=<NAS 폴더> cargo test write_speed_on_dir (없으면 건너뜀)
+    #[test]
+    fn write_speed_on_dir() {
+        let Ok(d) = std::env::var("DADUMI_TEST_WRITE_DIR") else { return };
+        let d = std::path::PathBuf::from(d);
+        let before = std::fs::read_dir(&d).unwrap().count();
+        let mbps = measure_write(&d).unwrap();
+        eprintln!("write {mbps:.0} MB/s");
+        assert!(mbps > 1.0);
+        assert_eq!(std::fs::read_dir(&d).unwrap().count(), before);
+    }
+
+    #[test]
+    fn test_dir_cleanup_removes_smb_leftovers() {
+        let base = std::env::temp_dir().join(format!("dadumi-clean-{}", std::process::id()));
+        let sub = base.join(".dadumi-speedtest-1");
+        std::fs::create_dir_all(&sub).unwrap();
+        // SMB가 남길 수 있는 것들을 흉내 낸다
+        for f in ["t", "._t", ".smbdeleteAAA42b0004", "._.smbdeleteAAA42b0004"] {
+            std::fs::write(sub.join(f), b"x").unwrap();
+        }
+        let sidecar = base.join("._.dadumi-speedtest-1");
+        std::fs::write(&sidecar, b"x").unwrap();
+        std::fs::write(base.join("사용자 파일.mp4"), b"x").unwrap();
+        assert!(clean_test_dir(&sub, &sidecar, 3));
+        let left: Vec<_> = std::fs::read_dir(&base).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        assert_eq!(left, vec!["사용자 파일.mp4".to_string()]); // 시험 폴더 밖의 파일은 그대로
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn flush_to_disk_works_on_local_file() {
+        let p = std::env::temp_dir().join(format!("dadumi-flush-{}", std::process::id()));
+        let f = std::fs::File::create(&p).unwrap();
+        flush_to_disk(&f).unwrap();
+        drop(f);
+        std::fs::remove_file(&p).unwrap();
+    }
+
     use super::*;
 
     #[test]

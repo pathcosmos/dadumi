@@ -121,7 +121,7 @@ cd app && pnpm vitest run
 cd app/src-tauri && cargo test
 ```
 
-**이 Mac에서의 정상 결과 (2026-11-27):** vitest 25개 파일 중 18개 통과·7개 건너뜀, 테스트 182개 통과·9개 건너뜀. cargo 19개 통과.
+**이 Mac에서의 정상 결과 (2026-11-28):** vitest 25개 파일 중 18개 통과·7개 건너뜀, 테스트 185개 통과·9개 건너뜀. cargo 23개 통과.
 
 - 몇몇 테스트는 PATH의 `ffmpeg`로 실제 인코딩을 한다 (`parallel.test.ts`의 동시 인코딩·59.94fps 이음새, `e2e-music`, `e2e-audio`).
   **ffmpeg가 없거나 VideoToolbox HEVC가 없으면 건너뛰어 통과처럼 보인다.** 건너뜀 수가 9보다 많으면 2절의 ffmpeg 확인부터 한다.
@@ -173,6 +173,23 @@ open --env DADUMI_SMOKE_DIR=<시험 출력 폴더> app/src-tauri/target/release/
 5. 큐의 결과는 `queue.json`(앱 데이터)에서 읽는다. 끝나면 앱을 끄고, 백업으로 앱 데이터를 되돌리고, 시험 출력을 지운다.
    지울 때는 변수를 펼친 경로가 아니라 실제 경로를 쓴다.
 
+**시나리오** (`DADUMI_SMOKE_SCENARIO`, 기록은 `DADUMI_SMOKE_LOG` 파일에 한 줄씩. encode-optimization-plan.md 13절에서 씀).
+큐에 넣을 때의 방식 선택(`chooseSpeed`)을 실제 앱 그대로 거치고, 고른 방식·선택지별 예상 시간·걸린 시간을 기록한다.
+
+| 값 | 하는 일 |
+|---|---|
+| `h264` | H.264 하드웨어 출력 80초: 직접 측정 경로로 방식을 고른 뒤 둘로 나눠 / 한 번에 |
+| `long` | 지금 프로젝트 전체를 한 번에 / 나눠서 (같은 시점의 예상 시간으로). 첫 작업 인코딩 60초째에 80초 작업 두 개(HEVC, H.264)를 큐에 넣음 |
+| `cancel` | 80초 한 번에 인코딩을 15초째 취소하고 이어서 성공하는 작업, 3회 |
+| `plan` | 기기 측정이 끝나기를 기다렸다가 지금 프로젝트 전체로 방식만 고른다 (인코딩 없음) |
+| `writes` | 출력 폴더 쓰기 시험 20번 (시험 파일이 남는지 확인용) |
+
+```bash
+DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<기록 파일> app/src-tauri/target/release/bundle/macos/Dadumi.app/Contents/MacOS/dadumi
+```
+
+셸에서 실행 파일을 직접 띄우면 셸의 이동식 볼륨 권한을 물려받아, 화면이 잠겨 있어도 SD카드 원본을 열 수 있다 (6절).
+
 ## 6. 새 Mac에서 주의할 것
 
 - **권한**: 개발 빌드는 임시(ad-hoc) 서명이라 **빌드할 때마다** macOS가 다른 앱으로 보고 이동식 볼륨(SD카드)·네트워크 볼륨·알림 권한을 다시 묻는다.
@@ -193,7 +210,7 @@ open --env DADUMI_SMOKE_DIR=<시험 출력 폴더> app/src-tauri/target/release/
 - [ ] `xcode-select -p` 경로가 나온다
 - [ ] `node -v`, `pnpm -v`, `cargo -V`, `python3 -V`, `ffmpeg -version`, `gh auth status`
 - [ ] `ffmpeg -encoders`에 `hevc_videotoolbox`, `-filters`에 `libvmaf`
-- [ ] `cd app && pnpm install && pnpm vitest run` — 182 통과, 건너뜀 9
-- [ ] `cd app/src-tauri && cargo test` — 19 통과
+- [ ] `cd app && pnpm install && pnpm vitest run` — 185 통과, 건너뜀 9
+- [ ] `cd app/src-tauri && cargo test` — 23 통과
 - [ ] `pnpm build:app` 후 앱을 열어 환경 점검이 모두 통과하고 기기 프로필이 잡힌다
 - [ ] (필요하면) 배포용 LGPL ffmpeg로 빌드해 `verify-ffmpeg.sh` 통과

@@ -197,6 +197,63 @@ describe("QueueRunner", () => {
     expect(r.queue.map((j) => j.status)).toEqual(["done", "queued"]); // 진행 중이던 건 끝까지, 다음은 대기
   });
 
+  it("측정하는 동안은 새 작업을 시작하지 않고, 측정은 하나씩 차례로 돈다", async () => {
+    const f = fake();
+    const r = new QueueRunner(f.be);
+    await r.init({ paused: true });
+    await r.add(proj("a"), "a");
+    const order: string[] = [];
+    let endFirst = () => {};
+    const first = r.whileMeasuring(() => new Promise<void>((res) => { order.push("1 시작"); endFirst = () => { order.push("1 끝"); res(); }; }));
+    const second = r.whileMeasuring(async () => void order.push("2 시작"));
+    await r.setPaused(false); // 측정 중에 "인코딩 시작"을 눌러도
+    await settle();
+    expect(r.isMeasuring).toBe(true);
+    expect(f.started).toHaveLength(0); // 기다린다
+    expect(order).toEqual(["1 시작"]); // 두 번째 측정도 첫 번째가 끝날 때까지 기다린다
+    endFirst();
+    await first;
+    await second;
+    await settle();
+    expect(order).toEqual(["1 시작", "1 끝", "2 시작"]);
+    expect(r.isMeasuring).toBe(false);
+    expect(f.started).toHaveLength(1); // 측정이 끝나면 미뤄 둔 작업을 시작
+  });
+
+  it("측정이 실패해도 다음 측정과 대기 작업은 이어진다", async () => {
+    const f = fake();
+    const r = new QueueRunner(f.be);
+    await r.init({ paused: false });
+    const bad = r.whileMeasuring(async () => { throw new Error("측정 실패"); });
+    await r.add(proj("a"), "a");
+    await expect(bad).rejects.toThrow("측정 실패");
+    await expect(r.whileMeasuring(async () => 7)).resolves.toBe(7);
+    await settle();
+    expect(f.started).toHaveLength(1);
+  });
+
+  it("멈춘 측정은 정한 시간이 지나면 큐와 다음 측정을 놓아준다", async () => {
+    const f = fake();
+    const r = new QueueRunner(f.be);
+    await r.init({ paused: false });
+    void r.whileMeasuring(() => new Promise(() => {}), 30); // 끝나지 않는 측정
+    await r.add(proj("a"), "a");
+    await settle();
+    expect(f.started).toHaveLength(0);
+    let started2 = false;
+    let end2 = () => {};
+    const next = r.whileMeasuring(() => new Promise<string>((res) => { started2 = true; end2 = () => res("다음"); }), 1000);
+    await new Promise((res) => setTimeout(res, 60));
+    await settle();
+    expect(started2).toBe(true); // 멈춘 측정 뒤의 측정도 시작된다
+    expect(f.started).toHaveLength(0); // 다음 측정이 도는 동안은 여전히 기다림
+    end2();
+    await expect(next).resolves.toBe("다음");
+    await settle();
+    expect(r.isMeasuring).toBe(false);
+    expect(f.started).toHaveLength(1);
+  });
+
   it("init 전 상태 변경이 저장된 큐를 덮어쓰지 않는다", async () => {
     const f = fake();
     const r1 = new QueueRunner(f.be);

@@ -43,6 +43,9 @@ export interface Backend {
  * 큐에 넣는다고 바로 시작하지 않는다: 사용자가 "인코딩 시작"을 누르면(setPaused(false)) 대기 작업을 차례로 처리하고,
  * 대기 작업이 다 끝나면 다시 멈춘 상태로 돌아가 다음에 넣는 작업도 시작을 기다린다.
  */
+/** 측정 하나가 큐를 붙잡아 둘 수 있는 최대 시간 (기기 측정 약 20초, 큐에 넣을 때의 측정 10~20초) */
+export const MEASURE_HOLD_MS = 120_000;
+
 export class QueueRunner {
   private q: Q.Queue = [];
   private listeners = new Set<(q: Q.Queue) => void>();
@@ -51,6 +54,8 @@ export class QueueRunner {
   private paused = true;
   private ranSinceStart = false;
   private ready = false; // init(큐 파일 로드) 전에는 저장하지 않는다 — 빈 큐로 덮어쓰기 방지
+  private holds = 0;
+  private measuring: Promise<unknown> = Promise.resolve();
 
   constructor(
     private be: Backend,
@@ -65,6 +70,39 @@ export class QueueRunner {
   setPaused(v: boolean): Promise<void> {
     this.paused = v;
     return this.update((q) => q);
+  }
+
+  /**
+   * 측정(기기 프로필, 큐에 넣을 때의 속도 측정)을 하나씩 차례로 돌리고, 도는 동안 새 작업을 시작하지 않는다.
+   * 측정과 인코딩(또는 측정끼리)이 겹치면 측정값이 틀어지고(며칠씩 기억한다) 인코딩도 느려진다 (문서 13절).
+   * 이미 돌고 있는 작업은 부르는 쪽에서 확인한다. 측정이 끝나면 미뤄 둔 작업을 시작한다.
+   */
+  whileMeasuring<T>(work: () => Promise<T>, maxMs = MEASURE_HOLD_MS): Promise<T> {
+    this.holds++;
+    let release!: () => void;
+    const released = new Promise<void>((r) => (release = r));
+    // 측정이 멈춰도(원본 디스크가 응답하지 않는 등) 큐와 다음 측정을 붙잡아 두지 않게, 시작하고 maxMs가 지나면 놓아준다
+    const start = async () => {
+      const t = setTimeout(release, maxMs);
+      try {
+        return await work();
+      } finally {
+        clearTimeout(t);
+        release();
+      }
+    };
+    const run = this.measuring.then(start, start);
+    this.measuring = released;
+    void released.then(() => {
+      this.holds--;
+      return this.update((q) => q);
+    });
+    return run;
+  }
+
+  /** 측정 중이라 대기 작업 시작을 미루고 있는지 */
+  get isMeasuring(): boolean {
+    return this.holds > 0;
   }
 
   get queue(): Q.Queue {
@@ -133,7 +171,7 @@ export class QueueRunner {
 
   /** 실행 중인 게 없고 대기 작업이 있으면 하나 시작 (분석은 오래 걸리므로 기다리지 않고 분리 실행) */
   private pump(): void {
-    if (this.paused || Q.isBusy(this.q)) return;
+    if (this.paused || this.holds > 0 || Q.isBusy(this.q)) return;
     const next = Q.nextQueued(this.q);
     if (!next) {
       // 시작한 뒤 대기 작업을 다 처리했으면 다시 시작을 기다린다 (다음에 넣는 작업이 저절로 시작되지 않게)
