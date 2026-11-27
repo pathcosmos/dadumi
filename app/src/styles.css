@@ -104,6 +104,15 @@ button.danger { background: #b8324f; border-color: #e8618c; }
 .cpiece .h-start { left: 0; } .cpiece .h-end { right: 0; }
 .cpiece .h:hover { background: #ffffff55; }
 .cpiece.trimming { outline: 2px dashed #fff; outline-offset: -2px; }
+.ccomp { position: absolute; top: 0; bottom: 0; border: 2px solid #ffffffcc; border-radius: 5px; pointer-events: none; z-index: 2; box-shadow: 0 0 0 1px #0006; }
+.cpiece.in-comp { opacity: .92; box-shadow: inset -1px 0 0 #16181d55, inset 1px 0 0 #16181d55; }
+.clip.compound-clip { border-left: 3px solid #ffffffaa; }
+.clip .cbadge { font-size: 11px; opacity: .8; }
+.clip .members { margin: 2px 0 2px 14px; }
+.clip .members summary { cursor: pointer; width: fit-content; }
+.clip .members ul { list-style: none; margin: 2px 0 0; padding: 0; }
+.clip .members li { display: flex; justify-content: space-between; gap: 8px; }
+.clip .members .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cpiece > span { pointer-events: none; overflow: hidden; text-overflow: ellipsis; }
 .mtrack { position: relative; height: 24px; background: #20242d; border-radius: 4px; }
 .mpiece { position: absolute; top: 3px; bottom: 3px; background: #9b7dff; border-radius: 3px; box-shadow: inset -1px 0 0 #16181d; color: #0d0f13; font-size: 10px; padding: 0 4px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; }

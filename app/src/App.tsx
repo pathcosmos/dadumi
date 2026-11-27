@@ -17,13 +17,13 @@ import { ProjectBar } from "./components/ProjectBar";
 import { EnqueueBar } from "./components/EnqueueBar";
 import { ErrorBanner } from "./components/ErrorBanner";
 import { ColorCompare } from "./components/ColorCompare";
-import { COLOR_STYLES, colorParams, cssFilter, describe as describeColor, isIdentity, resolveStyle, summarize, type ColorStats } from "./core/color";
+import { COLOR_STYLES, colorParams, cssFilter, describe as describeColor, isIdentity, resolveStyle, summarize, unitStats, type ColorStats } from "./core/color";
 import type { Queue } from "./core/queue";
 import { ClipList } from "./components/ClipList";
 import { MusicPanel } from "./components/MusicPanel";
 import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
-import { deletePieces, hasSplits, mergeContiguous, mergePieces, removeRange, splitAt, trimPiece } from "./core/compound";
+import { canCompoundAll, compoundAll, deletePieces, dissolve, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
@@ -61,7 +61,8 @@ export default function App() {
     });
   }, []);
   const setClips = useCallback(
-    (f: (c: E.Clips) => E.Clips) => editDoc((d) => { const c = f(d.clips); return c === d.clips ? d : { ...d, clips: c }; }),
+    // 편집 뒤 같은 파일의 이웃 항목(컴파운드 경계로 나뉘었던 것)을 정리
+    (f: (c: E.Clips) => E.Clips) => editDoc((d) => { const c = normalizeEntries(f(d.clips)); return c === d.clips ? d : { ...d, clips: c }; }),
     [editDoc],
   );
   const setMusic = useCallback(
@@ -293,6 +294,20 @@ export default function App() {
     setHist(H.redo);
   };
 
+  const newId = () => `${Date.now()}-${counter.current++}`;
+  /** 선택한 조각으로 컴파운드 만들기 (떨어져 있으면 안내) */
+  const makeCompoundFrom = (keys: PieceKey[]) => {
+    const r = makeCompound(clips, keys, newId);
+    if (typeof r === "string") return setError(r);
+    setError(null);
+    setClips(() => r);
+    // 컴파운드는 타임라인 시간을 바꾸지 않으므로, 첫 선택 조각의 위치로 새 컴파운드를 찾는다
+    const b0 = E.timeline(clips).blocks.find((b) => keys.some((k) => k.clipId === b.clipId && Math.abs(k.start - b.start) < 1e-6));
+    const at = b0 ? locate(r, b0.offset + Math.min(0.01, b0.length / 2)) : null;
+    const u = at ? unitOf(r, at.clipId) : null;
+    if (u?.compound) setNotice(`${unitName(r, u)} 만들어짐 — 왼쪽 목록에 한 줄로, 색 보정 값도 하나로 다룹니다`);
+  };
+
   const relink = async (id: string) => {
     const r = await open({ multiple: false, filters: [{ name: "Video", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "mts", "m2ts"] }] });
     if (typeof r !== "string") return;
@@ -321,7 +336,8 @@ export default function App() {
         "파일과 인코딩",
         "  ⌘N 새 프로젝트 · ⌘O 열기 · ⌘S 저장 · ⇧⌘I 영상 추가 · ⇧⌘M 음악 추가 · ⌘E 큐에 추가",
         "",
-        "합치기(컴파운드): 가위로 나눈 조각을 다시 하나로. 나뉜 상태로 인코딩해도 이음새 없이 이어 붙습니다.",
+        "컴파운드: 고른 조각(여러 파일도)을 하나의 클립으로 묶습니다. 왼쪽 목록에 한 줄로 나오고 색 보정 값도 하나입니다.",
+        "  안에서 자르기·삭제는 그대로 되고, 다시 '컴파운드 만들기'를 하면 나뉜 조각이 붙습니다. '컴파운드 풀기'로 되돌립니다.",
       ].join("\n"),
       { title: "Dadumi 단축키와 사용법" },
     );
@@ -344,7 +360,8 @@ export default function App() {
       case "split": return ed?.split();
       case "delete-pieces": return ed?.deleteSelected();
       case "merge-selected": return ed?.mergeSelected();
-      case "merge-all": return setClips((cs) => mergeContiguous(cs));
+      case "merge-all": return setClips((cs) => compoundAll(cs, newId));
+      case "dissolve": return ed?.dissolveSelected();
       case "select-pieces": return ed?.selectAll();
       case "clear-selection": return ed?.clearSelection();
       case "play": return ed?.togglePlay();
@@ -428,29 +445,34 @@ export default function App() {
     if (r) await addPaths(Array.isArray(r) ? r : [r]);
   };
 
-  /** 파일별 색 보정 요약 (목록 표시)과 미리보기용 CSS 필터 */
+  /** 보정에 쓸 통계: 파일은 그 파일 것, 컴파운드는 구성원 가중 평균 하나 */
+  const statsFor = useMemo(() => unitStats(clips, (c) => c.colorStats ?? colorCache[c.path]), [clips, colorCache]);
+  /** 목록 한 줄(파일 또는 컴파운드)의 색 보정 요약 */
   const colorInfo = (c: E.EditorClip): string | null => {
     if (settings.color === "none") return null;
-    if (c.colorStyle === "none") return "색: 보정 없음 (이 파일)";
+    const mine = c.compound ? "이 컴파운드" : "이 파일";
+    if (c.colorStyle === "none") return `색: 보정 없음 (${mine})`;
     if (settings.color === "lut") return settings.lutPath ? `색: LUT ${E.basename(settings.lutPath)}` : "색: LUT 파일을 지정하세요";
-    if (analyzing === c.path) return "색: 분석 중…";
-    const st = c.colorStats ?? colorCache[c.path];
-    if (!st) return colorFailed.current.has(c.path) ? "색: 분석 실패 (보정 없이 인코딩)" : "색: 분석 대기";
+    const members = c.compound ? clips.filter((x) => x.compound === c.compound) : [c];
+    if (members.some((x) => analyzing === x.path)) return "색: 분석 중…";
+    const st = statsFor(c);
+    if (!st) return members.some((x) => colorFailed.current.has(x.path)) ? "색: 분석 실패 (보정 없이 인코딩)" : "색: 분석 대기";
+    const waiting = members.filter((x) => !(x.colorStats ?? colorCache[x.path])).length;
     const chosen = c.colorStyle ?? settings.colorStyle ?? "auto";
     const style = COLOR_STYLES.find((x) => x.id === resolveStyle(chosen, st))?.label;
-    return `색(${style}${c.colorStyle ? "·이 파일" : ""}): ${describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen))}`;
+    return `색(${style}${c.colorStyle ? `·${mine}` : ""}): ${describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen))}${waiting ? ` (분석 대기 ${waiting}개)` : ""}`;
   };
   const previewFilters = useMemo(() => {
     if (settings.color !== "auto") return {};
     const m: Record<string, string> = {};
     for (const c of clips) {
-      const st = c.colorStats ?? colorCache[c.path];
+      const st = statsFor(c);
       if (!st || c.colorStyle === "none") continue;
       const p = colorParams(st, settings.colorStrength ?? 0.7, c.colorStyle ?? settings.colorStyle ?? "auto");
       if (!isIdentity(p)) m[c.id] = cssFilter(p);
     }
     return m;
-  }, [clips, colorCache, settings.color, settings.colorStrength, settings.colorStyle]);
+  }, [clips, statsFor, settings.color, settings.colorStrength, settings.colorStyle]);
 
   /** 스타일 비교 창 열기: 지금 재생 위치의 파일 (없으면 첫 파일 중간) */
   const openCompare = () => {
@@ -464,7 +486,7 @@ export default function App() {
     }
     if (!cur) return setError("비교할 영상이 없습니다");
     const c = clips.find((x) => x.id === cur!.clipId);
-    if (!c || !(c.colorStats ?? colorCache[c.path])) return setError("이 파일의 색 분석이 아직 끝나지 않았습니다. 잠시 후 다시 눌러 주세요");
+    if (!c || !statsFor(c)) return setError("이 파일의 색 분석이 아직 끝나지 않았습니다. 잠시 후 다시 눌러 주세요");
     setCompare({ ...cur, selection });
   };
 
@@ -601,22 +623,24 @@ export default function App() {
     }
   };
 
-  /** 영상 파일마다 따로 작업: 각 파일의 조각(없으면 전체)을 같은 음악·설정으로 */
+  /** 클립(파일 또는 컴파운드)마다 따로 작업: 각 클립의 조각을 같은 음악·설정으로 */
   const enqueueEach = async () => {
     setNotice(null);
-    if (clips.length < 2 || issues.errors.length) return;
-    const ok = await ask(`영상 파일 ${clips.length}개를 각각 따로 인코딩하도록 큐에 ${clips.length}개 작업을 추가할까요?\n(같은 음악과 출력 설정, 파일 이름은 규칙에서 {name}이 각 파일 이름이 됩니다)`, {
-      title: "파일마다 따로 큐에 추가", okLabel: "추가", cancelLabel: "취소",
+    const us = units(clips);
+    if (us.length < 2 || issues.errors.length) return;
+    const ok = await ask(`클립 ${us.length}개(파일 또는 컴파운드)를 각각 따로 인코딩하도록 큐에 ${us.length}개 작업을 추가할까요?\n(같은 음악과 출력 설정, 파일 이름은 규칙에서 {name}이 각 클립의 첫 파일 이름이 됩니다)`, {
+      title: "클립마다 따로 큐에 추가", okLabel: "추가", cancelLabel: "취소",
     });
     if (!ok) return;
     const reserved = new Set<string>();
     let n = 0;
     try {
-      for (const c of clips) {
-        const path = await resolveTarget("", c.path, reserved);
+      for (const u of us) {
+        const part = clips.slice(u.first, u.last + 1);
+        const path = await resolveTarget("", part[0].path, reserved);
         if (!path) break;
         reserved.add(path);
-        await addJob([c], path, E.basename(path));
+        await addJob(part, path, E.basename(path));
         n++;
       }
       setNotice(`큐에 ${n}개 작업 추가됨`);
@@ -672,8 +696,9 @@ export default function App() {
           busy={busy}
           onFocus={focusClip}
           onAdd={() => pick("video")}
-          onRemove={(id) => setClips((cs) => E.removeClip(cs, id))}
-          onMove={(id, d) => setClips((cs) => E.moveClip(cs, id, d))}
+          onRemove={(key) => setClips((cs) => removeUnit(cs, key))}
+          onMove={(key, d) => setClips((cs) => moveUnit(cs, key, d))}
+          onDissolve={(key) => setClips((cs) => dissolve(cs, key))}
           onReset={(id) => setClips((cs) => E.clearSegments(cs, id))}
           onClearAll={() => setClips(() => [])}
           missing={missing}
@@ -705,9 +730,10 @@ export default function App() {
           seek={editorSeek}
           onSplit={(t) => setClips((cs) => splitAt(cs, t))}
           onDeletePieces={(keys) => setClips((cs) => deletePieces(cs, keys))}
-          onMergePieces={(keys) => setClips((cs) => mergePieces(cs, keys))}
-          onMergeAll={() => setClips((cs) => mergeContiguous(cs))}
-          canMergeAll={hasSplits(clips)}
+          onMergePieces={makeCompoundFrom}
+          onMergeAll={() => setClips((cs) => compoundAll(cs, newId))}
+          canMergeAll={canCompoundAll(clips)}
+          onDissolve={(ids) => setClips((cs) => ids.reduce((acc, id) => dissolve(acc, id), cs))}
           onCutRange={(a, b) => setClips((cs) => removeRange(cs, a, b))}
           onTrim={(key, st, en) => setClips((cs) => trimPiece(cs, key, st, en))}
         />
@@ -749,7 +775,7 @@ export default function App() {
         <EnqueueBar
           canEnqueue={clips.length > 0 && issues.errors.length === 0}
           askEachTime={settings.askEachTime}
-          fileCount={clips.length}
+          fileCount={units(clips).length}
           issues={issues}
           notice={notice}
           queue={queue}
@@ -774,21 +800,24 @@ export default function App() {
     )}
     {compare && (() => {
       const c = clips.find((x) => x.id === compare.clipId);
-      const st = c && (c.colorStats ?? colorCache[c.path]);
-      if (!c || !st) return null;
+      const st = c && statsFor(c);
+      const u = c && unitOf(clips, c.id);
+      if (!c || !st || !u) return null;
+      const name = unitName(clips, u);
       return (
         <ColorCompare
-          clipName={c.name}
+          clipName={u.compound ? `${name} (${c.name})` : c.name}
+          isCompound={!!u.compound}
           path={c.path}
           time={compare.source}
           stats={st}
           strength={settings.colorStrength ?? 0.7}
           current={settings.color === "none" ? "none" : settings.colorStyle ?? "auto"}
           clipOverride={c.colorStyle}
-          selectionCount={compare.selection.length}
+          selectionCount={new Set(compare.selection.map((id) => unitOf(clips, id)?.key)).size}
           onClearOverride={() => {
             setClips((cs) => E.setClipStyle(cs, c.id, undefined));
-            setNotice(`${c.name}: 프로젝트 설정을 따름`);
+            setNotice(`${name}: 프로젝트 설정을 따름`);
             setCompare(null);
           }}
           onPick={(choice, target) => {
@@ -797,14 +826,14 @@ export default function App() {
               const ids = compare.selection;
               setClips((cs) => ids.reduce((acc, id) => E.setClipStyle(acc, id, choice), cs));
               if (choice !== "none" && settings.color !== "auto") setSettings((x) => ({ ...x, color: "auto" }));
-              setNotice(`선택한 조각의 파일 ${ids.length}개: ${label}`);
+              setNotice(`선택한 조각의 클립 ${new Set(ids.map((id) => unitOf(clips, id)?.key)).size}개: ${label}`);
             } else if (target === "clip") {
               setClips((cs) => E.setClipStyle(cs, c.id, choice));
               if (choice !== "none" && settings.color !== "auto") setSettings((x) => ({ ...x, color: "auto" }));
-              setNotice(`${c.name}: ${label} (이 파일만)`);
+              setNotice(`${name}: ${label} (${u.compound ? "이 컴파운드" : "이 파일"}만)`);
             } else {
               setSettings((x) => (choice === "none" ? { ...x, color: "none" } : { ...x, color: "auto", colorStyle: choice }));
-              setNotice(`색 스타일(모든 파일): ${label}`);
+              setNotice(`색 스타일(전체): ${label}`);
             }
             setCompare(null);
           }}

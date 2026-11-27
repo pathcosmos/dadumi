@@ -106,5 +106,11 @@ describe("파일별 색 스타일", () => {
     const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], colorStyle: "weird" }] });
     expect(parseProject(raw).clips[0].colorStyle).toBeUndefined();
   });
+  it("컴파운드 id 저장 왕복, 예전 파일(컴파운드 없음)도 열림", () => {
+    const c = clips().map((x) => ({ ...x, compound: "k1" }));
+    const back = parseProject(serializeProject(makeDoc("x", c, [], E.DEFAULT_SETTINGS)));
+    expect(back.clips.every((x) => x.compound === "k1")).toBe(true);
+    const raw = JSON.stringify({ app: "MiniCut", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [] }] });
+    expect("compound" in parseProject(raw).clips[0]).toBe(false);
+  });
 });
-

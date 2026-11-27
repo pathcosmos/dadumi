@@ -1,5 +1,5 @@
 /**
- * 색 보정: Resolve의 A 버튼(프라이머리 자동 보정)처럼 파일(클립)마다 한 번 분석해 고정 보정값을 쓴다.
+ * 색 보정: 자동 프라이머리 보정처럼 파일(클립)마다 한 번 분석해 고정 보정값을 쓴다. 컴파운드는 하나의 값.
  * 프레임마다 바뀌는 normalize와 달리 깜빡임이 없고, 강도로 효과를 조절한다.
  * 통계는 출력과 같은 리미티드 레인지로 측정하고 0~1로 정규화한 값이다.
  */
@@ -40,6 +40,35 @@ export function summarize(samples: ColorStats[]): ColorStats | null {
     return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
   };
   return { lo: med("lo"), hi: med("hi"), avg: med("avg"), sat: med("sat") };
+}
+
+/** 여러 통계를 가중 평균 (컴파운드: 구성 파일을 사용 길이만큼 반영해 보정 값 하나로) */
+export function combineStats(parts: { stats: ColorStats; weight: number }[]): ColorStats | null {
+  const ps = parts.filter((p) => p.weight > 0);
+  const w = ps.reduce((a, p) => a + p.weight, 0);
+  if (!w) return null;
+  const avg = (k: keyof ColorStats) => ps.reduce((a, p) => a + p.stats[k] * p.weight, 0) / w;
+  return { lo: avg("lo"), hi: avg("hi"), avg: avg("avg"), sat: avg("sat") };
+}
+
+type Colorable = { compound?: string; duration: number; segments: { start: number; end: number }[] };
+
+/**
+ * 항목별로 보정에 쓸 통계: 일반 파일은 그 파일 통계, 컴파운드 구성원은 컴파운드 전체의 가중 평균(모두 같은 값).
+ * 분석이 아직 안 된 구성원은 빼고 계산한다.
+ */
+export function unitStats<T extends Colorable>(items: T[], statsOf: (c: T) => ColorStats | undefined): (c: T) => ColorStats | undefined {
+  const used = (c: T) => (c.segments.length ? c.segments.reduce((a, s) => a + s.end - s.start, 0) : c.duration);
+  const byCompound = new Map<string, ColorStats | null>();
+  for (const c of items) {
+    if (!c.compound || byCompound.has(c.compound)) continue;
+    const parts = items.filter((x) => x.compound === c.compound).flatMap((x) => {
+      const st = statsOf(x);
+      return st ? [{ stats: st, weight: used(x) }] : [];
+    });
+    byCompound.set(c.compound, combineStats(parts));
+  }
+  return (c) => (c.compound ? byCompound.get(c.compound) ?? undefined : statsOf(c));
 }
 
 /** 스타일별 성격: 보정 한계와 목표를 바꾼다 (강도 슬라이더는 '얼마나', 스타일은 '어떤 성격으로') */

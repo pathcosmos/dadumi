@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./editor";
-import { blockAt, boundaries, deletePiece, deletePieces, hasSplits, locate, mergeContiguous, mergePieces, pieceKey, removeRange, splitAt, trimPiece } from "./compound";
+import { blockAt, boundaries, compoundAll, deletePiece, deletePieces, dissolve, hasSplits, locate, makeCompound, mergeContiguous, mergePieces, moveUnit, pieceKey, removeRange, removeUnit, splitAt, trimPiece, unitName, units } from "./compound";
 
 // 파일 3개(각 100초, 60초, 80초)를 이어 붙인 합친 타임라인 = 240초
 const base = () => {
@@ -136,3 +136,90 @@ describe("컴파운드 방식 편집 (합친 타임라인에서 자르기)", () 
   });
 });
 
+
+describe("컴파운드 클립 (하나의 단위)", () => {
+  let seq = 0;
+  const nid = () => `n${++seq}`;
+  const keysOf = (c: E.Clips, from: number, to: number) => E.timeline(c).blocks.slice(from, to + 1).map(pieceKey);
+
+  it("파일 경계를 넘는 조각들 → 한 컴파운드, 일부만 들어간 파일은 항목이 나뉨", () => {
+    // a를 50초에서 나누고 a 뒷부분 + b를 컴파운드로
+    const s = splitAt(base(), 50);
+    const r = makeCompound(s, keysOf(s, 1, 2), nid) as E.Clips;
+    expect(typeof r).not.toBe("string");
+    expect(r.map((c) => [c.path, c.compound ?? null, c.segments])).toEqual([
+      ["/a.mp4", null, [{ start: 0, end: 50 }]],
+      ["/a.mp4", r[1].compound, [{ start: 50, end: 100 }]],
+      ["/b.mp4", r[1].compound, []],
+      ["/c.mp4", null, []],
+    ]);
+    expect(r[1].compound).toBe(r[2].compound);
+    expect(total(r)).toBe(240);
+    const us = units(r);
+    expect(us.map((u) => unitName(r, u))).toEqual(["a.mp4", "컴파운드 1", "c.mp4"]);
+  });
+
+  it("떨어진 조각은 묶지 않는다", () => {
+    const b = base();
+    expect(makeCompound(b, [...keysOf(b, 0, 0), ...keysOf(b, 2, 2)], nid)).toMatch(/떨어져/);
+  });
+
+  it("컴파운드 안에서 자르고 지워도 같은 컴파운드, 다시 합치면 나뉜 조각이 붙는다", () => {
+    let c = compoundAll(base(), nid);
+    const id = c[0].compound!;
+    expect(units(c)).toHaveLength(1);
+    c = splitAt(c, 20);
+    c = splitAt(c, 30);
+    c = deletePieces(c, keysOf(c, 1, 1)); // 20~30 삭제
+    expect(units(c)).toHaveLength(1);
+    expect(c.every((x) => x.compound === id)).toBe(true);
+    c = splitAt(c, 100); // 남은 a 뒤쪽 안에서 나누기
+    expect(hasSplits(c)).toBe(true);
+    c = compoundAll(c, nid);
+    expect(c[0].segments).toEqual([{ start: 0, end: 20 }, { start: 30, end: 100 }]);
+    expect(c[0].compound).toBe(id);
+  });
+
+  it("컴파운드 일부를 골라도 컴파운드 전체가 들어간다", () => {
+    const b = base();
+    const c1 = makeCompound(b, keysOf(b, 0, 1), nid) as E.Clips; // a+b
+    const c2 = makeCompound(c1, keysOf(c1, 1, 2), nid) as E.Clips; // b(컴파운드 일부)+c
+    expect(units(c2)).toHaveLength(1);
+    expect(c2.every((x) => x.compound === c1[0].compound)).toBe(true);
+  });
+
+  it("풀면 나뉘었던 같은 파일 항목이 다시 하나로", () => {
+    const s = splitAt(base(), 50);
+    const r = makeCompound(s, keysOf(s, 1, 2), nid) as E.Clips;
+    const d = dissolve(r, r[1].compound!);
+    expect(d.map((c) => c.path)).toEqual(["/a.mp4", "/b.mp4", "/c.mp4"]);
+    expect(d[0].segments).toEqual([]); // 0~50 + 50~100 → 전체
+    expect(d.every((c) => !c.compound)).toBe(true);
+  });
+
+  it("옮기기·빼기는 단위로", () => {
+    const b = base();
+    const r = makeCompound(b, keysOf(b, 0, 1), nid) as E.Clips; // [컴파운드(a,b), c]
+    const m = moveUnit(r, "c", -1);
+    expect(m.map((c) => c.path)).toEqual(["/c.mp4", "/a.mp4", "/b.mp4"]);
+    expect(removeUnit(r, r[0].compound!).map((c) => c.path)).toEqual(["/c.mp4"]);
+  });
+
+  it("색 지정은 컴파운드 전체에 하나", () => {
+    const b = base();
+    const r = makeCompound(b, keysOf(b, 0, 1), nid) as E.Clips;
+    const s = E.setClipStyle(r, r[1].id, "vivid");
+    expect(s.map((c) => c.colorStyle)).toEqual(["vivid", "vivid", undefined]);
+    // 구성원의 지정이 서로 다르면 묶을 때 프로젝트 설정으로
+    const mixed = E.setClipStyle(E.setClipStyle(base(), "a", "night"), "b", "vivid");
+    const r2 = makeCompound(mixed, keysOf(mixed, 0, 1), nid) as E.Clips;
+    expect(r2.slice(0, 2).map((c) => c.colorStyle)).toEqual([undefined, undefined]);
+  });
+
+  it("다시 연결은 같은 파일의 나뉜 항목 모두에", () => {
+    const s = splitAt(base(), 50);
+    const r = makeCompound(s, keysOf(s, 1, 2), nid) as E.Clips;
+    const rl = E.relinkClip(r, r[0].id, { path: "/a2.mp4", duration: 100 });
+    expect(rl.filter((c) => c.path === "/a2.mp4")).toHaveLength(2);
+  });
+});

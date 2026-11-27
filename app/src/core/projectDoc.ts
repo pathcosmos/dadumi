@@ -60,6 +60,7 @@ export function parseProject(text: string): ProjectDoc {
       ...(isNum(c.fps) ? { fps: c.fps } : {}),
       ...(isStr(c.fpsExpr) ? { fpsExpr: c.fpsExpr } : {}),
       ...(isColorStats(c.colorStats) ? { colorStats: c.colorStats } : {}),
+      ...(isStr(c.compound) && c.compound ? { compound: c.compound } : {}),
       ...(isStr(c.colorStyle) && CLIP_STYLES.includes(c.colorStyle) ? { colorStyle: c.colorStyle as ClipColorStyle } : {}),
       segments,
     };

@@ -1,6 +1,6 @@
 import type { OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
-import { colorParams, colorFilter, escapeFilterPath, isIdentity } from "./color";
+import { colorParams, colorFilter, escapeFilterPath, isIdentity, unitStats, type ColorStats } from "./color";
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -49,13 +49,13 @@ export function resolveSegments(
 const f = (n: number) => String(Math.round(n * 1000) / 1000);
 
 /**
- * 클립(입력)별 색 보정 필터. 자동: 그 파일을 분석한 고정 보정값(강도 반영) / LUT: lut3d.
- * 프레임마다 바뀌지 않아 깜빡임이 없고, 파일마다 다른 촬영 조건을 따로 맞춘다.
+ * 클립(입력)별 색 보정 필터. 자동: 분석한 고정 보정값(강도 반영) / LUT: lut3d.
+ * 프레임마다 바뀌지 않아 깜빡임이 없고, 파일마다 다른 촬영 조건을 따로 맞춘다. 컴파운드는 구성원 모두 같은 값(stats).
  */
-function clipColorFilter(o: OutputSettings, clip: Project["clips"][number]): string | null {
-  if (clip.colorStyle === "none") return null; // 이 파일은 보정 없음 (LUT 모드에서도)
-  if (o.color === "auto" && clip.colorStats) {
-    const p = colorParams(clip.colorStats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
+function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stats: ColorStats | undefined): string | null {
+  if (clip.colorStyle === "none") return null; // 이 파일(컴파운드)은 보정 없음 (LUT 모드에서도)
+  if (o.color === "auto" && stats) {
+    const p = colorParams(stats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto");
     return isIdentity(p) ? null : colorFilter(p);
   }
   if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
@@ -132,8 +132,10 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     const filters: string[] = [];
     const n = segs.length;
     const norm = normFilter(o);
+    const statsOf = unitStats(p.clips, (c) => c.colorStats);
     for (let i = 0; i < n; i++) {
-      const cf = clipColorFilter(o, p.clips[segs[i].clipIndex]);
+      const clip = p.clips[segs[i].clipIndex];
+      const cf = clipColorFilter(o, clip, statsOf(clip));
       filters.push(`[${i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[v${i}]`);
     }
     const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");
@@ -166,7 +168,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   }
 
   const head = ["-hide_banner", "-y", "-progress", "pipe:1", "-nostats"];
-  // 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 리미티드(tv)로 통일 — Resolve 렌더와 같은 규격
+  // 폰/카메라 원본은 풀레인지(yuvj)인 경우가 많아 방송 규격(리미티드 tv, BT.709)으로 통일
   const tags = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
 
   const prePasses: string[][] = [];

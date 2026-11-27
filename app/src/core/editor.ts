@@ -14,8 +14,13 @@ export interface EditorClip {
   fpsExpr?: string;
   /** 색 분석 결과 (파일을 넣을 때 백그라운드로 측정) */
   colorStats?: ColorStats;
-  /** 파일별 색 스타일 지정 (없으면 프로젝트 설정) */
+  /** 파일별 색 스타일 지정 (없으면 프로젝트 설정). 컴파운드에 속하면 컴파운드의 스타일(구성원 모두 같은 값) */
   colorStyle?: ClipColorStyle;
+  /**
+   * 컴파운드 id. 같은 id를 가진 항목들은 목록에서 바로 이어져 있고(만들 때 보장) 하나의 클립처럼 다룬다:
+   * 왼쪽 목록 한 줄, 색 보정 값 하나. 파일의 일부만 들어가면 그 파일은 항목 여러 개(같은 경로, 다른 id)로 나뉜다.
+   */
+  compound?: string;
   /** 남길 구간(시작 순 정렬, 겹치지 않음). 비어 있으면 클립 전체 사용 */
   segments: Segment[];
 }
@@ -86,8 +91,10 @@ export function relinkClip(
   id: string,
   info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string },
 ): Clips {
+  const target = clips.find((c) => c.id === id)?.path;
+  // 같은 파일이 컴파운드 경계로 여러 항목에 나뉘어 있으면 모두 다시 연결
   return clips.map((c) => {
-    if (c.id !== id) return c;
+    if (c.path !== target) return c;
     const segments = c.segments
       .filter((x) => x.start < info.duration - MIN_SEGMENT)
       .map((x) => ({ start: x.start, end: Math.min(x.end, r3(info.duration)) }));
@@ -95,12 +102,14 @@ export function relinkClip(
   });
 }
 
-/** 파일별 색 스타일 지정 (undefined면 지정 해제 → 프로젝트 설정 따름) */
+/** 파일별 색 스타일 지정 (undefined면 지정 해제 → 프로젝트 설정 따름). 컴파운드 항목이면 컴파운드 전체에 */
 export function setClipStyle(clips: Clips, id: string, style: ClipColorStyle | undefined): Clips {
   const c = clips.find((x) => x.id === id);
-  if (!c || c.colorStyle === style) return clips;
+  if (!c) return clips;
+  const hit = (x: EditorClip) => (c.compound ? x.compound === c.compound : x.id === id);
+  if (clips.every((x) => !hit(x) || x.colorStyle === style)) return clips;
   return clips.map((x) => {
-    if (x.id !== id) return x;
+    if (!hit(x)) return x;
     const { colorStyle: _old, ...rest } = x;
     return style ? { ...rest, colorStyle: style } : rest;
   });
@@ -144,6 +153,7 @@ export function toProject(clips: Clips, music: MusicRef[], output: OutputSetting
     segments: c.segments,
     ...(c.colorStats ? { colorStats: c.colorStats } : {}),
     ...(c.colorStyle ? { colorStyle: c.colorStyle } : {}),
+    ...(c.compound ? { compound: c.compound } : {}),
   }));
   return { clips: refs, music, output };
 }
@@ -186,9 +196,9 @@ export type Resolution = "source" | "2160" | "1080" | "720";
 export type EncodeMode = "auto" | "fixed" | "software";
 export type QualityLevel = "balanced" | "high";
 
-/** 자동 화질 단계: 목표 VMAF와 평균 비트레이트 상한 (기존 Resolve 렌더 수준 = 균형) */
+/** 자동 화질 단계: 목표 VMAF와 평균 비트레이트 상한 */
 export const QUALITY_LEVELS: Record<QualityLevel, { targetVmaf: number; capMbps: number; label: string }> = {
-  balanced: { targetVmaf: 93, capMbps: 60, label: "균형 (기존 Resolve 수준)" },
+  balanced: { targetVmaf: 93, capMbps: 60, label: "균형 (권장)" },
   high: { targetVmaf: 96, capMbps: 90, label: "고화질 (용량 큼)" },
 };
 

@@ -134,7 +134,7 @@ export function OutputPanel({
       <Group id="color" title="색 보정" summary={colorLabel} defaultOpen>
         <label>방식
           <select value={s.color} onChange={(e) => set("color", e.target.value as UiSettings["color"])}>
-            <option value="auto">자동 (파일마다 분석한 고정 보정)</option>
+            <option value="auto">자동 (클립마다 분석한 고정 보정)</option>
             <option value="lut">LUT 파일 (.cube)</option>
             <option value="none">없음</option>
           </select>
@@ -151,7 +151,7 @@ export function OutputPanel({
             <label>강도 {Math.round((s.colorStrength ?? 0.7) * 100)}%
               <input type="range" min={0} max={100} step={5} value={Math.round((s.colorStrength ?? 0.7) * 100)} onChange={(e) => set("colorStrength", Number(e.target.value) / 100)} />
             </label>
-            <div className="small dim">Resolve의 A 버튼처럼 파일마다 밝기 범위·평균·채도를 재서 고정값으로 맞춥니다(대비·밝기·채도, 과보정 한계 있음). 파일 목록에 파일별 보정 값이 나오고, 재생 화면에서 "보정 미리보기"로 대략 볼 수 있습니다.</div>
+            <div className="small dim">파일마다 밝기 범위·평균·채도를 재서 고정값으로 맞춥니다(대비·밝기·채도, 과보정 한계 있음). 컴파운드 클립은 구성 파일을 함께 반영한 값 하나를 씁니다. 왼쪽 목록에 클립별 보정 값이 나오고, 재생 화면에서 "보정 미리보기"로 대략 볼 수 있습니다.</div>
           </>
         )}
         {s.color === "lut" && (
@@ -162,7 +162,7 @@ export function OutputPanel({
                 <button onClick={onPickLut}>LUT 선택…</button>
               </div>
             </div>
-            <div className="small dim">Resolve 등에서 내보낸 3D LUT(.cube)를 모든 파일에 그대로 적용합니다. 미리보기는 지원하지 않으니 인코딩 결과로 확인하세요.</div>
+            <div className="small dim">다른 편집·색 보정 프로그램에서 내보낸 3D LUT(.cube)를 모든 클립에 그대로 적용합니다. 미리보기는 지원하지 않으니 인코딩 결과로 확인하세요.</div>
           </>
         )}
       </Group>

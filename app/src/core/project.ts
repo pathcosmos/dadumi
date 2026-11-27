@@ -14,6 +14,8 @@ export interface ClipRef {
   colorStats?: ColorStats;
   /** 파일별 색 스타일 지정 (없으면 프로젝트 설정을 따름, "none"이면 이 파일은 보정 없음) */
   colorStyle?: ClipColorStyle;
+  /** 컴파운드 id: 같은 id의 클립들은 색 보정 값 하나를 함께 쓴다 (구성원 통계를 사용 길이로 가중 평균) */
+  compound?: string;
   /** ffprobe로 얻은 원본 길이(초). 구간 검증용 */
   duration: number;
   /** 남길 구간들. 비어 있으면 전체를 사용 */

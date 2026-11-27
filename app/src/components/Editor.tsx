@@ -1,7 +1,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor";
-import { blockAt, boundaries, pieceKey, type PieceKey } from "../core/compound";
+import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from "../core/compound";
 import { layoutMusic } from "../core/musicLayout";
 import { color } from "./ClipList";
 
@@ -13,6 +13,8 @@ export interface EditorHandle {
   split(): void;
   deleteSelected(): void;
   mergeSelected(): void;
+  /** 선택한 조각(없으면 재생 위치)이 속한 컴파운드 풀기 */
+  dissolveSelected(): void;
   selectAll(): void;
   clearSelection(): void;
   markIn(): void;
@@ -37,6 +39,8 @@ export interface EditorProps {
   onMergePieces: (keys: PieceKey[]) => void;
   onMergeAll: () => void;
   canMergeAll: boolean;
+  /** 컴파운드 풀기 (컴파운드 id들) */
+  onDissolve: (compounds: string[]) => void;
   onCutRange: (a: number, b: number) => void;
   onTrim: (key: PieceKey, start: number, end: number) => void;
   /** 클립별 보정 미리보기 CSS 필터 (자동 색 보정일 때) */
@@ -81,6 +85,21 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     () => [...new Set(blocks.map((b) => clips.find((c) => c.id === b.clipId)!).filter((c) => missing.has(c.path)).map((c) => c.name))],
     [blocks, clips, missing],
   );
+  // 단위(파일 또는 컴파운드): 색과 컴파운드 표시용
+  const unitInfo = useMemo(() => {
+    const us = units(clips);
+    const byClip = new Map<string, { index: number; compound: string | null; name: string }>();
+    us.forEach((u, index) => {
+      for (let i = u.first; i <= u.last; i++) byClip.set(clips[i].id, { index, compound: u.compound, name: unitName(clips, u) });
+    });
+    // 컴파운드가 차지하는 타임라인 범위
+    const spans = us.filter((u) => u.compound).map((u) => {
+      const ids = new Set(clips.slice(u.first, u.last + 1).map((c) => c.id));
+      const bs = blocks.filter((b) => ids.has(b.clipId));
+      return { key: u.compound!, name: unitName(clips, u), a: bs[0]?.offset ?? 0, b: bs.length ? bs[bs.length - 1].offset + bs[bs.length - 1].length : 0 };
+    });
+    return { byClip, spans };
+  }, [clips, blocks]);
   const musicLayout = useMemo(() => layoutMusic(music.map((m) => m.duration), total, musicRepeat), [music, total, musicRepeat]);
 
   const goTo = useCallback(
@@ -154,6 +173,12 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   }, [goTo, total]);
 
   const pickedKeys = useCallback(() => [...picked].filter((i) => blocks[i]).map((i) => pieceKey(blocks[i])), [picked, blocks]);
+  /** 선택한 조각들이 속한 컴파운드 (선택이 없으면 재생 위치의 컴파운드) */
+  const pickedCompounds = () => {
+    const idx = [...picked].filter((i) => blocks[i]);
+    const from = idx.length ? idx : blocks.length ? [blockAt(blocks, tRef.current)] : [];
+    return [...new Set(from.map((i) => unitInfo.byClip.get(blocks[i].clipId)?.compound).filter((x): x is string => !!x))];
+  };
   const range = markIn != null && markOut != null ? { a: Math.min(markIn, markOut), b: Math.max(markIn, markOut) } : null;
 
   const actions: EditorHandle = {
@@ -171,6 +196,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       onDeletePieces(keys);
     },
     mergeSelected: () => onMergePieces(pickedKeys()),
+    dissolveSelected: () => {
+      const ids = pickedCompounds();
+      if (ids.length) props.onDissolve(ids);
+    },
     selectAll: () => setPicked(new Set(blocks.map((_, i) => i))),
     clearSelection: () => { setPicked(new Set()); setMarkIn(null); setMarkOut(null); setMenu(null); },
     markIn: () => setMarkIn(tRef.current),
@@ -199,6 +228,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     split: () => actionsRef.current.split(),
     deleteSelected: () => actionsRef.current.deleteSelected(),
     mergeSelected: () => actionsRef.current.mergeSelected(),
+    dissolveSelected: () => actionsRef.current.dissolveSelected(),
     selectAll: () => actionsRef.current.selectAll(),
     clearSelection: () => actionsRef.current.clearSelection(),
     markIn: () => actionsRef.current.markIn(),
@@ -341,6 +371,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   const curClip = clips.find((c) => c.id === cur.clipId)!;
   const sel = range ?? (markIn != null ? { a: Math.min(markIn, t), b: Math.max(markIn, t), preview: true } : null);
   const nPicked = [...picked].filter((i) => blocks[i]).length;
+  const curUnit = unitInfo.byClip.get(cur.clipId);
+  const canDissolve = pickedCompounds().length > 0;
 
   const pickPiece = (e: React.MouseEvent, i: number) => {
     setPicked((p) => {
@@ -391,8 +423,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
         <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title="선택한 조각을 지우고 뒤를 앞으로 당깁니다 (Delete)">
           {nPicked > 1 ? `조각 ${nPicked}개 삭제` : "조각 삭제"}
         </button>
-        <button onClick={actions.mergeSelected} disabled={nPicked < 2} title="선택한 조각 중 이어진 것들을 하나로 합칩니다">선택 합치기 (컴파운드)</button>
-        <button onClick={props.onMergeAll} disabled={!props.canMergeAll} title="가위로 나눈 조각을 모두 하나로 합칩니다">모두 합치기</button>
+        <button onClick={actions.mergeSelected} disabled={!nPicked} title="선택한 조각(여러 파일도)을 하나의 컴파운드 클립으로 묶습니다. 컴파운드 조각을 고르면 그 컴파운드 전체가 들어가고, 나뉜 조각은 다시 붙습니다">컴파운드 만들기</button>
+        <button onClick={props.onMergeAll} disabled={!props.canMergeAll} title="타임라인 전체를 컴파운드 클립 하나로 묶습니다">전체를 컴파운드로</button>
+        <button onClick={actions.dissolveSelected} disabled={!canDissolve} title="선택한 조각(없으면 재생 위치)의 컴파운드를 풀어 파일별 클립으로 되돌립니다">컴파운드 풀기</button>
         {props.colorMode === "auto" && (
           <label className="small check inline" title="CSS로 대략 보여 주는 미리보기입니다 (인코딩 결과와 완전히 같지는 않음)">
             <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />
@@ -403,7 +436,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           <button onClick={() => { video.current?.pause(); props.onCompareColor(); }} title="지금 장면을 스타일별로 실제 렌더해 비교하고 고릅니다">색 스타일 비교…</button>
         )}
         <span className="hint">
-          {curClip.name} · 원본 {formatTime(Math.min(cur.end, cur.start + (t - cur.offset)))}
+          {curUnit?.compound ? `${curUnit.name} · ${curClip.name}` : curClip.name} · 원본 {formatTime(Math.min(cur.end, cur.start + (t - cur.offset)))}
           {range ? ` · 범위 ${formatTime(range.a)}→${formatTime(range.b)}` : markIn != null ? ` · 시작점 ${formatTime(markIn)}` : ""}
         </span>
       </div>
@@ -421,8 +454,12 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           aria-label="영상 트랙"
           onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
         >
+          {unitInfo.spans.map((sp) => (
+            <div key={sp.key} className="ccomp" style={{ left: pct(sp.a), width: pct(sp.b - sp.a) }} aria-hidden />
+          ))}
           {blocks.map((b, i) => {
             const c = clips.find((x) => x.id === b.clipId)!;
+            const ui = unitInfo.byClip.get(b.clipId);
             const tr = trim && trim.i === i ? trim : null;
             const left = b.offset + (tr?.edge === "start" ? tr.delta : 0);
             const width = b.length + (tr ? (tr.edge === "start" ? -tr.delta : tr.delta) : 0);
@@ -432,16 +469,16 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
                 role="button"
                 aria-label={`조각 ${i + 1}: ${c.name} ${formatTime(b.start)}~${formatTime(b.end)}`}
                 aria-pressed={picked.has(i)}
-                className={`cpiece ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
-                style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(clips.findIndex((x) => x.id === b.clipId)) }}
-                title={`${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · 누른 채 좌우로 끌기: 이동 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
+                className={`cpiece ${ui?.compound ? "in-comp" : ""} ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
+                style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(ui?.index ?? 0) }}
+                title={`${ui?.compound ? `${ui.name} · ` : ""}${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · 누른 채 좌우로 끌기: 이동 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
                 onMouseDown={(e) => {
                   pickPiece(e, i);
                   startScrub(e, track.current!);
                 }}
               >
                 <div className="h h-start" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "start", x0: e.clientX, delta: 0 }); }} />
-                <span>{c.name} <span className="dim">{formatTime(b.start)}</span></span>
+                <span>{ui?.compound ? <>▣ {ui.name} <span className="dim">{c.name}</span></> : <>{c.name} <span className="dim">{formatTime(b.start)}</span></>}</span>
                 <div className="h h-end" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "end", x0: e.clientX, delta: 0 }); }} />
               </div>
             );
@@ -478,10 +515,12 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
         >
           {menuItem("재생 위치에서 자르기", "B", actions.split)}
           {menuItem(nPicked > 1 ? `선택한 조각 ${nPicked}개 삭제` : "선택한 조각 삭제", "Delete", actions.deleteSelected, !nPicked)}
-          {menuItem("선택한 조각 합치기 (컴파운드)", "", actions.mergeSelected, nPicked < 2)}
+          <hr />
+          {menuItem("선택한 조각으로 컴파운드 만들기", "", actions.mergeSelected, !nPicked)}
+          {menuItem("전체를 컴파운드로", "", props.onMergeAll, !props.canMergeAll)}
+          {menuItem("컴파운드 풀기", "", actions.dissolveSelected, !canDissolve)}
           <hr />
           {menuItem("모든 조각 선택", "⌘A", actions.selectAll)}
-          {menuItem("모두 합치기 (컴파운드)", "", props.onMergeAll, !props.canMergeAll)}
           {menuItem("선택 해제", "Esc", actions.clearSelection, !nPicked)}
           {props.colorMode !== "none" && (
             <>

@@ -37,7 +37,7 @@ export function EnqueueBar({
       <div className="enqbtns">
         <button className="primary" onClick={onEnqueue} disabled={!canEnqueue} title="⌘E">{askEachTime ? "큐에 추가…" : "큐에 추가"}</button>
         {fileCount > 1 && (
-          <button onClick={onEnqueueEach} disabled={!canEnqueue} title="영상 파일마다 따로 작업을 만듭니다 (⇧⌘E)">파일마다 ({fileCount})</button>
+          <button onClick={onEnqueueEach} disabled={!canEnqueue} title="클립(파일 또는 컴파운드)마다 따로 작업을 만듭니다 (⇧⌘E)">클립마다 ({fileCount})</button>
         )}
       </div>
       {notice && <div className="small accent">{notice}</div>}

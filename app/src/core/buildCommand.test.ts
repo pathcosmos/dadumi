@@ -143,5 +143,26 @@ describe("buildCommand", () => {
     expect(parts[0]).toContain("lut3d");
     expect(parts[2]).not.toContain("lut3d");
   });
+  it("컴파운드는 구성원 모두 같은 보정 값 (사용 길이로 가중 평균한 통계)", () => {
+    const p = base();
+    p.output.color = "auto";
+    p.output.colorStrength = 1;
+    p.output.colorStyle = "standard";
+    p.clips[0].colorStats = { lo: 0.25, hi: 0.6, avg: 0.45, sat: 15 };
+    p.clips[1].colorStats = { lo: 0.1, hi: 0.5, avg: 0.3, sat: 10 };
+    const g = () => { const a = buildCommand(p).args; return a[a.indexOf("-filter_complex") + 1].split(";"); };
+    const sep = g();
+    expect(sep[0].split(",").pop()).not.toEqual(sep[2].split(",").pop());
+    p.clips[0].compound = "k";
+    p.clips[1].compound = "k";
+    const parts = g();
+    const cf = (x: string) => x.slice(x.indexOf("lutyuv")).replace(/\[v\d+\]$/, "");
+    expect(cf(parts[0])).toEqual(cf(parts[1]));
+    expect(cf(parts[0])).toEqual(cf(parts[2]));
+    expect(cf(parts[0])).not.toEqual(cf(sep[0]));
+    // 컴파운드 'none'이면 구성원 모두 보정 없음
+    p.clips[0].colorStyle = "none";
+    p.clips[1].colorStyle = "none";
+    expect(g().slice(0, 3).some((x) => x.includes("lutyuv"))).toBe(false);
+  });
 });
-
