@@ -8,7 +8,7 @@ import type { OutputSettings, Project } from "./project";
  * 인코딩 속도 제안: 큐에 넣을 때 이 Mac에서 후보마다 몇 초씩 실제로 인코딩해 보고(결과는 버림)
  * 예상 시간을 계산한다. 기기·원본 위치·출력 위치·설정마다 결과가 달라서 고정값을 쓰지 않는다.
  * - 결과가 같은 방법(동시 인코딩)은 빠르면 그냥 쓰고 알려 준다
- * - 화면이 달라지는 방법(맑은 날 → 선명하게, 자동 화질 → 고정 비트레이트)은 직접 골라야 쓴다
+ * - 화면이 달라지는 방법(자동 화질 → 고정 비트레이트)은 직접 골라야 쓴다
  */
 
 export interface Measure {
@@ -23,15 +23,12 @@ export interface Measure {
 export interface Speeds {
   single: number;
   parallel?: number;
-  /** 맑은 날 대신 선명하게 */
-  singleV?: number;
-  parallelV?: number;
   /** 출력 폴더 쓰기 MB/s */
   write?: number;
   at: number;
 }
 
-export type OptionId = "single" | "parallel" | "vivid" | "vivid-parallel" | "fixed" | "fixed-parallel";
+export type OptionId = "single" | "parallel" | "fixed" | "fixed-parallel";
 
 export interface SpeedOption {
   id: OptionId;
@@ -85,7 +82,7 @@ export function cacheKey(p: Project): string {
   const o = p.output;
   const first = p.clips[0]?.path ?? "";
   return JSON.stringify({
-    v: 2,
+    v: 3,
     size: `${o.width}x${o.height}@${Math.round(o.fps * 100) / 100}`,
     codec: o.codec,
     auto: !!o.autoQuality,
@@ -109,15 +106,7 @@ export async function measure(p: Project, m: Measure, now: number): Promise<Spee
   const a = at(0.25);
   const b = at(0.75);
   if (split && a !== null && b !== null) res.parallel = await m.speed([probeArgs(p, a, PROBE_LEN), probeArgs(p, b, PROBE_LEN)]);
-  if (usesClear(p)) {
-    const v: Project = { ...p, output: { ...p.output, skipSkyBoost: true } };
-    const c = at(0.4);
-    if (c !== null) res.singleV = await m.speed([probeArgs(v, c, PROBE_LEN)]);
-    const d = at(0.15);
-    const e = at(0.85);
-    if (split && d !== null && e !== null) res.parallelV = await m.speed([probeArgs(v, d, PROBE_LEN), probeArgs(v, e, PROBE_LEN)]);
-  }
-  if (res.parallel || res.parallelV) res.write = await m.writeSpeed(dirOf(p.output.path)).catch(() => undefined);
+  if (res.parallel) res.write = await m.writeSpeed(dirOf(p.output.path)).catch(() => undefined);
   return res;
 }
 
@@ -142,18 +131,6 @@ export function makePlan(p: Project, s: Speeds, analysisSec: number, freeTemp: n
   // 동시 인코딩이 충분히 빠르지 않으면 쓰지 않는다 (이어 붙이는 시간 포함)
   const best = sameBest.id === "parallel" && opts[0].estSec - sameBest.estSec < Math.max(opts[0].estSec * PARALLEL_GAIN, 5) ? opts[0] : sameBest;
 
-  if (s.singleV) {
-    const par = s.parallelV && tempOk && est(s.parallelV, true) < est(s.singleV, false) * (1 - PARALLEL_GAIN);
-    add(
-      par ? "vivid-parallel" : "vivid",
-      "맑은 날 대신 선명하게",
-      "하늘만 골라 진하게 하는 단계를 빼서 CPU를 덜 씁니다. 하늘이 덜 깊고 전체 채도는 비슷합니다",
-      true,
-      par ? { skipSkyBoost: true, parallel: 2 } : { skipSkyBoost: true },
-      par ? s.parallelV! : s.singleV,
-      !!par,
-    );
-  }
   if (auto) {
     const par = best.id === "parallel";
     add(

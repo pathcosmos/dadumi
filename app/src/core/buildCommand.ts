@@ -1,6 +1,6 @@
 import type { OutputSettings, Project, Segment } from "./project";
 import { layoutMusic } from "./musicLayout";
-import { escapeFilterPath, resolveStyle, styleFilter, unitStats, type ColorStats } from "./color";
+import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -52,14 +52,9 @@ const f = (n: number) => String(Math.round(n * 1000) / 1000);
  * 클립(입력)별 색 보정 필터. 자동: 분석한 고정 보정값(강도 반영) / LUT: lut3d.
  * 프레임마다 바뀌지 않아 깜빡임이 없고, 파일마다 다른 촬영 조건을 따로 맞춘다. 컴파운드는 구성원 모두 같은 값(stats).
  */
-function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stats: ColorStats | undefined): string | null {
+function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stats: ColorStats | undefined, tag: string): string | null {
   if (clip.colorStyle === "none") return null; // 이 파일(컴파운드)은 보정 없음 (LUT 모드에서도)
-  if (o.color === "auto" && stats) {
-    const style = clip.colorStyle ?? o.colorStyle ?? "auto";
-    // 빠르게: 맑은 날 → 선명하게 (속도 제안에서 고른 경우)
-    const use = o.skipSkyBoost && resolveStyle(style, stats) === "clear" ? "vivid" : style;
-    return styleFilter(stats, o.colorStrength ?? 0.7, use);
-  }
+  if (o.color === "auto" && stats) return styleFilter(stats, o.colorStrength ?? 0.7, clip.colorStyle ?? o.colorStyle ?? "auto", tag);
   if (o.color === "lut" && o.lutPath) return `lut3d=file=${escapeFilterPath(o.lutPath)},scale=out_range=limited,format=yuv420p`;
   return null;
 }
@@ -185,7 +180,7 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
     const statsOf = unitStats(p.clips, (c) => c.colorStats);
     for (let i = 0; i < n; i++) {
       const clip = p.clips[segs[i].clipIndex];
-      const cf = clipColorFilter(o, clip, statsOf(clip));
+      const cf = clipColorFilter(o, clip, statsOf(clip), `c${i}`);
       filters.push(`[${i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[v${i}]`);
     }
     const vIn = Array.from({ length: n }, (_, i) => `[v${i}]`).join("");

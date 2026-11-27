@@ -1,7 +1,7 @@
 import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type UiSettings } from "./editor";
 import type { ClipColorStyle, ColorStats } from "./color";
 
-const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "night", "none"];
+const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "clear", "night", "none"];
 
 /** 프로젝트 파일 확장자 (내용은 JSON) */
 export const PROJECT_EXT = "dadumi";

@@ -147,7 +147,11 @@ def main():
     # 앱과 같은 필터 (core/buildCommand.ts normFilter, core/color.ts). 색 값은 실제 주행 영상의 표준/맑은 날 예.
     norm = f"scale={w}:{h}:force_original_aspect_ratio=decrease:out_range=limited,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps={fps},format=yuv420p"
     std = "lutyuv=y=trunc(val*4030/4096)+7:u=trunc(val*4812/4096)-23:v=trunc(val*4812/4096)-23"
-    clear = std + ",format=gbrp,huesaturation=saturation=0.35:intensity=-0.049:colors=c+b,vibrance=intensity=0.14,scale=out_color_matrix=bt709:out_range=limited,format=yuv420p"
+    # 맑은 날: 색차 평면 조회표 방식 (core/color.ts clearExtra, 강도 0.7). clear_old는 처음 방식(RGB 변환)으로 비교용
+    clear = std + "," + (
+        "extractplanes=y+u+v[cy][cu][cv];[cu]split=3[cu1][cu2][cu3];[cv]split=3[cv1][cv2][cv3];[cu1][cv1]lut2=c0='clip(128+(1+0.1575+0.0665*pow(max(0,((x-128)*0.80133+(y-128)*-0.59823)/max(1,hypot(x-128,y-128))),2.016))*((x-128)*cos((-0.11481*pow(max(0,((x-128)*0.63316+(y-128)*-0.77402)/max(1,hypot(x-128,y-128))),24)*clip((hypot(x-128,y-128)-22.625)/27.219,0,1)))-(y-128)*sin((-0.11481*pow(max(0,((x-128)*0.63316+(y-128)*-0.77402)/max(1,hypot(x-128,y-128))),24)*clip((hypot(x-128,y-128)-22.625)/27.219,0,1)))),16,240)'[cun];[cu2][cv2]lut2=c0='clip(128+(1+0.1575+0.0665*pow(max(0,((x-128)*0.80133+(y-128)*-0.59823)/max(1,hypot(x-128,y-128))),2.016))*((x-128)*sin((-0.11481*pow(max(0,((x-128)*0.63316+(y-128)*-0.77402)/max(1,hypot(x-128,y-128))),24)*clip((hypot(x-128,y-128)-22.625)/27.219,0,1)))+(y-128)*cos((-0.11481*pow(max(0,((x-128)*0.63316+(y-128)*-0.77402)/max(1,hypot(x-128,y-128))),24)*clip((hypot(x-128,y-128)-22.625)/27.219,0,1)))),16,240)'[cvn];[cu3][cv3]lut2=c0='clip(8*7.4116*pow(max(0,((x-128)*0.80133+(y-128)*-0.59823)/max(1,hypot(x-128,y-128))),2.016)*hypot(x-128,y-128)/100,0,255)',scale=iw*2:ih*2:flags=bilinear[cm];[cy][cm]lut2=c0='clip(x-y/8*(1+0.778*(x-128)/128),16,235)'[cyn];[cyn][cun][cvn]mergeplanes=0x001020:yuv420p"
+    )
+    clear_old = std + ",format=gbrp,huesaturation=saturation=0.35:intensity=-0.049:colors=c+b,vibrance=intensity=0.14,scale=out_color_matrix=bt709:out_range=limited,format=yuv420p"
     enc = ["-c:v", "hevc_videotoolbox", "-q:v", "50", "-profile:v", "main10", "-pix_fmt", "p010le", "-tag:v", "hvc1", "-prio_speed", "1"]
     null = ["-f", "null", "-"]
     hw = ["-hwaccel", "videotoolbox"]
@@ -176,6 +180,9 @@ def main():
         ("par2-std", "표준, 2개 동시", 2, lambda p: [*inp(p), "-vf", f"{norm},{std}", *enc, *null]),
         ("par2-clear", "맑은 날, 2개 동시", 2, lambda p: [*inp(p), "-vf", f"{norm},{clear}", *enc, *null]),
         ("par3-std", "표준, 3개 동시", 3, lambda p: [*inp(p), "-vf", f"{norm},{std}", *enc, *null]),
+        ("old-color-clear", "(비교) 처음 방식 맑은 날 색 보정", 1, lambda p: [*inp(p), "-vf", f"{norm},{clear_old}", *null]),
+        ("old-full-clear", "(비교) 처음 방식 맑은 날 + 인코딩", 1, lambda p: [*inp(p), "-vf", f"{norm},{clear_old}", *enc, *null]),
+        ("old-par2-clear", "(비교) 처음 방식 맑은 날, 2개 동시", 2, lambda p: [*inp(p), "-vf", f"{norm},{clear_old}", *enc, *null]),
     ]
     only = [x for x in a.only.split(",") if x]
     want = lambda name: not only or any(name.startswith(o) for o in only)

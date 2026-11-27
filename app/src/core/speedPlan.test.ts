@@ -21,14 +21,13 @@ describe("인코딩 속도 제안", () => {
   });
 
   it("동시 인코딩이 충분히 빠르면 결과가 같은 것 중 최선으로 기본 선택, 이어 붙이는 시간까지 계산", () => {
-    const plan = makePlan(proj(), { single: 2, parallel: 3.5, singleV: 2.3, parallelV: 3.6, write: 500, at: 0 }, 70, null);
+    const plan = makePlan(proj(), { single: 2, parallel: 3.5, write: 500, at: 0 }, 70, null);
     const by = Object.fromEntries(plan.options.map((o) => [o.id, o]));
     expect(plan.best).toBe("parallel");
     expect(by.single.estSec).toBeCloseTo(70 + 300, 6);
     // 4.5GB 상한의 80% = 2.16GB를 500MB/s로 한 번 더 쓰기
     expect(by.parallel.estSec).toBeCloseTo(70 + 600 / 3.5 + (60e6 * 600 * 0.8) / 8 / 500e6, 6);
     expect(by.parallel.changesLook).toBe(false);
-    expect(by["vivid-parallel"].patch).toEqual({ skipSkyBoost: true, parallel: 2 });
     expect(by["fixed-parallel"].estSec).toBeCloseTo(by.parallel.estSec - 70, 6);
     expect(plan.ask).toBe(true); // 고정 비트레이트가 70초 빠름
   });
@@ -61,11 +60,11 @@ describe("인코딩 속도 제안", () => {
       freeSpace: async () => 1e12,
     };
     const s = await measure(proj(), m, 123);
-    expect(s).toEqual({ single: 2, parallel: 3.4, singleV: 2, parallelV: 3.4, write: 400, at: 123 });
+    expect(s).toEqual({ single: 2, parallel: 3.4, write: 400, at: 123 });
     const starts = calls.flat().map((r) => r[r.indexOf("-ss") + 1]);
     expect(new Set(starts).size).toBe(starts.length);
-    expect(calls[2].join(" ")).not.toContain("huesaturation"); // 선명하게 후보
-    expect(calls[0].join(" ")).toContain("huesaturation");
+    expect(calls).toHaveLength(2);
+    expect(calls[0].join(" ")).toContain("mergeplanes"); // 실제 설정(맑은 날 필터) 그대로 잰다
   });
 
   it("캐시: 같은 조건(크기·코덱·원본/출력 볼륨·맑은 날)일 때만, 14일까지", () => {

@@ -157,23 +157,65 @@ export function colorFilter(p: ColorParams): string {
 }
 
 /**
- * 맑은 날 스타일의 추가 보정: 파랑·하늘색만 채도를 올리고 조금 어둡게(깊은 하늘), 나머지 색은 vibrance로 살짝.
- * 두 필터는 RGB에서 동작하므로 RGB로 바꿨다가 출력 규격(BT.709 리미티드 YUV)으로 되돌린다. 강도(0~1)에 비례.
+ * 맑은 날 스타일의 추가 보정 계수. 처음 만든 방식(RGB로 바꿔 huesaturation c+b + vibrance)의 결과를
+ * 실제 주행 영상 픽셀로 맞춘 값이다 (docs/encode-optimization-plan.md 7절). 각도는 UV 평면의 색상각(도).
  */
-export function clearExtra(strength: number): string | null {
+export const CLEAR = {
+  /** 전체 채도 올림 (vibrance에 해당) */
+  V: 0.225,
+  /** 파랑·하늘색 추가 채도: 중심 색상각, 좁기(지수), 크기 */
+  blueAt: -36.743,
+  blueP: 2.016,
+  B: 0.095,
+  /** 하늘을 조금 어둡게: 채도에 비례(D, 채도 100일 때 밝기 레벨), 밝을수록 더(E) */
+  D: 10.588,
+  E: 0.778,
+  /** 진한 하늘의 색조 회전(도): 중심 색상각, 좁기, 채도 r1~r2에서 서서히 적용 */
+  H: -9.397,
+  rotAt: -50.716,
+  rotP: 24,
+  r1: 22.625,
+  r2: 49.844,
+};
+
+/**
+ * 맑은 날 스타일의 추가 보정: 파랑·하늘색 채도를 올리고 조금 어둡게(깊은 하늘), 나머지 색도 조금 더 생기 있게.
+ * YUV 그대로 처리한다: 색차(U,V) 평면에만 2D 조회표(lut2)를 적용하고, 밝기는 색차에서 만든 마스크로 줄인다.
+ * 색차 평면은 화소 수가 1/4이고 RGB 변환이 없어, 처음 방식보다 CPU를 1/3 이하로 쓴다 (화면 차이 PSNR 46dB 안팎).
+ * 강도(0~1)에 비례. 입력은 yuv420p 8bit여야 한다. tag는 필터 그래프 안에서 겹치지 않는 라벨 접두사.
+ */
+export function clearExtra(strength: number, tag = "c"): string | null {
   const k = Math.min(1, Math.max(0, strength));
   if (k < 1e-3) return null;
-  const r = (n: number) => String(Math.round(n * 1000) / 1000);
+  const n = (x: number) => String(Number(x.toPrecision(5)));
+  const rad = (d: number) => (d * Math.PI) / 180;
+  const C = CLEAR;
+  // x = U, y = V (0~255). 색상각 a에 가까울수록 1: cos(각도 차)
+  const r = "hypot(x-128,y-128)";
+  const near = (a: number, p: number) => `pow(max(0,((x-128)*${n(Math.cos(rad(a)))}+(y-128)*${n(Math.sin(rad(a)))})/max(1,${r})),${n(p)})`;
+  const blue = near(C.blueAt, C.blueP);
+  const gain = `(1+${n(k * C.V)}+${n(k * C.B)}*${blue})`;
+  const phi = `(${n(rad(k * C.H))}*${near(C.rotAt, C.rotP)}*clip((${r}-${n(C.r1)})/${n(C.r2 - C.r1)},0,1))`;
+  const L = (s: string) => `[${tag}${s}]`;
   return (
-    `format=gbrp,huesaturation=saturation=${r(0.5 * k)}:intensity=${r(-0.07 * k)}:colors=c+b,` +
-    `vibrance=intensity=${r(0.2 * k)},scale=out_color_matrix=bt709:out_range=limited,format=yuv420p`
+    `extractplanes=y+u+v${L("y")}${L("u")}${L("v")};` +
+    `${L("u")}split=3${L("u1")}${L("u2")}${L("u3")};${L("v")}split=3${L("v1")}${L("v2")}${L("v3")};` +
+    `${L("u1")}${L("v1")}lut2=c0='clip(128+${gain}*((x-128)*cos(${phi})-(y-128)*sin(${phi})),16,240)'${L("un")};` +
+    `${L("u2")}${L("v2")}lut2=c0='clip(128+${gain}*((x-128)*sin(${phi})+(y-128)*cos(${phi})),16,240)'${L("vn")};` +
+    // 밝기 마스크: 색차 해상도에서 만들고(값은 8배로 저장) 원래 크기로 키워 밝기에서 뺀다
+    `${L("u3")}${L("v3")}lut2=c0='clip(8*${n(k * C.D)}*${blue}*${r}/100,0,255)',scale=iw*2:ih*2:flags=bilinear${L("m")};` +
+    `${L("y")}${L("m")}lut2=c0='clip(x-y/8*(1+${n(C.E)}*(x-128)/128),16,235)'${L("yn")};` +
+    `${L("yn")}${L("un")}${L("vn")}mergeplanes=0x001020:yuv420p`
   );
 }
 
-/** 통계 + 강도 + 스타일 → 이 클립에 쓸 ffmpeg 필터 전체 (보정 없음이면 null). 인코딩과 비교 창이 같은 것을 쓴다 */
-export function styleFilter(st: ColorStats, strength: number, style: ColorStyle): string | null {
+/**
+ * 통계 + 강도 + 스타일 → 이 클립에 쓸 ffmpeg 필터 전체 (보정 없음이면 null). 인코딩과 비교 창이 같은 것을 쓴다.
+ * 한 필터 그래프에 여러 번 넣을 때는 tag를 다르게 준다 (맑은 날 필터의 내부 라벨이 겹치지 않게).
+ */
+export function styleFilter(st: ColorStats, strength: number, style: ColorStyle, tag = "c"): string | null {
   const p = colorParams(st, strength, style);
-  const parts = [isIdentity(p) ? null : colorFilter(p), resolveStyle(style, st) === "clear" ? clearExtra(strength) : null].filter(Boolean);
+  const parts = [isIdentity(p) ? null : colorFilter(p), resolveStyle(style, st) === "clear" ? clearExtra(strength, tag) : null].filter(Boolean);
   return parts.length ? parts.join(",") : null;
 }
 

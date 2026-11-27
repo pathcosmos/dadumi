@@ -72,14 +72,19 @@ d("맑은 날 스타일", () => {
     expect(resolveStyle("auto", day)).toBe("standard");
     expect(resolveStyle("auto", { ...day, avg: 0.13, sky: 0.9 })).toBe("night");
   });
-  it("맑은 날 필터: 기본 보정 뒤에 하늘(c+b) 채도·vibrance, 출력 규격으로 되돌림, 강도에 비례", () => {
+  it("맑은 날 필터: 기본 보정 뒤에 색차 평면 조회표(lut2)와 밝기 마스크, RGB 변환 없음, 강도에 비례", () => {
     const f = styleFilter({ ...day, sky: 0.9 }, 1, "auto")!;
     expect(f.startsWith("lutyuv=")).toBe(true);
-    expect(f).toContain("huesaturation=saturation=0.5:intensity=-0.07:colors=c+b,vibrance=intensity=0.2");
-    expect(f.endsWith("scale=out_color_matrix=bt709:out_range=limited,format=yuv420p")).toBe(true);
-    expect(styleFilter({ ...day, sky: 0.9 }, 0.5, "clear")).toContain("saturation=0.25:intensity=-0.035");
+    expect(f).toContain(",extractplanes=y+u+v[cy][cu][cv];");
+    expect(f.endsWith("[cyn][cun][cvn]mergeplanes=0x001020:yuv420p")).toBe(true);
+    expect(f).not.toMatch(/gbrp|huesaturation|vibrance/);
+    expect(f.match(/lut2=/g)).toHaveLength(4); // U, V, 밝기 마스크, 밝기
+    expect(f).toContain("(1+0.225+0.095*"); // 강도 1: 전체 채도 +22.5%, 파랑 추가 +9.5%
+    expect(styleFilter({ ...day, sky: 0.9 }, 0.5, "clear")).toContain("(1+0.1125+0.0475*");
     expect(styleFilter({ ...day, sky: 0.9 }, 0, "clear")).toBeNull();
-    expect(styleFilter(day, 1, "standard")).not.toContain("huesaturation");
+    expect(styleFilter(day, 1, "standard")).not.toContain("lut2");
+    // 한 그래프에 여러 번 쓸 때 라벨이 겹치지 않게
+    expect(styleFilter({ ...day, sky: 0.9 }, 1, "clear", "c7")).toContain("[c7y][c7u][c7v]");
   });
   it("하늘 정도는 중앙값, 컴파운드는 구성원 모두 있을 때만 가중 평균", () => {
     expect(summarize([{ ...day, sky: 0.2 }, { ...day, sky: 0.9 }, { ...day, sky: 1 }])!.sky).toBe(0.9);

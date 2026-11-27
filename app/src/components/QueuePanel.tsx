@@ -67,7 +67,6 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
               <div className="small dim note">
                 영상 {formatDuration(projectDuration(j.project))} · 남은 약 {formatDuration(left)} · 예상 {size.upTo ? "최대 " : ""}{formatBytes(size.bytes)}
                 {(j.project.output.parallel ?? 1) > 1 && " · 둘로 나눠 동시에"}
-                {j.project.output.skipSkyBoost && " · 맑은 날 대신 선명하게"}
               </div>
             )}
             {j.status === "done" && took !== null && <div className="small dim note">걸린 시간 {formatDuration(took)}</div>}
