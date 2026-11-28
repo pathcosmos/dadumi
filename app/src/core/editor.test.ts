@@ -133,3 +133,16 @@ describe("출력 fps를 원본과 정확히", () => {
     expect(E.resolveOutput({ ...E.DEFAULT_SETTINGS, fps: 30 }, c, "/o").fpsExpr).toBeUndefined();
   });
 });
+
+describe("시작곡 정하기", () => {
+  const l = E.addMusic(E.addMusic(E.addMusic([], { path: "/1.mp3", duration: 10 }, "a"), { path: "/2.mp3", duration: 10 }, "b"), { path: "/3.mp3", duration: 10 }, "c");
+  it("하나만 남고, 해제하면 없어진다", () => {
+    const one = E.setFirstMusic(l, "b");
+    expect(one.map((m) => !!m.first)).toEqual([false, true, false]);
+    expect(E.setFirstMusic(one, "c").map((m) => !!m.first)).toEqual([false, false, true]);
+    expect(E.setFirstMusic(one, null).some((m) => "first" in m)).toBe(false);
+  });
+  it("큐에 넣는 음악에도 표시가 따라간다", () => {
+    expect(E.toMusicRefs(E.setFirstMusic(l, "c")).map((m) => !!m.first)).toEqual([false, false, true]);
+  });
+});

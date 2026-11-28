@@ -406,3 +406,18 @@ describe("자동 화질 분석", () => {
   });
 });
 
+
+describe("작업 출처", () => {
+  it("넣을 때 준 출처를 작업에 남기고, 없으면 남기지 않는다", () => {
+    const q = Q.enqueue([], proj("a"), "a", "1", 0, undefined, undefined, { kind: "each", project: "여행", batch: "b1", index: 2, count: 3, unit: "b.mp4" });
+    expect(q[0].origin).toEqual({ kind: "each", project: "여행", batch: "b1", index: 2, count: 3, unit: "b.mp4" });
+    expect(Q.enqueue([], proj("a"), "a", "1", 0)[0]).not.toHaveProperty("origin");
+  });
+  it("출처 한 줄", () => {
+    expect(Q.originLabel(undefined)).toBeNull();
+    expect(Q.originLabel({ kind: "join", project: "" })).toBeNull();
+    expect(Q.originLabel({ kind: "join", project: "여행" })).toBe("여행 · 하나로 합치기");
+    expect(Q.originLabel({ kind: "each", project: "여행", index: 2, count: 3, unit: "컴파운드 1" })).toBe("여행 · 클립마다 따로 2/3 · 컴파운드 1");
+    expect(Q.originLabel({ kind: "each", project: "", index: 1, count: 2, unit: "a.mp4" })).toBe("클립마다 따로 1/2 · a.mp4");
+  });
+});

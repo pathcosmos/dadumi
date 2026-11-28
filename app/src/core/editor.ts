@@ -29,6 +29,12 @@ export interface EditorClip {
 
 export type Clips = EditorClip[];
 
+/**
+ * 결과 방식: join = 타임라인 전체를 영상 1편으로 (색 스타일은 프로젝트 설정 하나),
+ * each = 클립(파일 또는 컴파운드)마다 영상 1편 (클립별 색 스타일과 추천).
+ */
+export type OutputMode = "join" | "each";
+
 export const MIN_SEGMENT = 0.1;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -175,7 +181,13 @@ export interface MusicItem {
   path: string;
   name: string;
   duration: number;
+  /** 시작곡: 영상 맨 처음에 이 곡이 나온다 (목록에서 하나만) */
+  first?: boolean;
 }
+
+/** 시작곡 정하기 (id가 null이면 해제). 하나만 남긴다 */
+export const setFirstMusic = (l: MusicItem[], id: string | null): MusicItem[] =>
+  l.map(({ first: _f, ...m }) => (m.id === id ? { ...m, first: true } : m));
 
 export function addMusic(list: MusicItem[], info: { path: string; duration: number }, id: string): MusicItem[] {
   return [...list, { id, name: basename(info.path), ...info }]; // 같은 곡을 반복해서 쓸 수 있으므로 중복 허용
@@ -227,6 +239,10 @@ export interface UiSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 반복해서 채우기 */
   musicRepeat: boolean;
+  /** 음악을 무작위 순서로 (같은 곡이 이어지지 않게) */
+  musicShuffle: boolean;
+  /** 무작위 순서를 정하는 값 ("다시 섞기"로 바꾼다). 저장해 두어 미리보기와 결과가 같다 */
+  musicSeed: number;
   /** 원본 영상의 소리: drop(빼기) / keep(유지, 음악이 있으면 섞기) */
   originalAudio: "drop" | "keep";
   /** 원본 소리 크기 0~2 (1 = 그대로) */
@@ -258,6 +274,8 @@ export const DEFAULT_SETTINGS: UiSettings = {
   musicFadeInSec: 0,
   musicFadeOutSec: 3,
   musicRepeat: true,
+  musicShuffle: false,
+  musicSeed: 1,
   originalAudio: "drop",
   originalVolume: 1,
   musicVolume: 1,
@@ -305,6 +323,7 @@ export function resolveOutput(s: UiSettings, clips: Clips, path: string): Output
     musicFadeInSec: s.musicFadeInSec ?? 0,
     musicFadeOutSec: s.musicFadeOutSec,
     musicRepeat: s.musicRepeat ?? true,
+    ...(s.musicShuffle ? { musicShuffle: (s.musicSeed ?? 1) >>> 0 } : {}),
     ...((s.originalAudio ?? "drop") === "keep" ? { originalAudio: "keep" as const, originalVolume: s.originalVolume ?? 1 } : {}),
     ...((s.musicVolume ?? 1) !== 1 ? { musicVolume: s.musicVolume } : {}),
     ...(s.musicNormalize ? { musicNormalize: true } : {}),
@@ -322,5 +341,10 @@ export function suggestName(clips: Clips, projectName?: string): string {
 
 /** loudness: 곡 경로 → 잰 소리 크기(LUFS). 음악 크기 맞추기에 쓴다 */
 export function toMusicRefs(l: MusicItem[], loudness?: Record<string, number>): MusicRef[] {
-  return l.map((m) => ({ path: m.path, duration: m.duration, ...(loudness?.[m.path] !== undefined ? { loudness: loudness[m.path] } : {}) }));
+  return l.map((m) => ({
+    path: m.path,
+    duration: m.duration,
+    ...(loudness?.[m.path] !== undefined ? { loudness: loudness[m.path] } : {}),
+    ...(m.first ? { first: true } : {}),
+  }));
 }

@@ -3,6 +3,28 @@ import type { Project } from "./project";
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
+/** 작업이 어디서 왔는지: 어느 프로젝트에서, 합치기로 넣었는지 클립마다 따로 넣은 묶음의 몇 번째인지 */
+export interface JobOrigin {
+  kind: "join" | "each";
+  /** 프로젝트 이름 (저장 안 한 프로젝트면 비어 있음) */
+  project: string;
+  /** "each"로 한 번에 넣은 작업들이 함께 갖는 id */
+  batch?: string;
+  /** 묶음 안의 순서(1부터)와 개수 */
+  index?: number;
+  count?: number;
+  /** 어느 클립에서 왔는지 (파일 이름 또는 "컴파운드 n") */
+  unit?: string;
+}
+
+/** 큐 화면에 보여 줄 출처 한 줄 */
+export function originLabel(o: JobOrigin | undefined): string | null {
+  if (!o) return null;
+  const proj = o.project ? `${o.project} · ` : "";
+  if (o.kind === "join") return o.project ? `${o.project} · 하나로 합치기` : null;
+  return `${proj}클립마다 따로${o.index && o.count ? ` ${o.index}/${o.count}` : ""}${o.unit ? ` · ${o.unit}` : ""}`;
+}
+
 export interface Job {
   id: string;
   name: string;
@@ -24,14 +46,21 @@ export interface Job {
   expectedSpeed?: number;
   /** 속도를 기억할 조건 키 (speedPlan.cacheKey). 끝나면 실제 속도를 이 키로 기억한다 */
   speedKey?: string;
+  /** 출처 (예전에 넣은 작업에는 없음) */
+  origin?: JobOrigin;
   finishedAt?: number;
 }
 
 export type Queue = Job[];
 
-export function enqueue(q: Queue, project: Project, name: string, id: string, now: number, expectedSpeed?: number, speedKey?: string): Queue {
+export function enqueue(
+  q: Queue, project: Project, name: string, id: string, now: number, expectedSpeed?: number, speedKey?: string, origin?: JobOrigin,
+): Queue {
   buildCommand(project); // 검증: 잘못된 프로젝트는 큐에 넣기 전에 에러
-  return [...q, { id, name, project, status: "queued", ratio: 0, createdAt: now, ...(expectedSpeed ? { expectedSpeed } : {}), ...(speedKey ? { speedKey } : {}) }];
+  return [
+    ...q,
+    { id, name, project, status: "queued", ratio: 0, createdAt: now, ...(expectedSpeed ? { expectedSpeed } : {}), ...(speedKey ? { speedKey } : {}), ...(origin ? { origin } : {}) },
+  ];
 }
 
 const patch = (q: Queue, id: string, f: (j: Job) => Job): Queue => q.map((j) => (j.id === id ? f(j) : j));

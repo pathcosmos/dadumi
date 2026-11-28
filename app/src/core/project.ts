@@ -29,6 +29,8 @@ export interface MusicRef {
   duration: number;
   /** 곡 전체의 소리 크기(통합 라우드니스, LUFS). 음악 크기 맞추기에 쓴다 */
   loudness?: number;
+  /** 시작곡: 영상 맨 처음에 이 곡이 나온다 (목록에서 하나만) */
+  first?: boolean;
 }
 
 export type VideoCodec = "h264_videotoolbox" | "hevc_videotoolbox" | "libx264" | "libx265";
@@ -59,6 +61,8 @@ export interface OutputSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 처음 곡부터 반복해서 채운다 (false면 남는 부분은 무음) */
   musicRepeat?: boolean;
+  /** 있으면 음악을 이 seed로 섞은 순서로 깐다 (같은 곡이 이어지지 않게, 바퀴마다 모든 곡 한 번씩) */
+  musicShuffle?: number;
   /** 원본 영상의 소리: drop(빼기, 기본) / keep(유지 — 음악이 있으면 섞는다) */
   originalAudio?: "drop" | "keep";
   /** 원본 소리 크기 (1 = 그대로) */

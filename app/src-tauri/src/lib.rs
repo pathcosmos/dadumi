@@ -1303,7 +1303,6 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
         true,
         &[
             &item("enqueue", "큐에 추가", Some("CmdOrCtrl+E"))?,
-            &item("enqueue-each", "클립마다 따로 큐에 추가", Some("Shift+CmdOrCtrl+E"))?,
             &sep()?,
             &item("queue-pause", "인코딩 시작 / 멈춤", None)?,
             &item("clear-finished", "끝난 작업 정리", None)?,

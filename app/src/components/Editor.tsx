@@ -2,7 +2,7 @@ import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffec
 import { convertFileSrc } from "@tauri-apps/api/core";
 import { formatTime, timeline, type Clips, type MusicItem } from "../core/editor";
 import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from "../core/compound";
-import { layoutMusic } from "../core/musicLayout";
+import { firstSong, layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
@@ -35,6 +35,8 @@ export interface EditorProps {
   clips: Clips;
   music: MusicItem[];
   musicRepeat: boolean;
+  /** 있으면 음악을 이 seed로 섞은 순서로 */
+  musicSeed?: number;
   /** 음악 페이드인/아웃(초): 음악 트랙에 표시 */
   musicFadeIn: number;
   musicFadeOut: number;
@@ -118,7 +120,11 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     });
     return { byClip, spans };
   }, [clips, blocks]);
-  const musicLayout = useMemo(() => layoutMusic(music.map((m) => m.duration), total, musicRepeat), [music, total, musicRepeat]);
+  const musicSeed = props.musicSeed;
+  const musicLayout = useMemo(
+    () => layoutMusic(music.map((m) => m.duration), total, musicRepeat, musicSeed, firstSong(music)),
+    [music, total, musicRepeat, musicSeed],
+  );
 
   /** 플레이어 k를 원본 위치로 (파일을 여는 중이면 열린 뒤 그 위치로) */
   const seekSlot = useCallback((k: number, source: number, play: boolean) => {

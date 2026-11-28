@@ -1,4 +1,4 @@
-import { timeline, type Block, type Clips, type EditorClip } from "./editor";
+import { timeline, type Block, type Clips, type EditorClip, type OutputMode } from "./editor";
 import type { Segment } from "./project";
 
 /**
@@ -218,6 +218,9 @@ export function units(clips: Clips): Unit[] {
   });
   return out;
 }
+
+/** 클립이 하나뿐이면 합치기와 따로가 같으므로 합치기로 본다 */
+export const effectiveMode = (clips: Clips, mode: OutputMode): OutputMode => (mode === "each" && units(clips).length > 1 ? "each" : "join");
 
 export const unitName = (clips: Clips, u: Unit) => (u.compound ? `컴파운드 ${u.n}` : clips[u.first].name);
 /** 항목이 속한 단위 */

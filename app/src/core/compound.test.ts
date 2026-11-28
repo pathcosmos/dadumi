@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./editor";
-import { blockAt, boundaries, compoundAll, deletePiece, deletePieces, hasSplits, locate, makeCompound, mergeContiguous, mergePieces, moveUnit, pieceKey, removeRange, removeUnit, splitAt, trimPiece, unitName, units } from "./compound";
+import { blockAt, boundaries, compoundAll, effectiveMode, deletePiece, deletePieces, hasSplits, locate, makeCompound, mergeContiguous, mergePieces, moveUnit, pieceKey, removeRange, removeUnit, splitAt, trimPiece, unitName, units } from "./compound";
 
 // 파일 3개(각 100초, 60초, 80초)를 이어 붙인 합친 타임라인 = 240초
 const base = () => {
@@ -222,5 +222,20 @@ describe("컴파운드 클립 (하나의 단위)", () => {
     const r = makeCompound(s, keysOf(s, 1, 2), nid) as E.Clips;
     const rl = E.relinkClip(r, r[0].id, { path: "/a2.mp4", duration: 100 });
     expect(rl.filter((c) => c.path === "/a2.mp4")).toHaveLength(2);
+  });
+});
+
+describe("결과 방식", () => {
+  const two = E.addClip(E.addClip([], { path: "/v/a.mp4", duration: 10 }, "a"), { path: "/v/b.mp4", duration: 10 }, "b");
+  it("클립이 둘 이상일 때만 클립마다 따로", () => {
+    expect(effectiveMode(two, "each")).toBe("each");
+    expect(effectiveMode(two, "join")).toBe("join");
+    expect(effectiveMode(two.slice(0, 1), "each")).toBe("join");
+  });
+  it("컴파운드 하나로 묶이면 클립 하나로 본다", () => {
+    const one = makeCompound(two, E.timeline(two).blocks.map(pieceKey), () => "k");
+    if (typeof one === "string") throw new Error(one);
+    expect(units(one)).toHaveLength(1);
+    expect(effectiveMode(one, "each")).toBe("join");
   });
 });

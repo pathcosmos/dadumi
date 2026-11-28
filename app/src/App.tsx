@@ -23,8 +23,9 @@ import { ClipList } from "./components/ClipList";
 import { MusicPanel } from "./components/MusicPanel";
 import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
-import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
+import { canCompoundAll, deletePieces, effectiveMode, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
+import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
 import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
@@ -81,6 +82,8 @@ export default function App() {
   );
   // 프로젝트 정보: 이름, 파일 경로, 마지막으로 파일에 저장(또는 열었던) 내용
   const [projectName, setProjectName] = useState(UNTITLED);
+  /** 결과 방식: 하나로 합치기 / 클립마다 따로 (프로젝트 파일에 함께 저장) */
+  const [outputMode, setOutputMode] = useState<E.OutputMode>("join");
   const [projectPath, setProjectPath] = useState<string | null>(null);
   const [savedJson, setSavedJson] = useState<string | null>(null);
   const [autosaved, setAutosaved] = useState(false);
@@ -198,7 +201,12 @@ export default function App() {
   }, [setClips, setMusic]);
 
   // ───────── 프로젝트 ─────────
-  const currentDoc = useMemo(() => makeDoc(projectName, withColor(clips), music, settings), [projectName, clips, music, settings, withColor]);
+  const currentDoc = useMemo(
+    () => makeDoc(projectName, withColor(clips), music, settings, outputMode),
+    [projectName, clips, music, settings, outputMode, withColor],
+  );
+  /** 실제로 적용되는 결과 방식 (클립이 하나면 합치기) */
+  const mode = effectiveMode(clips, outputMode);
   const currentJson = useMemo(() => serializeProject(currentDoc), [currentDoc]);
   const dirty = projectPath ? currentJson !== savedJson : clips.length > 0;
 
@@ -312,6 +320,7 @@ export default function App() {
       setColorCache((m) => ({ ...m, ...Object.fromEntries(Object.entries(seeded).filter(([k]) => m[k]?.sky === undefined)) }));
     setHist(H.initHistory({ clips: doc.clips, music: doc.music }));
     setSettings(doc.settings);
+    setOutputMode(doc.mode);
     setProjectName(doc.name);
     setProjectPath(path);
     setSavedJson(snapshot);
@@ -375,7 +384,7 @@ export default function App() {
       localStorage.setItem("lastProjectDir", p.slice(0, p.lastIndexOf("/")));
     }
     const name = projectName === UNTITLED || !projectName.trim() ? projectNameFromPath(p) : projectName;
-    const json = serializeProject(makeDoc(name, clips, music, settings));
+    const json = serializeProject(makeDoc(name, clips, music, settings, outputMode));
     try {
       await invoke("write_project_file", { path: p, json });
       setProjectName(name);
@@ -507,7 +516,6 @@ export default function App() {
       case "mark-out": return ed?.markOut();
       case "cut-range": return ed?.cutRange();
       case "enqueue": return void enqueue();
-      case "enqueue-each": return void enqueueEach();
       case "queue-pause": return togglePause();
       case "clear-finished": return void runner.clearFinished();
       case "recommend": return void (rec && setSettings((st) => ({ ...st, ...rec.settings })));
@@ -1006,7 +1014,10 @@ export default function App() {
   };
   smokeLive.current = { chooseSpeed, makeProject, queue, profileOk: () => !!currentProfile(Date.now()) };
 
-  const enqueue = async () => {
+  /** 큐에 추가: 결과 방식에 따라 타임라인 전체를 1편으로, 또는 클립마다 1편씩 */
+  const enqueue = () => (mode === "each" ? enqueueEach() : enqueueJoin());
+
+  const enqueueJoin = async () => {
     setNotice(null);
     if (!clips.length || issues.errors.length) return;
     try {
@@ -1015,7 +1026,13 @@ export default function App() {
       const project = makeProject(clips, path);
       const choice = await chooseSpeed(project);
       if (!choice) return setNotice("큐에 추가하지 않았습니다");
-      await runner.add(choice.option ? applyOption(project, choice.option) : project, projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path), choice.speed, choice.key);
+      await runner.add(
+        choice.option ? applyOption(project, choice.option) : project,
+        projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path),
+        choice.speed,
+        choice.key,
+        { kind: "join", project: projectLabel },
+      );
       setNotice(`큐에 추가됨: ${E.basename(path)}${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
       setError(null);
     } catch (e) {
@@ -1036,23 +1053,28 @@ export default function App() {
     let n = 0;
     try {
       // 출력 경로를 먼저 정하고, 속도는 가장 긴 클립으로 한 번만 재서 모든 작업에 같은 방식을 쓴다
-      const jobs: { project: Project; path: string }[] = [];
+      const jobs: { project: Project; path: string; unit: string }[] = [];
       for (const u of us) {
         const part = clips.slice(u.first, u.last + 1);
         const path = await resolveTarget("", part[0].path, reserved);
         if (!path) break;
         reserved.add(path);
-        jobs.push({ project: makeProject(part, path), path });
+        jobs.push({ project: makeProject(part, path), path, unit: unitName(clips, u) });
       }
       if (!jobs.length) return;
       const longest = jobs.reduce((a, b) => (projectDuration(b.project) > projectDuration(a.project) ? b : a));
       const choice = await chooseSpeed(longest.project);
       if (!choice) return setNotice("큐에 추가하지 않았습니다");
-      for (const j of jobs) {
+      const batch = `b${Date.now()}`;
+      for (const [i, j] of jobs.entries()) {
         let project = choice.option ? applyOption(j.project, choice.option) : j.project;
+        // 음악을 섞을 때는 영상마다 다른 순서로 (모든 영상이 같은 곡으로 시작하지 않게)
+        if (project.output.musicShuffle !== undefined) project = { ...project, output: { ...project.output, musicShuffle: jobSeed(project.output.musicShuffle, i) } };
         // 1분 안쪽 짧은 클립은 나눠 봐야 이득이 없다
         if (project.output.parallel && projectDuration(project) < 60) project = { ...project, output: { ...project.output, parallel: undefined } };
-        await runner.add(project, E.basename(j.path), choice.speed, cacheKey(project));
+        await runner.add(project, E.basename(j.path), choice.speed, cacheKey(project), {
+          kind: "each", project: projectLabel, batch, index: i + 1, count: jobs.length, unit: j.unit,
+        });
         n++;
       }
       setNotice(`큐에 ${n}개 작업 추가됨${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
@@ -1115,6 +1137,9 @@ export default function App() {
           clips={clips}
           colorInfo={colorInfo}
           colorMode={settings.color}
+          outputMode={outputMode}
+          perClip={mode === "each"}
+          onOutputMode={setOutputMode}
           onClipStyle={(id, st) => setClips((cs) => E.setClipStyle(cs, id, st))}
           busy={busy}
           onFocus={focusClip}
@@ -1136,6 +1161,11 @@ export default function App() {
           onMove={(id, d) => setMusic((m) => E.moveMusic(m, id, d))}
           repeat={settings.musicRepeat ?? true}
           onRepeatChange={(v) => setSettings((st) => ({ ...st, musicRepeat: v }))}
+          shuffle={settings.musicShuffle ?? false}
+          seed={settings.musicSeed ?? 1}
+          onShuffleChange={(v) => setSettings((st) => ({ ...st, musicShuffle: v, ...(v && !st.musicShuffle ? { musicSeed: reshuffleSeed(st.musicSeed ?? 1, playOrder(music.map((m) => m.duration), videoTotal, st.musicRepeat ?? true, firstSong(music))) } : {}) }))}
+          onReshuffle={() => setSettings((st) => ({ ...st, musicSeed: reshuffleSeed(st.musicSeed ?? 1, playOrder(music.map((m) => m.duration), videoTotal, st.musicRepeat ?? true, firstSong(music))) }))}
+          onFirst={(id) => setMusic((m) => E.setFirstMusic(m, id))}
           fadeOut={settings.musicFadeOutSec}
           audio={{ originalAudio: settings.originalAudio ?? "drop", originalVolume: settings.originalVolume ?? 1, musicVolume: settings.musicVolume ?? 1, musicNormalize: settings.musicNormalize ?? false }}
           loudness={loudness}
@@ -1153,6 +1183,7 @@ export default function App() {
           onCompareColor={openCompare}
           music={music}
           musicRepeat={settings.musicRepeat ?? true}
+          musicSeed={settings.musicShuffle ? settings.musicSeed ?? 1 : undefined}
           musicFadeIn={settings.musicFadeInSec ?? 0}
           musicFadeOut={settings.musicFadeOutSec}
           peaks={peaks}
@@ -1215,8 +1246,8 @@ export default function App() {
           notice={notice}
           queue={queue}
           paused={paused}
+          mode={mode}
           onEnqueue={() => void enqueue()}
-          onEnqueueEach={() => void enqueueEach()}
           onShowQueue={() => setRightTab("queue")}
         />
       </div>
@@ -1253,6 +1284,7 @@ export default function App() {
           strength={settings.colorStrength ?? 0.7}
           current={settings.color === "none" ? "none" : settings.colorStyle ?? "auto"}
           clipOverride={c.colorStyle}
+          perClip={mode === "each"}
           selectionCount={new Set(compare.selection.map((id) => unitOf(clips, id)?.key)).size}
           onClearOverride={() => {
             setClips((cs) => E.setClipStyle(cs, c.id, undefined));

@@ -4,7 +4,7 @@ import { formatDuration, learnedSpeed, remainingSec } from "../core/eta";
 
 /** 오른쪽 열 아래 고정: 검사 결과, 큐에 추가 버튼, 큐 요약 (어느 탭에서든 보인다) */
 export function EnqueueBar({
-  canEnqueue, askEachTime, fileCount, issues, notice, queue, paused, onEnqueue, onEnqueueEach, onShowQueue,
+  canEnqueue, askEachTime, fileCount, issues, notice, queue, paused, mode, onEnqueue, onShowQueue,
 }: {
   canEnqueue: boolean;
   askEachTime: boolean;
@@ -13,8 +13,9 @@ export function EnqueueBar({
   notice: string | null;
   queue: Queue;
   paused: boolean;
+  /** 결과 방식: 큐에 추가 버튼이 이 방식으로 작업을 만든다 */
+  mode: "join" | "each";
   onEnqueue: () => void;
-  onEnqueueEach: () => void;
   onShowQueue: () => void;
 }) {
   const [now, setNow] = useState(Date.now());
@@ -35,9 +36,12 @@ export function EnqueueBar({
       {issues.errors.map((m) => <div key={m} className="small err-text">{m}</div>)}
       {issues.warnings.map((m) => <div key={m} className="small warn">{m}</div>)}
       <div className="enqbtns">
-        <button className="primary" onClick={onEnqueue} disabled={!canEnqueue} title="⌘E">{askEachTime ? "큐에 추가…" : "큐에 추가"}</button>
-        {fileCount > 1 && (
-          <button onClick={onEnqueueEach} disabled={!canEnqueue} title="클립(파일 또는 컴파운드)마다 따로 작업을 만듭니다 (⇧⌘E)">클립마다 ({fileCount})</button>
+        {mode === "each" ? (
+          <button className="primary" onClick={onEnqueue} disabled={!canEnqueue} title="클립(파일 또는 컴파운드)마다 따로 작업을 만듭니다 (⌘E)">
+            클립마다 큐에 추가 ({fileCount})
+          </button>
+        ) : (
+          <button className="primary" onClick={onEnqueue} disabled={!canEnqueue} title="타임라인 전체를 영상 1편으로 (⌘E)">{askEachTime ? "큐에 추가…" : "큐에 추가"}</button>
         )}
       </div>
       {notice && <div className="small accent">{notice}</div>}
