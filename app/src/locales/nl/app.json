@@ -74,8 +74,6 @@
   },
   "notice": {
     "measuringWait": "Encodeerprestaties worden gemeten. Het encoderen begint zodra dat klaar is (minder dan 20 seconden)",
-    "probing": "Encodeersnelheid op deze Mac wordt gemeten… (10–20 seconden, er blijven geen testbestanden achter)",
-    "decodeCheck": "Lees- en decodeersnelheid van de bron wordt gecontroleerd… (2–3 seconden)",
     "notQueued": "Niet aan de wachtrij toegevoegd",
     "queued": "Aan wachtrij toegevoegd: {{file}}{{note}}{{hint}}",
     "queuedMany_one": "{{count}} taak aan de wachtrij toegevoegd{{note}}{{hint}}",
@@ -86,7 +84,8 @@
     "styleSelection_one": "{{count}} clip in de selectie: {{label}}",
     "styleSelection_other": "{{count}} clips in de selectie: {{label}}",
     "styleClip": "{{name}}: {{label}} (alleen {{scope}})",
-    "styleAll": "Kleurstijl (alles): {{label}}"
+    "styleAll": "Kleurstijl (alles): {{label}}",
+    "alreadyEnqueueing": "Wordt al aan de wachtrij toegevoegd. Wacht tot het klaar is of annuleer en probeer het opnieuw"
   },
   "speed": {
     "why": {

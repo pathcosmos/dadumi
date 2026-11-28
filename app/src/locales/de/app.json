@@ -74,8 +74,6 @@
   },
   "notice": {
     "measuringWait": "Die Codierleistung wird gemessen. Die Codierung beginnt, sobald dies abgeschlossen ist (unter 20 Sekunden)",
-    "probing": "Codiergeschwindigkeit auf diesem Mac wird gemessen … (10–20 Sekunden, es bleiben keine Testdateien zurück)",
-    "decodeCheck": "Lese- und Decodiergeschwindigkeit der Quelle wird geprüft … (2–3 Sekunden)",
     "notQueued": "Nicht zur Warteschlange hinzugefügt",
     "queued": "Zur Warteschlange hinzugefügt: {{file}}{{note}}{{hint}}",
     "queuedMany_one": "{{count}} Auftrag zur Warteschlange hinzugefügt{{note}}{{hint}}",
@@ -86,7 +84,8 @@
     "styleSelection_one": "{{count}} Clip in der Auswahl: {{label}}",
     "styleSelection_other": "{{count}} Clips in der Auswahl: {{label}}",
     "styleClip": "{{name}}: {{label}} (nur {{scope}})",
-    "styleAll": "Farbstil (alle): {{label}}"
+    "styleAll": "Farbstil (alle): {{label}}",
+    "alreadyEnqueueing": "Wird bereits zur Warteschlange hinzugefügt. Warte, bis es fertig ist, oder brich ab und versuche es erneut"
   },
   "speed": {
     "why": {

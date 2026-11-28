@@ -167,6 +167,36 @@
       "done_other": "{{count}} 个完成",
       "failed_other": "{{count}} 个失败",
       "empty": "空"
+    },
+    "progress": {
+      "busy": "正在加入队列…",
+      "cancel": "取消",
+      "cancelling": "正在取消…",
+      "cancelTitle": "停止测速，不加入队列",
+      "title": "正在加入队列 · {{elapsed}}",
+      "cancellingTitle": "正在取消 · {{elapsed}}",
+      "doneTitle": "✓ 已加入队列 · 用时 {{elapsed}}",
+      "cancelledTitle": "已取消 — 未加入队列",
+      "failedTitle": "未能加入队列",
+      "close": "关闭",
+      "secs": "{{s}} 秒",
+      "left": "约剩 {{d}}",
+      "usually": "通常 {{d}}",
+      "benchStep": "{{step}}（{{i}}/{{n}}）",
+      "probeHint": "测试编码不会保存结果，原始文件只会被读取",
+      "colorHint": "颜色分析正在同时进行，可能会稍慢一些",
+      "steps": {
+        "target": "确定输出文件",
+        "waitBench": "等待这台 Mac 的性能测试",
+        "waitOther": "等待其他测量",
+        "probeSingle": "测量编码速度（一次完成）",
+        "probeSplit": "测量编码速度（分成 {{n}} 段同时）",
+        "decodeCheck": "检查原始文件解码速度",
+        "readCheck": "检查原始文件读取速度",
+        "writeCheck": "检查输出文件夹写入速度",
+        "choose": "选择方式",
+        "add": "加入队列"
+      }
     }
   },
   "projectBar": {

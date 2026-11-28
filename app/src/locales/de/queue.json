@@ -175,6 +175,36 @@
       "failed_one": "{{count}} fehlgeschlagen",
       "failed_other": "{{count}} fehlgeschlagen",
       "empty": "leer"
+    },
+    "progress": {
+      "busy": "Wird zur Warteschlange hinzugefügt…",
+      "cancel": "Abbrechen",
+      "cancelling": "Wird abgebrochen…",
+      "cancelTitle": "Messung stoppen und nicht zur Warteschlange hinzufügen",
+      "title": "Wird hinzugefügt · {{elapsed}}",
+      "cancellingTitle": "Wird abgebrochen · {{elapsed}}",
+      "doneTitle": "✓ Zur Warteschlange hinzugefügt · {{elapsed}}",
+      "cancelledTitle": "Abgebrochen — nicht zur Warteschlange hinzugefügt",
+      "failedTitle": "Konnte nicht zur Warteschlange hinzugefügt werden",
+      "close": "Schließen",
+      "secs": "{{s}} s",
+      "left": "noch etwa {{d}}",
+      "usually": "meist {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Testkodierungen werden nicht gespeichert, die Originale werden nur gelesen",
+      "colorHint": "Die Farbanalyse läuft gleichzeitig, daher kann es etwas langsamer sein",
+      "steps": {
+        "target": "Ausgabedatei festlegen",
+        "waitBench": "Auf den Leistungstest dieses Macs warten",
+        "waitOther": "Auf eine andere Messung warten",
+        "probeSingle": "Kodiergeschwindigkeit messen (in einem Durchgang)",
+        "probeSplit": "Kodiergeschwindigkeit messen ({{n}} Teile gleichzeitig)",
+        "decodeCheck": "Dekodiergeschwindigkeit des Originals prüfen",
+        "readCheck": "Lesegeschwindigkeit des Originals prüfen",
+        "writeCheck": "Schreibgeschwindigkeit des Ausgabeordners prüfen",
+        "choose": "Methode auswählen",
+        "add": "Zur Warteschlange hinzufügen"
+      }
     }
   },
   "projectBar": {

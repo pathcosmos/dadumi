@@ -69,8 +69,6 @@
   },
   "notice": {
     "measuringWait": "Mengukur performa enkode. Enkode dimulai begitu selesai (kurang dari 20 detik)",
-    "probing": "Mengukur kecepatan enkode di Mac ini… (10–20 detik, tidak ada file uji yang tertinggal)",
-    "decodeCheck": "Memeriksa kecepatan baca dan dekode sumber… (2–3 detik)",
     "notQueued": "Tidak ditambahkan ke antrean",
     "queued": "Ditambahkan ke antrean: {{file}}{{note}}{{hint}}",
     "queuedMany_other": "{{count}} tugas ditambahkan ke antrean{{note}}{{hint}}",
@@ -79,7 +77,8 @@
     "followProject": "{{name}}: mengikuti pengaturan proyek",
     "styleSelection_other": "{{count}} klip dalam pilihan: {{label}}",
     "styleClip": "{{name}}: {{label}} (hanya {{scope}})",
-    "styleAll": "Gaya warna (semua): {{label}}"
+    "styleAll": "Gaya warna (semua): {{label}}",
+    "alreadyEnqueueing": "Sedang menambahkan ke antrean. Tunggu sampai selesai atau batalkan, lalu coba lagi"
   },
   "speed": {
     "why": {

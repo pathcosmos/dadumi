@@ -177,16 +177,25 @@ export function speedSource(c: {
  * 이 Mac에서 직접 잰다: 한 번에, 그리고 counts에 든 개수로 나눠 동시에 (측정 위치는 달리 해 디스크 캐시 효과를 줄인다).
  * 기기 프로필이 없거나 예상이 실제와 많이 달랐을 때 쓴다.
  */
-export async function measure(p: Project, m: Measure, now: number, counts: number[] = [2]): Promise<SpeedSet> {
+export async function measure(
+  p: Project,
+  m: Measure,
+  now: number,
+  counts: number[] = [2],
+  /** 측정 하나를 시작할 때마다 (n: 나누는 개수, len: 재는 영상 길이 초). 던지면 거기서 멈춘다 (취소) */
+  onStep?: (n: number, len: number) => void,
+): Promise<SpeedSet> {
   const at = (fr: number) => probeAt(p, fr, PROBE_LEN);
   const total = resolveSegments(p.clips).reduce((a, s) => a + s.seg.end - s.seg.start, 0);
   const one = at(0.5);
   if (one === null) throw new Error(t("plan.noLongSegment"));
+  onStep?.(1, PROBE_LEN);
   const res: SpeedSet = { 1: { speed: await m.speed([probeArgs(p, one, PROBE_LEN)]), at: now, from: "probe" } };
   if (!(canSplit(p.output) && total >= 60)) return res;
   for (const n of counts) {
     const pos = Array.from({ length: n }, (_, i) => at((i + 0.3) / n));
     if (n < 2 || pos.some((x) => x === null)) continue;
+    onStep?.(n, PROBE_LEN);
     // 실제 나눠 인코딩과 같이 ffmpeg 하나로 (진행 정보는 조각 하나의 진행이라 조각 수를 곱한다)
     res[n] = { speed: n * (await m.speed([probeArgsMulti(p, pos as number[], PROBE_LEN)])), at: now, from: "probe" };
   }

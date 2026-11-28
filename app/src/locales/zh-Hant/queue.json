@@ -167,6 +167,36 @@
       "done_other": "{{count}} 個完成",
       "failed_other": "{{count}} 個失敗",
       "empty": "空的"
+    },
+    "progress": {
+      "busy": "正在加入佇列…",
+      "cancel": "取消",
+      "cancelling": "正在取消…",
+      "cancelTitle": "停止測速，不加入佇列",
+      "title": "正在加入佇列 · {{elapsed}}",
+      "cancellingTitle": "正在取消 · {{elapsed}}",
+      "doneTitle": "✓ 已加入佇列 · 用時 {{elapsed}}",
+      "cancelledTitle": "已取消 — 未加入佇列",
+      "failedTitle": "無法加入佇列",
+      "close": "關閉",
+      "secs": "{{s}} 秒",
+      "left": "約剩 {{d}}",
+      "usually": "通常 {{d}}",
+      "benchStep": "{{step}}（{{i}}/{{n}}）",
+      "probeHint": "測試編碼不會儲存結果，原始檔案只會被讀取",
+      "colorHint": "色彩分析正在同時進行，可能會稍慢一些",
+      "steps": {
+        "target": "決定輸出檔案",
+        "waitBench": "等待這台 Mac 的效能測試",
+        "waitOther": "等待其他測量",
+        "probeSingle": "測量編碼速度（一次完成）",
+        "probeSplit": "測量編碼速度（分成 {{n}} 段同時）",
+        "decodeCheck": "檢查原始檔案解碼速度",
+        "readCheck": "檢查原始檔案讀取速度",
+        "writeCheck": "檢查輸出資料夾寫入速度",
+        "choose": "選擇方式",
+        "add": "加入佇列"
+      }
     }
   },
   "projectBar": {

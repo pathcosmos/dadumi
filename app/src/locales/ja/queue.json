@@ -167,6 +167,36 @@
       "done_other": "完了{{count}}",
       "failed_other": "失敗{{count}}",
       "empty": "空"
+    },
+    "progress": {
+      "busy": "キューに追加中…",
+      "cancel": "キャンセル",
+      "cancelling": "キャンセル中…",
+      "cancelTitle": "測定を止めてキューに追加しません",
+      "title": "キューに追加中 · {{elapsed}}",
+      "cancellingTitle": "キャンセル中 · {{elapsed}}",
+      "doneTitle": "✓ キューに追加しました · {{elapsed}}",
+      "cancelledTitle": "キャンセルしました — キューに追加していません",
+      "failedTitle": "キューに追加できませんでした",
+      "close": "閉じる",
+      "secs": "{{s}}秒",
+      "left": "残り約{{d}}",
+      "usually": "通常{{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "テストエンコードの結果は保存せず、元のファイルは読み取るだけです",
+      "colorHint": "色の分析が同時に動いているため、少し遅くなることがあります",
+      "steps": {
+        "target": "出力ファイルを決める",
+        "waitBench": "このMacの性能測定を待つ",
+        "waitOther": "ほかの測定を待つ",
+        "probeSingle": "エンコード速度を測定(一括)",
+        "probeSplit": "エンコード速度を測定({{n}}分割で同時)",
+        "decodeCheck": "元ファイルのデコード速度を確認",
+        "readCheck": "元ファイルの読み込み速度を確認",
+        "writeCheck": "出力フォルダの書き込み速度を確認",
+        "choose": "方式を選ぶ",
+        "add": "キューに追加"
+      }
     }
   },
   "projectBar": {

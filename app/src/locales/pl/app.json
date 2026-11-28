@@ -84,8 +84,6 @@
   },
   "notice": {
     "measuringWait": "Trwa pomiar wydajności kodowania. Kodowanie rozpocznie się zaraz po jego zakończeniu (poniżej 20 sekund)",
-    "probing": "Pomiar szybkości kodowania na tym Macu… (10–20 sekund, pliki testowe nie są zachowywane)",
-    "decodeCheck": "Sprawdzanie szybkości odczytu i dekodowania źródła… (2–3 sekundy)",
     "notQueued": "Nie dodano do kolejki",
     "queued": "Dodano do kolejki: {{file}}{{note}}{{hint}}",
     "queuedMany_one": "Dodano do kolejki {{count}} zadanie{{note}}{{hint}}",
@@ -100,7 +98,8 @@
     "styleSelection_many": "{{count}} klipów w zaznaczeniu: {{label}}",
     "styleSelection_other": "{{count}} klipu w zaznaczeniu: {{label}}",
     "styleClip": "{{name}}: {{label}} (tylko {{scope}})",
-    "styleAll": "Styl kolorów (wszystko): {{label}}"
+    "styleAll": "Styl kolorów (wszystko): {{label}}",
+    "alreadyEnqueueing": "Dodawanie do kolejki już trwa. Poczekaj na koniec lub anuluj i spróbuj ponownie"
   },
   "speed": {
     "why": {

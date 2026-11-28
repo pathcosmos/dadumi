@@ -69,8 +69,6 @@
   },
   "notice": {
     "measuringWait": "Đang đo hiệu năng mã hóa. Việc mã hóa sẽ bắt đầu ngay khi xong (dưới 20 giây)",
-    "probing": "Đang đo tốc độ mã hóa trên máy Mac này… (10–20 giây, không để lại tệp thử)",
-    "decodeCheck": "Đang kiểm tra tốc độ đọc và giải mã tệp gốc… (2–3 giây)",
     "notQueued": "Chưa thêm vào hàng đợi",
     "queued": "Đã thêm vào hàng đợi: {{file}}{{note}}{{hint}}",
     "queuedMany_other": "Đã thêm {{count}} tác vụ vào hàng đợi{{note}}{{hint}}",
@@ -79,7 +77,8 @@
     "followProject": "{{name}}: theo thiết lập dự án",
     "styleSelection_other": "{{count}} clip trong vùng chọn: {{label}}",
     "styleClip": "{{name}}: {{label}} (chỉ {{scope}})",
-    "styleAll": "Kiểu màu (tất cả): {{label}}"
+    "styleAll": "Kiểu màu (tất cả): {{label}}",
+    "alreadyEnqueueing": "Đang thêm vào hàng đợi rồi. Hãy chờ xong hoặc hủy rồi thử lại"
   },
   "speed": {
     "why": {

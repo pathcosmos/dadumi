@@ -62,22 +62,24 @@ export function benchCommands(tmp: string, id: string) {
 }
 
 /** 이 기기의 디코더·인코더 처리량을 잰다 (20초 안팎). 시험 파일은 끝나면 지운다 */
-export async function runDeviceBench(be: BenchBackend, tmp: string, id: string, now: number, onStep?: (label: string) => void): Promise<DeviceProfile> {
+export async function runDeviceBench(be: BenchBackend, tmp: string, id: string, now: number, onStep?: (label: string, index: number, total: number) => void): Promise<DeviceProfile> {
   const c = benchCommands(tmp, String(now));
+  // 단계: 시험 영상 만들기 1 + 인코더 MAX_SPLIT + 디코더 2
+  const total = 1 + MAX_SPLIT + 2;
   try {
-    onStep?.(t("bench.makingClip"));
+    onStep?.(t("bench.makingClip"), 0, total);
     for (const a of [c.makeRaw, c.makeClip]) {
       const r = await be.run(a);
       if (!r.ok) throw new Error(t("bench.makeFailed", { output: r.output.slice(-200) }));
     }
     const enc: number[] = [];
     for (let k = 1; k <= MAX_SPLIT; k++) {
-      onStep?.(t("bench.encoders", { count: k }));
+      onStep?.(t("bench.encoders", { count: k }), k, total);
       enc.push(await be.speed(c.enc(k)));
     }
     const dec: number[] = [];
     for (let k = 1; k <= 2; k++) {
-      onStep?.(t("bench.decoders", { count: k }));
+      onStep?.(t("bench.decoders", { count: k }), MAX_SPLIT + k, total);
       dec.push(await be.speed(c.dec(k)));
     }
     return { v: PROFILE_VERSION, at: now, id, enc, dec };

@@ -5,7 +5,8 @@ import type { QueueRunner } from "../core/runner";
 import { originLabel, type Queue } from "../core/queue";
 import { estimatedBytes, formatBytes, formatDuration, learnedSpeed, projectDuration, remainingSec } from "../core/eta";
 
-export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: QueueRunner; queue: Queue; paused: boolean; onTogglePause: () => void }) {
+/** 인코딩 큐 목록. 시작/멈춤·끝난 작업 정리는 아래 고정 줄(EnqueueBar)에 있다 */
+export function QueuePanel({ runner, queue, paused }: { runner: QueueRunner; queue: Queue; paused: boolean }) {
   const { t } = useTranslation("queue");
   // 남은 시간 표시를 1초마다 갱신
   const [now, setNow] = useState(Date.now());
@@ -27,16 +28,6 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
     <section className="queue">
       <div className="panel-head">
         <b>{t("panel.title")}</b>
-        <span>
-          {paused ? (
-            <button className={`startq ${waiting ? "ready" : ""}`} onClick={onTogglePause} disabled={!waiting} title={t("panel.startTitle")}>
-              ▶ {t("panel.start")}
-            </button>
-          ) : (
-            <button onClick={onTogglePause} title={t("panel.pauseTitle")}>⏸ {t("panel.pause")}</button>
-          )}{" "}
-          <button onClick={() => runner.clearFinished()}>{t("panel.clearFinished")}</button>
-        </span>
       </div>
       {pending.length > 0 && (
         <div className="small dim qsum">

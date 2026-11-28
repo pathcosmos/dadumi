@@ -79,8 +79,6 @@
   },
   "notice": {
     "measuringWait": "Mesure des performances d'encodage en cours. L'encodage démarrera dès qu'elle sera terminée (moins de 20 secondes)",
-    "probing": "Mesure de la vitesse d'encodage sur ce Mac… (10 à 20 secondes, aucun fichier de test n'est conservé)",
-    "decodeCheck": "Vérification de la vitesse de lecture et de décodage de la source… (2 à 3 secondes)",
     "notQueued": "Non ajouté à la file",
     "queued": "Ajouté à la file : {{file}}{{note}}{{hint}}",
     "queuedMany_one": "{{count}} tâche ajoutée à la file{{note}}{{hint}}",
@@ -93,7 +91,8 @@
     "styleSelection_many": "{{count}} clips dans la sélection : {{label}}",
     "styleSelection_other": "{{count}} clips dans la sélection : {{label}}",
     "styleClip": "{{name}} : {{label}} ({{scope}} uniquement)",
-    "styleAll": "Style de couleur (tout) : {{label}}"
+    "styleAll": "Style de couleur (tout) : {{label}}",
+    "alreadyEnqueueing": "Ajout déjà en cours. Attendez la fin ou annulez, puis réessayez"
   },
   "speed": {
     "why": {

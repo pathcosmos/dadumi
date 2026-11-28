@@ -69,8 +69,6 @@
   },
   "notice": {
     "measuringWait": "正在测量编码性能。测量完成后将立即开始编码（20 秒以内）",
-    "probing": "正在测量这台 Mac 的编码速度…（10–20 秒，不会留下测试编码文件）",
-    "decodeCheck": "正在检查源文件的读取和解码速度…（2–3 秒）",
     "notQueued": "未添加到队列",
     "queued": "已添加到队列：{{file}}{{note}}{{hint}}",
     "queuedMany_other": "已将 {{count}} 个任务添加到队列{{note}}{{hint}}",
@@ -79,7 +77,8 @@
     "followProject": "{{name}}：遵循项目设置",
     "styleSelection_other": "所选区段涉及的 {{count}} 个片段：{{label}}",
     "styleClip": "{{name}}：{{label}}（仅{{scope}}）",
-    "styleAll": "颜色风格（全部）：{{label}}"
+    "styleAll": "颜色风格（全部）：{{label}}",
+    "alreadyEnqueueing": "已在加入队列中。请等它完成或取消后再试"
   },
   "speed": {
     "why": {

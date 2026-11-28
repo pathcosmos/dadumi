@@ -167,6 +167,36 @@
       "done_other": "{{count}} xong",
       "failed_other": "{{count}} thất bại",
       "empty": "trống"
+    },
+    "progress": {
+      "busy": "Đang thêm vào hàng đợi…",
+      "cancel": "Hủy",
+      "cancelling": "Đang hủy…",
+      "cancelTitle": "Dừng đo và không thêm vào hàng đợi",
+      "title": "Đang thêm vào hàng đợi · {{elapsed}}",
+      "cancellingTitle": "Đang hủy · {{elapsed}}",
+      "doneTitle": "✓ Đã thêm vào hàng đợi · mất {{elapsed}}",
+      "cancelledTitle": "Đã hủy — không thêm vào hàng đợi",
+      "failedTitle": "Không thể thêm vào hàng đợi",
+      "close": "Đóng",
+      "secs": "{{s}} giây",
+      "left": "còn khoảng {{d}}",
+      "usually": "thường {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Mã hóa thử không lưu kết quả, tệp gốc chỉ được đọc",
+      "colorHint": "Phân tích màu đang chạy cùng lúc nên có thể chậm hơn một chút",
+      "steps": {
+        "target": "Xác định tệp đầu ra",
+        "waitBench": "Chờ bài kiểm tra hiệu năng của máy Mac này",
+        "waitOther": "Chờ một phép đo khác",
+        "probeSingle": "Đo tốc độ mã hóa (một lượt)",
+        "probeSplit": "Đo tốc độ mã hóa (chia {{n}} phần cùng lúc)",
+        "decodeCheck": "Kiểm tra tốc độ giải mã tệp gốc",
+        "readCheck": "Kiểm tra tốc độ đọc tệp gốc",
+        "writeCheck": "Kiểm tra tốc độ ghi thư mục đầu ra",
+        "choose": "Chọn cách",
+        "add": "Thêm vào hàng đợi"
+      }
     }
   },
   "projectBar": {

@@ -28,7 +28,8 @@ import { QueuePanel } from "./components/QueuePanel";
 import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
-import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
+import * as EP from "./core/enqueueProgress";
+import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_LEN, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
@@ -150,6 +151,10 @@ export default function App() {
   // 기기 프로필: 이 Mac의 디코더·인코더 처리량 (환경 점검 때 재서 저장)
   const [profile, setProfile] = useState<DeviceProfile | null>(() => load<DeviceProfile | null>("deviceProfile", null));
   const [benchStep, setBenchStep] = useState<string | null>(null);
+  /** 기기 성능 측정이 도는 중인지 (큐에 넣다가 기다릴 때 무엇을 기다리는지 적는 데 쓴다) */
+  const benchRunning = useRef(false);
+  /** 기기 성능 측정의 몇 번째 단계인지 (큐에 넣는 중 기다림 표시용) */
+  const [benchAt, setBenchAt] = useState<{ i: number; n: number } | null>(null);
   const [notifyOk, setNotifyOk] = useState<boolean | null>(null);
   const firstRun = useRef(!localStorage.getItem("settings"));
   const info = useMemo(() => (sysInfo && check ? withCheck(sysInfo, check) : sysInfo), [sysInfo, check]);
@@ -840,22 +845,28 @@ export default function App() {
         if (runner.queue.some((j) => j.status === "running")) return;
         try {
           // 재는 동안은 큐가 새 작업을 시작하지 않는다 (겹치면 프로필이 틀어지고 인코딩도 느려진다)
-          const p = await runner.whileMeasuring(async () =>
-            runDeviceBench(
+          const p = await runner.whileMeasuring(async () => {
+            benchRunning.current = true;
+            return runDeviceBench(
               {
                 run: (args) => invoke<{ ok: boolean; output: string }>("run_ffmpeg", { jobId: "devbench", args }),
                 speed: (runs) => invoke<number>("measure_speed", { runs, warmup: 0.7 }),
                 remove: (path) => invoke("remove_temp_file", { path }),
               },
-              await invoke<string>("temp_dir"), id, Date.now(), setBenchStep,
-            ),
-          );
+              await invoke<string>("temp_dir"), id, Date.now(), (label, i, n) => {
+                setBenchStep(label);
+                setBenchAt({ i, n });
+              },
+            );
+          });
           localStorage.setItem("deviceProfile", JSON.stringify(p));
           setProfile(p);
         } catch (e) {
           setNotice(t("error.benchFailed", { error: String(e instanceof Error ? e.message : e).slice(0, 120) }));
         } finally {
+          benchRunning.current = false;
           setBenchStep(null);
+          setBenchAt(null);
         }
       }
     } catch (e) {
@@ -937,6 +948,8 @@ export default function App() {
   const chooseSpeed = async (
     project: Project,
     noAsk = false,
+    /** 단계 알림·취소 (큐에 넣는 중 진행 표시) */
+    ctl: EP.EnqueueCtl = EP.NO_CTL,
   ): Promise<SpeedChoice> => {
     const o = project.output;
     if (o.codec !== "hevc_videotoolbox" && o.codec !== "h264_videotoolbox") return { option: null, note: "" };
@@ -951,12 +964,29 @@ export default function App() {
     const prof = o.codec === "hevc_videotoolbox" ? currentProfile(now) : null;
     let why = "";
     const source = speedSource({ busy, reprobe: !!reprobe[key], hasProfile: !!prof, known: speeds, splittable, duration: dur });
+    // 측정은 하나씩만 돈다: 다른 측정(앱 시작 때의 기기 성능 측정 등)이 돌고 있으면 기다리는 중임을 먼저 알린다.
+    // first: 차례가 오면 시작할 단계 (없으면 work가 직접 알린다). 취소됐으면 차례가 와도 바로 놓는다
+    const measured = <T,>(first: (Partial<EP.Step> & { id: EP.StepId }) | null, work: () => Promise<T>) => {
+      if (runner.isMeasuring) ctl.step({ id: "waitMeasure", bench: benchRunning.current });
+      return EP.unlessCancelled(
+        ctl,
+        runner.whileMeasuring(async () => {
+          if (ctl.cancelled) throw new EP.Cancelled();
+          if (first) ctl.step(first);
+          return work();
+        }),
+      );
+    };
     try {
       if (source === "probe") {
         // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐거나, 나눠 인코딩의 실제 값이 없는 긴 작업일 때
-        setNotice(t("notice.probing"));
         const counts = splittable ? [prof ? Math.max(2, suggestedSplit(prof)) : 2] : [];
-        const got = await runner.whileMeasuring(() => measure(project, measurer, now, counts));
+        ctl.plan([{ id: "probeSingle", len: PROBE_LEN }, ...counts.map((n) => ({ id: "probeSplit" as const, n, len: PROBE_LEN })), ...(counts.length ? [{ id: "writeCheck" as const }] : [])]);
+        const got = await measured(null, () =>
+          measure(project, measurer, now, counts, (n, len) => ctl.step(n === 1 ? { id: "probeSingle", len } : { id: "probeSplit", n, len })),
+        );
+        // 취소로 멈춘 측정 값은 기억하지 않는다
+        if (ctl.cancelled) throw new EP.Cancelled();
         Object.assign(speeds, mergeProbe(speeds, got));
         localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: mergeProbe(freshEntries(book[key], now), got) }));
         const { [key]: _done, ...rest } = reprobe;
@@ -968,26 +998,32 @@ export default function App() {
         const at = probeAt(project, 0.5, 4);
         const dp = !busy && at !== null ? decodeProbeArgs(project, at, 4) : null;
         if (dp) {
-          setNotice(t("notice.decodeCheck"));
-          await runner.whileMeasuring(async () => {
+          ctl.plan([{ id: "decodeCheck", len: 4 }, ...(splittable ? [{ id: "readCheck" as const }, { id: "writeCheck" as const }] : [])]);
+          await measured({ id: "decodeCheck", len: 4 }, async () => {
             cond.decode = await measurer.speed([dp.args]).catch(() => undefined);
             if (splittable) {
+              ctl.step({ id: "readCheck" });
               const rs = await invoke<{ mbps: number; size: number }>("read_speed", { path: dp.path, streams: 2 }).catch(() => null);
               const mbPerSec = rs ? rs.size / 1e6 / Math.max(1, dp.duration) : 0;
               if (rs && mbPerSec > 0 && Number.isFinite(rs.mbps)) cond.readCap = (n) => (n >= 2 ? rs.mbps / mbPerSec : undefined);
             }
           });
+          if (ctl.cancelled) throw new EP.Cancelled();
         }
         const model = modelSpeeds(prof, cond);
         for (const [n, v] of Object.entries(model)) if (!speeds[Number(n)] && (Number(n) === 1 || splittable)) speeds[Number(n)] = { speed: v, at: now, from: "model" };
         why = dp ? t("speed.why.profileProbe") : t("speed.why.profile");
       } else if (speeds[1]) why = t("speed.why.history");
     } catch (e) {
+      // 취소: 측정을 멈춰 생긴 오류도 취소로 본다 (한 번에 인코딩으로 넣지 않는다)
+      if (e instanceof EP.Cancelled || ctl.cancelled) throw new EP.Cancelled();
       if (!speeds[1]) return { option: null, note: t("speed.probeFailed", { error: String(e instanceof Error ? e.message : e).slice(0, 80) }) };
     }
     if (!speeds[1]) return { option: null, note: busy ? t("speed.busyNoRecord") : "" };
     const needJoin = Object.entries(speeds).some(([n, e]) => Number(n) >= 2 && !e.inclJoin);
+    if (needJoin) ctl.step({ id: "writeCheck" });
     const write = needJoin ? await measurer.writeSpeed(dirOf(o.path)).catch(() => undefined) : undefined;
+    if (ctl.cancelled) throw new EP.Cancelled();
     const freeTemp = await invoke<number | null>("free_space", { dir: await invoke<string>("temp_dir") }).catch(() => null);
     const analysis = learnedSpeed(queue).analysis;
     const plan = makePlan(project, speeds, analysis, freeTemp, write);
@@ -999,6 +1035,7 @@ export default function App() {
       const mac = prof ? t("speed.whereMac", { dec: prof.dec[0].toFixed(1), enc: Math.max(...prof.enc).toFixed(1) }) : "";
       const where = t("speed.where", { src, dir: dirOf(o.path), why, mac });
       setNotice(null);
+      ctl.step({ id: "choose" });
       pick = await new Promise<SpeedOption | null>((resolve) => setSpeedAsk({ plan, where, resolve }));
       setSpeedAsk(null);
       if (!pick) return null;
@@ -1013,18 +1050,90 @@ export default function App() {
   };
   smokeLive.current = { chooseSpeed, makeProject, queue, profileOk: () => !!currentProfile(Date.now()) };
 
-  /** 큐에 추가: 결과 방식에 따라 타임라인 전체를 1편으로, 또는 클립마다 1편씩 */
-  const enqueue = () => (mode === "each" ? enqueueEach() : enqueueJoin());
+  // ───────── 큐에 추가 ─────────
+  /** 큐에 넣는 과정의 진행 (측정이 길면 10~40초): 단계·경과·진행률을 보여 주고 끝나면 결과를 잠깐 남긴다 */
+  const [enq, setEnq] = useState<EP.EnqueueProgress | null>(null);
+  const enqRef = useRef(enq);
+  enqRef.current = enq;
+  /** 지금 큐에 넣는 중인 실행 (있으면 ⌘E를 다시 받지 않는다) */
+  const enqueueing = useRef<{ cancelled: boolean; abort: () => void } | null>(null);
+  useEffect(() => {
+    const un = listen<{ run: number; t: number }>("speed-progress", (e) => {
+      if (e.payload.run !== 0) return;
+      setEnq((p) => (p && (p.status === "running" || p.status === "cancelling") ? EP.tick(p, e.payload.t) : p));
+    });
+    return () => void un.then((f) => f());
+  }, []);
+  // 끝난 결과(추가함/취소함)는 잠깐 보여 주고 접는다
+  useEffect(() => {
+    if (!enq || enq.status === "running" || enq.status === "cancelling") return;
+    const timer = setTimeout(() => setEnq((p) => (p === enq ? null : p)), 8000);
+    return () => clearTimeout(timer);
+  }, [enq]);
 
-  const enqueueJoin = async () => {
+  /** 큐에 추가: 결과 방식에 따라 타임라인 전체를 1편으로, 또는 클립마다 1편씩 */
+  const enqueue = async () => {
+    if (enqueueing.current) return setNotice(t("notice.alreadyEnqueueing"));
+    let abort!: (e: Error) => void;
+    const aborted = new Promise<never>((_, reject) => (abort = reject));
+    aborted.catch(() => undefined);
+    const run = { cancelled: false, abort: () => abort(new EP.Cancelled()) };
+    enqueueing.current = run;
     setNotice(null);
-    if (!clips.length || issues.errors.length) return;
+    setEnq(null);
+    const ctl: EP.EnqueueCtl = {
+      get cancelled() {
+        return run.cancelled;
+      },
+      aborted,
+      step(s) {
+        if (run.cancelled) throw new EP.Cancelled();
+        const now = Date.now();
+        setEnq((p) => EP.start(p && (p.status === "running" || p.status === "cancelling") ? p : EP.begin(now), s, now));
+      },
+      plan(steps) {
+        setEnq((p) => (p ? EP.plan(p, steps) : p));
+      },
+    };
     try {
+      const r = await (mode === "each" ? enqueueEach(ctl) : enqueueJoin(ctl));
+      // none: 시작하기 전에 그만둠 (저장 창 취소 등) / failed: 오류는 위 배너에 보인다
+      setEnq((p) => (p && r === "done" ? EP.finish(p, "done", Date.now()) : r === "cancelled" && p ? EP.finish(p, "cancelled", Date.now()) : null));
+    } catch (e) {
+      if (!(e instanceof EP.Cancelled)) throw e;
+      setEnq((p) => (p ? EP.finish(p, "cancelled", Date.now()) : null));
+      setNotice(t("notice.notQueued"));
+    } finally {
+      enqueueing.current = null;
+    }
+  };
+
+  /** 큐에 넣는 중 취소: 측정 중이면 그 ffmpeg를 바로 멈추고, 기다리는 중이면 차례가 와도 재지 않는다 */
+  const cancelEnqueue = () => {
+    const run = enqueueing.current;
+    const p = enqRef.current;
+    if (!run || run.cancelled || !p || !EP.cancellable(p)) return;
+    run.cancelled = true;
+    run.abort();
+    const c = EP.current(p);
+    // 측정은 하나씩만 도므로, 이 단계에서 도는 측정(speed-probe)은 이 작업의 것이다
+    if (c && EP.KILLABLE.has(c.id)) void invoke("cancel_render", { jobId: "speed-probe" }).catch(() => undefined);
+    setEnq((x) => (x && x.status === "running" ? { ...x, status: "cancelling" } : x));
+  };
+
+  const enqueueJoin = async (ctl: EP.EnqueueCtl): Promise<"done" | "cancelled" | "none" | "failed"> => {
+    if (!clips.length || issues.errors.length) return "none";
+    try {
+      ctl.step({ id: "target" });
       const path = await resolveTarget(projectLabel, clips[0].path, new Set());
-      if (!path) return;
+      if (!path) return "none";
       const project = makeProject(clips, path);
-      const choice = await chooseSpeed(project);
-      if (!choice) return setNotice(t("notice.notQueued"));
+      const choice = await chooseSpeed(project, false, ctl);
+      if (!choice) {
+        setNotice(t("notice.notQueued"));
+        return "cancelled";
+      }
+      ctl.step({ id: "add" });
       await runner.add(
         choice.option ? applyOption(project, choice.option) : project,
         projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path),
@@ -1034,23 +1143,26 @@ export default function App() {
       );
       setNotice(t("notice.queued", { file: E.basename(path), note: choice.note, hint: runner.isPaused ? t("notice.pressStart") : "" }));
       setError(null);
+      return "done";
     } catch (e) {
+      if (e instanceof EP.Cancelled) throw e;
       setError(String(e instanceof Error ? e.message : e));
+      return "failed";
     }
   };
 
   /** 클립(파일 또는 컴파운드)마다 따로 작업: 각 클립의 조각을 같은 음악·설정으로 */
-  const enqueueEach = async () => {
-    setNotice(null);
+  const enqueueEach = async (ctl: EP.EnqueueCtl): Promise<"done" | "cancelled" | "none" | "failed"> => {
     const us = units(clips);
-    if (us.length < 2 || issues.errors.length) return;
+    if (us.length < 2 || issues.errors.length) return "none";
     const ok = await ask(t("enqueueEach.message", { count: us.length }), {
       title: t("enqueueEach.title"), okLabel: t("enqueueEach.ok"), cancelLabel: t("cancel"),
     });
-    if (!ok) return;
+    if (!ok) return "none";
     const reserved = new Set<string>();
     let n = 0;
     try {
+      ctl.step({ id: "target" });
       // 출력 경로를 먼저 정하고, 속도는 가장 긴 클립으로 한 번만 재서 모든 작업에 같은 방식을 쓴다
       const jobs: { project: Project; path: string; unit: string }[] = [];
       for (const u of us) {
@@ -1060,10 +1172,14 @@ export default function App() {
         reserved.add(path);
         jobs.push({ project: makeProject(part, path), path, unit: unitName(clips, u) });
       }
-      if (!jobs.length) return;
+      if (!jobs.length) return "none";
       const longest = jobs.reduce((a, b) => (projectDuration(b.project) > projectDuration(a.project) ? b : a));
-      const choice = await chooseSpeed(longest.project);
-      if (!choice) return setNotice(t("notice.notQueued"));
+      const choice = await chooseSpeed(longest.project, false, ctl);
+      if (!choice) {
+        setNotice(t("notice.notQueued"));
+        return "cancelled";
+      }
+      ctl.step({ id: "add" });
       const batch = `b${Date.now()}`;
       for (const [i, j] of jobs.entries()) {
         let project = choice.option ? applyOption(j.project, choice.option) : j.project;
@@ -1078,8 +1194,11 @@ export default function App() {
       }
       setNotice(t("notice.queuedMany", { count: n, note: choice.note, hint: runner.isPaused ? t("notice.pressStart") : "" }));
       setError(null);
+      return "done";
     } catch (e) {
+      if (e instanceof EP.Cancelled) throw e;
       setError(t("error.stoppedAfter", { count: n, error: String(e instanceof Error ? e.message : e) }));
+      return n ? "done" : "failed";
     }
   };
 
@@ -1235,10 +1354,11 @@ export default function App() {
               onDeletePreset={(name) => setPresets((l) => deletePreset(l, name))}
             />
           ) : (
-            <QueuePanel runner={runner} queue={queue} paused={paused} onTogglePause={togglePause} />
+            <QueuePanel runner={runner} queue={queue} paused={paused} />
           )}
         </div>
         <EnqueueBar
+          tab={rightTab}
           canEnqueue={clips.length > 0 && issues.errors.length === 0}
           askEachTime={settings.askEachTime}
           fileCount={units(clips).length}
@@ -1247,8 +1367,15 @@ export default function App() {
           queue={queue}
           paused={paused}
           mode={mode}
+          progress={enq}
+          bench={benchStep && benchAt ? { label: benchStep, ...benchAt } : null}
+          colorBusy={!!analyzing}
           onEnqueue={() => void enqueue()}
+          onCancel={cancelEnqueue}
+          onCloseProgress={() => setEnq((p) => (p && p.status !== "running" && p.status !== "cancelling" ? null : p))}
           onShowQueue={() => setRightTab("queue")}
+          onTogglePause={togglePause}
+          onClearFinished={() => void runner.clearFinished()}
         />
       </div>
     </div>

@@ -74,8 +74,6 @@
   },
   "notice": {
     "measuringWait": "Measuring encoding performance. Encoding starts as soon as it's done (under 20 seconds)",
-    "probing": "Measuring encoding speed on this Mac… (10–20 seconds, no test files are left behind)",
-    "decodeCheck": "Checking source read and decode speed… (2–3 seconds)",
     "notQueued": "Not added to the queue",
     "queued": "Added to queue: {{file}}{{note}}{{hint}}",
     "queuedMany_one": "Added {{count}} job to the queue{{note}}{{hint}}",
@@ -86,7 +84,8 @@
     "styleSelection_one": "{{count}} clip in the selection: {{label}}",
     "styleSelection_other": "{{count}} clips in the selection: {{label}}",
     "styleClip": "{{name}}: {{label}} ({{scope}} only)",
-    "styleAll": "Color style (all): {{label}}"
+    "styleAll": "Color style (all): {{label}}",
+    "alreadyEnqueueing": "Already adding to the queue. Wait for it to finish or cancel it, then try again"
   },
   "speed": {
     "why": {

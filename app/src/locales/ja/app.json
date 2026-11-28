@@ -69,8 +69,6 @@
   },
   "notice": {
     "measuringWait": "エンコード性能を測定しています。終わりしだいエンコードを開始します（20秒以内）",
-    "probing": "このMacでエンコード速度を測定しています…（10〜20秒、テスト用のファイルは残りません）",
-    "decodeCheck": "ソースの読み込み・デコード速度を確認しています…（2〜3秒）",
     "notQueued": "キューに追加しませんでした",
     "queued": "キューに追加しました: {{file}}{{note}}{{hint}}",
     "queuedMany_other": "キューに{{count}}個のジョブを追加しました{{note}}{{hint}}",
@@ -79,7 +77,8 @@
     "followProject": "{{name}}: プロジェクトの設定に従います",
     "styleSelection_other": "選択したセグメントのクリップ{{count}}個: {{label}}",
     "styleClip": "{{name}}: {{label}}（{{scope}}のみ）",
-    "styleAll": "カラースタイル（すべて）: {{label}}"
+    "styleAll": "カラースタイル（すべて）: {{label}}",
+    "alreadyEnqueueing": "すでにキューに追加中です。終わるかキャンセルしてから、もう一度押してください"
   },
   "speed": {
     "why": {

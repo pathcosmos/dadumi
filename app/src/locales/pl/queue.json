@@ -191,6 +191,36 @@
       "failed_many": "nieudane: {{count}}",
       "failed_other": "nieudane: {{count}}",
       "empty": "pusto"
+    },
+    "progress": {
+      "busy": "Dodawanie do kolejki…",
+      "cancel": "Anuluj",
+      "cancelling": "Anulowanie…",
+      "cancelTitle": "Zatrzymaj pomiar i nie dodawaj do kolejki",
+      "title": "Dodawanie do kolejki · {{elapsed}}",
+      "cancellingTitle": "Anulowanie · {{elapsed}}",
+      "doneTitle": "✓ Dodano do kolejki · {{elapsed}}",
+      "cancelledTitle": "Anulowano — nie dodano do kolejki",
+      "failedTitle": "Nie udało się dodać do kolejki",
+      "close": "Zamknij",
+      "secs": "{{s}} s",
+      "left": "zostało około {{d}}",
+      "usually": "zwykle {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Testowe kodowania nie są zapisywane, a oryginały są tylko odczytywane",
+      "colorHint": "Analiza kolorów działa w tym samym czasie, więc może to potrwać trochę dłużej",
+      "steps": {
+        "target": "Ustalanie pliku wyjściowego",
+        "waitBench": "Czekanie na test wydajności tego Maca",
+        "waitOther": "Czekanie na inny pomiar",
+        "probeSingle": "Pomiar szybkości kodowania (za jednym razem)",
+        "probeSplit": "Pomiar szybkości kodowania (części jednocześnie: {{n}})",
+        "decodeCheck": "Sprawdzanie szybkości dekodowania oryginału",
+        "readCheck": "Sprawdzanie szybkości odczytu oryginału",
+        "writeCheck": "Sprawdzanie szybkości zapisu folderu wyjściowego",
+        "choose": "Wybór metody",
+        "add": "Dodawanie do kolejki"
+      }
     }
   },
   "projectBar": {

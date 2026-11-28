@@ -183,6 +183,36 @@
       "failed_many": "{{count}} con error",
       "failed_other": "{{count}} con error",
       "empty": "vacía"
+    },
+    "progress": {
+      "busy": "Añadiendo a la cola…",
+      "cancel": "Cancelar",
+      "cancelling": "Cancelando…",
+      "cancelTitle": "Detener la medición y no añadir a la cola",
+      "title": "Añadiendo a la cola · {{elapsed}}",
+      "cancellingTitle": "Cancelando · {{elapsed}}",
+      "doneTitle": "✓ Añadido a la cola · {{elapsed}}",
+      "cancelledTitle": "Cancelado — no se añadió a la cola",
+      "failedTitle": "No se pudo añadir a la cola",
+      "close": "Cerrar",
+      "secs": "{{s}} s",
+      "left": "quedan unos {{d}}",
+      "usually": "normalmente {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Las codificaciones de prueba no se guardan y los originales solo se leen",
+      "colorHint": "El análisis de color se está ejecutando a la vez, así que puede ir algo más lento",
+      "steps": {
+        "target": "Elegir el archivo de salida",
+        "waitBench": "Esperar la prueba de rendimiento de este Mac",
+        "waitOther": "Esperar otra medición",
+        "probeSingle": "Medir la velocidad de codificación (de una vez)",
+        "probeSplit": "Medir la velocidad de codificación ({{n}} partes a la vez)",
+        "decodeCheck": "Comprobar la velocidad de decodificación del original",
+        "readCheck": "Comprobar la velocidad de lectura del original",
+        "writeCheck": "Comprobar la velocidad de escritura de la carpeta de salida",
+        "choose": "Elegir un método",
+        "add": "Añadir a la cola"
+      }
     }
   },
   "projectBar": {

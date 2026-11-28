@@ -183,6 +183,36 @@
       "failed_many": "{{count}} en échec",
       "failed_other": "{{count}} en échec",
       "empty": "vide"
+    },
+    "progress": {
+      "busy": "Ajout à la file…",
+      "cancel": "Annuler",
+      "cancelling": "Annulation…",
+      "cancelTitle": "Arrêter la mesure sans ajouter à la file",
+      "title": "Ajout à la file · {{elapsed}}",
+      "cancellingTitle": "Annulation · {{elapsed}}",
+      "doneTitle": "✓ Ajouté à la file · {{elapsed}}",
+      "cancelledTitle": "Annulé — non ajouté à la file",
+      "failedTitle": "Impossible d'ajouter à la file",
+      "close": "Fermer",
+      "secs": "{{s}} s",
+      "left": "encore environ {{d}}",
+      "usually": "en général {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Les encodages de test ne sont pas enregistrés et les originaux sont seulement lus",
+      "colorHint": "L'analyse des couleurs tourne en même temps, cela peut être un peu plus lent",
+      "steps": {
+        "target": "Choisir le fichier de sortie",
+        "waitBench": "Attendre le test de performance de ce Mac",
+        "waitOther": "Attendre une autre mesure",
+        "probeSingle": "Mesurer la vitesse d'encodage (en une fois)",
+        "probeSplit": "Mesurer la vitesse d'encodage ({{n}} parties en même temps)",
+        "decodeCheck": "Vérifier la vitesse de décodage de l'original",
+        "readCheck": "Vérifier la vitesse de lecture de l'original",
+        "writeCheck": "Vérifier la vitesse d'écriture du dossier de sortie",
+        "choose": "Choisir une méthode",
+        "add": "Ajouter à la file"
+      }
     }
   },
   "projectBar": {

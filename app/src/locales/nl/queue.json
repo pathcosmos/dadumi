@@ -175,6 +175,36 @@
       "failed_one": "{{count}} mislukt",
       "failed_other": "{{count}} mislukt",
       "empty": "leeg"
+    },
+    "progress": {
+      "busy": "Toevoegen aan wachtrij…",
+      "cancel": "Annuleren",
+      "cancelling": "Annuleren…",
+      "cancelTitle": "Meting stoppen en niet aan de wachtrij toevoegen",
+      "title": "Toevoegen aan wachtrij · {{elapsed}}",
+      "cancellingTitle": "Annuleren · {{elapsed}}",
+      "doneTitle": "✓ Toegevoegd aan de wachtrij · {{elapsed}}",
+      "cancelledTitle": "Geannuleerd — niet aan de wachtrij toegevoegd",
+      "failedTitle": "Kon niet aan de wachtrij toevoegen",
+      "close": "Sluiten",
+      "secs": "{{s}} s",
+      "left": "nog ongeveer {{d}}",
+      "usually": "meestal {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Testcoderingen worden niet bewaard en de originelen worden alleen gelezen",
+      "colorHint": "De kleuranalyse loopt tegelijk, dus het kan iets trager zijn",
+      "steps": {
+        "target": "Uitvoerbestand bepalen",
+        "waitBench": "Wachten op de prestatietest van deze Mac",
+        "waitOther": "Wachten op een andere meting",
+        "probeSingle": "Coderingssnelheid meten (in één keer)",
+        "probeSplit": "Coderingssnelheid meten ({{n}} delen tegelijk)",
+        "decodeCheck": "Decodeersnelheid van het origineel controleren",
+        "readCheck": "Leessnelheid van het origineel controleren",
+        "writeCheck": "Schrijfsnelheid van de uitvoermap controleren",
+        "choose": "Methode kiezen",
+        "add": "Aan de wachtrij toevoegen"
+      }
     }
   },
   "projectBar": {

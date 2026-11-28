@@ -467,6 +467,12 @@ fn stage_parts(ps: &ParallelStage) -> Result<Vec<Vec<String>>, String> {
     }
 }
 
+#[derive(Clone, Serialize)]
+struct SpeedTick {
+    run: usize,
+    t: f64,
+}
+
 /// 속도 측정: ffmpeg 여러 개를 동시에 짧게 돌려, 시작 직후(warmup초)를 뺀 구간의 처리 속도(영상 초/실제 초)를 더해 돌려준다.
 /// 각 실행 인자에는 `-progress pipe:1 -stats_period 0.25`가 들어 있어야 한다.
 #[tauri::command]
@@ -475,7 +481,12 @@ async fn measure_speed(app: AppHandle, runs: Vec<Vec<String>>, warmup: f64) -> R
         let start = std::time::Instant::now();
         let samples: Arc<Mutex<Vec<Vec<(f64, f64)>>>> = Arc::new(Mutex::new(vec![Vec::new(); runs.len()]));
         let s2 = samples.clone();
-        let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| s2.lock().unwrap()[i].push((start.elapsed().as_secs_f64(), t)));
+        let app2 = app.clone();
+        let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| {
+            s2.lock().unwrap()[i].push((start.elapsed().as_secs_f64(), t));
+            // 큐에 넣는 중 진행 표시용: 몇 번째 실행이 영상 몇 초까지 처리했는지
+            let _ = app2.emit("speed-progress", SpeedTick { run: i, t });
+        });
         run_many(&app, "speed-probe", &runs, None, cb)?;
         let all = samples.lock().unwrap();
         overlap_rate(&all, warmup).ok_or_else(|| tr("error.speedUnmeasurable", &[]))

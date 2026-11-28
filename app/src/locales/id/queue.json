@@ -167,6 +167,36 @@
       "done_other": "{{count}} selesai",
       "failed_other": "{{count}} gagal",
       "empty": "kosong"
+    },
+    "progress": {
+      "busy": "Menambahkan ke antrean…",
+      "cancel": "Batal",
+      "cancelling": "Membatalkan…",
+      "cancelTitle": "Hentikan pengukuran dan jangan tambahkan ke antrean",
+      "title": "Menambahkan ke antrean · {{elapsed}}",
+      "cancellingTitle": "Membatalkan · {{elapsed}}",
+      "doneTitle": "✓ Ditambahkan ke antrean · {{elapsed}}",
+      "cancelledTitle": "Dibatalkan — tidak ditambahkan ke antrean",
+      "failedTitle": "Tidak dapat menambahkan ke antrean",
+      "close": "Tutup",
+      "secs": "{{s}} dtk",
+      "left": "sekitar {{d}} lagi",
+      "usually": "biasanya {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Encode uji tidak disimpan, dan file asli hanya dibaca",
+      "colorHint": "Analisis warna berjalan bersamaan, jadi mungkin sedikit lebih lambat",
+      "steps": {
+        "target": "Menentukan file keluaran",
+        "waitBench": "Menunggu uji performa Mac ini",
+        "waitOther": "Menunggu pengukuran lain",
+        "probeSingle": "Mengukur kecepatan encode (sekaligus)",
+        "probeSplit": "Mengukur kecepatan encode ({{n}} bagian bersamaan)",
+        "decodeCheck": "Memeriksa kecepatan decode file asli",
+        "readCheck": "Memeriksa kecepatan baca file asli",
+        "writeCheck": "Memeriksa kecepatan tulis folder keluaran",
+        "choose": "Memilih cara",
+        "add": "Menambahkan ke antrean"
+      }
     }
   },
   "projectBar": {

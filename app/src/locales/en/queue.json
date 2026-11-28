@@ -175,6 +175,36 @@
       "failed_one": "{{count}} failed",
       "failed_other": "{{count}} failed",
       "empty": "empty"
+    },
+    "progress": {
+      "busy": "Adding to queue…",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling…",
+      "cancelTitle": "Stop measuring and don't add to the queue",
+      "title": "Adding to queue · {{elapsed}}",
+      "cancellingTitle": "Cancelling · {{elapsed}}",
+      "doneTitle": "✓ Added to the queue · took {{elapsed}}",
+      "cancelledTitle": "Cancelled — not added to the queue",
+      "failedTitle": "Couldn't add to the queue",
+      "close": "Close",
+      "secs": "{{s}} s",
+      "left": "about {{d}} left",
+      "usually": "usually {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Test encodes are not saved, and the source files are only read",
+      "colorHint": "Color analysis is running at the same time, so this may be a little slower",
+      "steps": {
+        "target": "Choose the output file",
+        "waitBench": "Wait for this Mac's performance test",
+        "waitOther": "Wait for another measurement",
+        "probeSingle": "Measure encoding speed (in one go)",
+        "probeSplit": "Measure encoding speed ({{n}} parts at once)",
+        "decodeCheck": "Check source decode speed",
+        "readCheck": "Check source read speed",
+        "writeCheck": "Check output folder write speed",
+        "choose": "Choose a method",
+        "add": "Add to the queue"
+      }
     }
   },
   "projectBar": {

@@ -79,8 +79,6 @@
   },
   "notice": {
     "measuringWait": "Medindo o desempenho de codificação. A codificação começa assim que terminar (menos de 20 segundos)",
-    "probing": "Medindo a velocidade de codificação neste Mac… (10–20 segundos, nenhum arquivo de teste é deixado)",
-    "decodeCheck": "Verificando a velocidade de leitura e decodificação do original… (2–3 segundos)",
     "notQueued": "Não foi adicionado à fila",
     "queued": "Adicionado à fila: {{file}}{{note}}{{hint}}",
     "queuedMany_one": "{{count}} tarefa adicionada à fila{{note}}{{hint}}",
@@ -93,7 +91,8 @@
     "styleSelection_many": "{{count}} clipes na seleção: {{label}}",
     "styleSelection_other": "{{count}} clipes na seleção: {{label}}",
     "styleClip": "{{name}}: {{label}} (somente {{scope}})",
-    "styleAll": "Estilo de cor (tudo): {{label}}"
+    "styleAll": "Estilo de cor (tudo): {{label}}",
+    "alreadyEnqueueing": "Já está adicionando à fila. Aguarde terminar ou cancele e tente de novo"
   },
   "speed": {
     "why": {

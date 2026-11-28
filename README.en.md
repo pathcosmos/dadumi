@@ -252,6 +252,8 @@ User-visible features by date (newest first). The full history is in the [Korean
 - **Shuffled music**: songs are shuffled so the same song never plays twice in a row; "Reshuffle" makes a new order. With One per clip, each video gets a different order.
 - **Start song**: pick the song that plays at the very beginning, in list order or shuffled.
 - **Speed choice for long jobs**: jobs of 5 minutes or longer measure split-encoding speed on the actual source (estimate within ±5% for a 30-minute job on a Mac mini M6).
+- **Add to Queue progress**: after "Add to Queue" (⌘E) the app shows each step until the job is queued (speed tests, decode/read/write checks, waiting for the device benchmark) with elapsed time, progress and time left, then confirms "✓ Added to the queue". The button is locked while adding, and "Cancel" stops a measurement at once.
+- **Encoding queue tab bottom bar**: shows "▶ Start Encoding / ⏸ Pause" and "Clear Finished" instead of "Add to Queue". Per-job cancel and remove stay in the list.
 
 ## License and notices
 

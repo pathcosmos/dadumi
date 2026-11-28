@@ -69,8 +69,6 @@
   },
   "notice": {
     "measuringWait": "인코딩 성능을 재는 중입니다. 끝나면 바로 인코딩을 시작합니다 (20초 안쪽)",
-    "probing": "이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)",
-    "decodeCheck": "원본 읽기·디코딩 속도 확인 중… (2~3초)",
     "notQueued": "큐에 추가하지 않았습니다",
     "queued": "큐에 추가됨: {{file}}{{note}}{{hint}}",
     "queuedMany_other": "큐에 {{count}}개 작업 추가됨{{note}}{{hint}}",
@@ -79,7 +77,8 @@
     "followProject": "{{name}}: 프로젝트 설정을 따름",
     "styleSelection_other": "선택한 조각의 클립 {{count}}개: {{label}}",
     "styleClip": "{{name}}: {{label}} ({{scope}}만)",
-    "styleAll": "색 스타일(전체): {{label}}"
+    "styleAll": "색 스타일(전체): {{label}}",
+    "alreadyEnqueueing": "이미 큐에 넣는 중입니다. 끝나거나 취소한 뒤에 다시 누르세요"
   },
   "speed": {
     "why": {
