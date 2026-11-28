@@ -182,10 +182,11 @@ open --env DADUMI_SMOKE_DIR=<시험 출력 폴더> app/src-tauri/target/release/
 | 값 | 하는 일 |
 |---|---|
 | `h264` | H.264 하드웨어 출력 80초: 직접 측정 경로로 방식을 고른 뒤 둘로 나눠 / 한 번에 |
-| `long` | 지금 프로젝트 전체를 한 번에 / 나눠서 (같은 시점의 예상 시간으로). 첫 작업 인코딩 60초째에 80초 작업 두 개(HEVC, H.264)를 큐에 넣음 |
+| `long` | (색 분석이 끝난 뒤) 지금 프로젝트 전체를 한 번에 / 나눠서 (같은 시점의 예상 시간으로). 첫 작업 인코딩 60초째에 80초 작업 두 개(HEVC, H.264)를 큐에 넣음 |
 | `cancel` | 80초 한 번에 인코딩을 15초째 취소하고 이어서 성공하는 작업, 3회 |
 | `plan` | 기기 측정이 끝나기를 기다렸다가 지금 프로젝트 전체로 방식만 고른다 (인코딩 없음) |
 | `writes` | 출력 폴더 쓰기 시험 20번 (시험 파일이 남는지 확인용) |
+| `relearn` | 지금 프로젝트 전체를 한 번에만 인코딩해 작업 기록을 남긴 뒤 같은 조건으로 방식을 다시 고른다 (기록이 직접 잰 값보다 우선하는지, encode-optimization-plan.md 14절) |
 
 ```bash
 DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<기록 파일> app/src-tauri/target/release/bundle/macos/Dadumi.app/Contents/MacOS/dadumi
