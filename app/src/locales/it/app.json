@@ -1,0 +1,138 @@
+{
+  "untitled": "Senza titolo",
+  "cancel": "Annulla",
+  "noCorrection": "Nessuna correzione",
+  "thisCompound": "questo composto",
+  "thisFile": "questo file",
+  "filter": {
+    "project": "Progetto Dadumi",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Le modifiche al progetto attuale non sono state salvate su file. Vuoi aprire comunque un altro progetto?",
+      "ok": "Apri"
+    },
+    "new": {
+      "message": "Le modifiche al progetto attuale non sono state salvate su file. Vuoi iniziare comunque un nuovo progetto?",
+      "ok": "Inizia da capo"
+    }
+  },
+  "project": {
+    "opened": "Progetto aperto: {{name}}",
+    "saved": "Progetto salvato: {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} file",
+    "files_many": "{{count}} file",
+    "files_other": "{{count}} file",
+    "pieces_one": "{{count}} segmento",
+    "pieces_many": "{{count}} segmenti",
+    "pieces_other": "{{count}} segmenti",
+    "summary": "{{name}}: {{files}} · {{pieces}} · durata {{length}}",
+    "styleInherit": "Viene mantenuto lo stile colore impostato sui file che lo compongono ({{style}}).",
+    "styleDropped": "I file che lo compongono avevano stili colore propri diversi; vengono scartati e si applica l'impostazione del progetto.",
+    "styleProject": "Lo stile colore segue l'impostazione del progetto.",
+    "bulletUnit": "• Appare come un unico clip nell'elenco a sinistra; ordine, rimozione e correzione colore lo trattano come un'unità.",
+    "bulletColor": "• La correzione colore usa un unico valore ricavato analizzando insieme tutti i file che lo compongono. {{styleNote}}",
+    "bulletEdit": "• All'interno del composto puoi comunque dividere, eliminare e rifilare.",
+    "bulletFinal": "• Un composto non può essere scomposto di nuovo in file separati. Puoi annullare solo quello appena creato con Annulla (⌘Z), e nemmeno questo dopo aver chiuso e riaperto il progetto.",
+    "title": "Crea clip composto",
+    "ok": "Crea composto",
+    "made": "{{name}} creato: occupa una sola riga nell'elenco a sinistra, con un unico valore di correzione colore"
+  },
+  "shortcuts": {
+    "title": "Abbreviazioni e suggerimenti di Dadumi",
+    "body": "Montaggio (timeline)\n  B  Dividi all'indicatore di riproduzione (lama)\n  Clic su un segmento  Seleziona · Maiusc/⌘-clic  Selezione multipla · Clic destro  Menu\n  Delete  Elimina i segmenti selezionati (quelli successivi scorrono avanti)\n  Trascina un'estremità del segmento  Rifila\n  I / O  Inizio/fine intervallo → taglia l'intervallo\n  Esc  Deseleziona · ⌘Z / ⇧⌘Z  Annulla / Ripeti\n\nRiproduzione\n  Space  Riproduci/Pausa · ←/→  Un fotogramma · Maiusc+←/→  5 secondi · Home/End  Inizio/Fine\n\nFile e codifica\n  ⌘N Nuovo progetto · ⌘O Apri · ⌘S Salva · ⇧⌘I Aggiungi video · ⇧⌘M Aggiungi musica · ⌘E Aggiungi alla coda\n\nComposto: raggruppa i segmenti scelti (anche da più file) in un unico clip. Appare come una riga nell'elenco a sinistra e ha un unico valore di correzione colore.\n  Al suo interno puoi ancora dividere ed eliminare; usando di nuovo \"Crea composto\" i segmenti divisi vengono riuniti.\n  È un'unione definitiva per la codifica, quindi non può essere annullata in seguito (ti verrà chiesta una conferma prima)."
+  },
+  "color": {
+    "none": "Colore: nessuna correzione ({{scope}})",
+    "lut": "Colore: LUT {{file}}",
+    "lutMissing": "Colore: scegli un file LUT",
+    "analyzing": "Colore: analisi in corso…",
+    "failed": "Colore: analisi non riuscita (codifica senza correzione)",
+    "waiting": "Colore: in attesa di analisi",
+    "summary": "Colore ({{style}}): {{desc}}",
+    "summaryScoped": "Colore ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · cielo accentuato",
+    "waitingCount_one": " ({{count}} in attesa di analisi)",
+    "waitingCount_many": " ({{count}} in attesa di analisi)",
+    "waitingCount_other": " ({{count}} in attesa di analisi)"
+  },
+  "error": {
+    "nothingToCompare": "Non c'è nessun video da confrontare",
+    "colorNotReady": "L'analisi del colore di questo file non è ancora terminata. Riprova tra un momento",
+    "missingFiles_one": "Impossibile trovare {{count}} file originale: {{files}}. Collega l'unità o sostituiscilo con \"Ricollega\"",
+    "missingFiles_many": "Impossibile trovare {{count}} file originali: {{files}}. Collega l'unità o sostituiscili con \"Ricollega\"",
+    "missingFiles_other": "Impossibile trovare {{count}} file originali: {{files}}. Collega l'unità o sostituiscili con \"Ricollega\"",
+    "benchFailed": "Misurazione delle prestazioni di codifica non riuscita: {{error}}",
+    "checkFailed": "Verifica del sistema non riuscita: {{error}}",
+    "noOutputDir": "Scegli una cartella di destinazione",
+    "sameAsSource": "Il file di output ha lo stesso percorso di un video originale",
+    "alreadyQueued": "In coda c'è già un'operazione con lo stesso percorso di output",
+    "stoppedAfter_one": "Interrotto dopo aver aggiunto {{count}} operazione: {{error}}",
+    "stoppedAfter_many": "Interrotto dopo aver aggiunto {{count}} operazioni: {{error}}",
+    "stoppedAfter_other": "Interrotto dopo aver aggiunto {{count}} operazioni: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Misurazione delle prestazioni di codifica in corso. La codifica inizierà appena termina (meno di 20 secondi)",
+    "notQueued": "Non aggiunto alla coda",
+    "queued": "Aggiunto alla coda: {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "{{count}} operazione aggiunta alla coda{{note}}{{hint}}",
+    "queuedMany_many": "{{count}} operazioni aggiunte alla coda{{note}}{{hint}}",
+    "queuedMany_other": "{{count}} operazioni aggiunte alla coda{{note}}{{hint}}",
+    "pressStart": " — premi \"Avvia codifica\" nel pannello Coda di codifica",
+    "presetSaved": "Preset salvato: {{name}}",
+    "followProject": "{{name}}: segue l'impostazione del progetto",
+    "styleSelection_one": "{{count}} clip nella selezione: {{label}}",
+    "styleSelection_many": "{{count}} clip nella selezione: {{label}}",
+    "styleSelection_other": "{{count}} clip nella selezione: {{label}}",
+    "styleClip": "{{name}}: {{label}} (solo {{scope}})",
+    "styleAll": "Stile colore (tutto): {{label}}",
+    "alreadyEnqueueing": "Aggiunta già in corso. Attendi che finisca o annulla, poi riprova"
+  },
+  "speed": {
+    "why": {
+      "probe": "misurato direttamente",
+      "profileProbe": "profilo del dispositivo + verifica dell'originale",
+      "profile": "profilo del dispositivo",
+      "history": "velocità reale delle operazioni precedenti"
+    },
+    "probeFailed": " · misurazione della velocità non riuscita ({{error}}), codifica in un'unica volta",
+    "busyNoRecord": " · è in corso una codifica e non ci sono dati per queste impostazioni, quindi codifica in un'unica volta",
+    "internalDisk": "disco interno",
+    "where": "Originale {{src}} → output {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · questo Mac: decoder {{dec}}×, encoder {{enc}}× (4K60)",
+    "parallelNote": " · diviso in {{split}} parti codificate insieme (circa il {{pct}}% più veloce in base a {{why}}, stessa qualità)",
+    "otherNote": " · {{label}} (circa il {{pct}}% più veloce)"
+  },
+  "enqueueEach": {
+    "message_one": "Aggiungere {{count}} operazione alla coda per codificare separatamente {{count}} clip (file o composto)?\n(Stessa musica e impostazioni di output; nella regola del nome file, {name} diventa il nome del primo file di ogni clip)",
+    "message_many": "Aggiungere {{count}} operazioni alla coda per codificare separatamente {{count}} clip (file o composti)?\n(Stessa musica e impostazioni di output; nella regola del nome file, {name} diventa il nome del primo file di ogni clip)",
+    "message_other": "Aggiungere {{count}} operazioni alla coda per codificare separatamente {{count}} clip (file o composti)?\n(Stessa musica e impostazioni di output; nella regola del nome file, {name} diventa il nome del primo file di ogni clip)",
+    "title": "Aggiungi ogni clip alla coda separatamente",
+    "ok": "Aggiungi"
+  },
+  "exit": {
+    "message": "C'è ancora un'operazione in codifica. Se esci ora, le operazioni in corso si interrompono e i file non completati vengono eliminati.",
+    "title": "Esci da Dadumi",
+    "ok": "Esci",
+    "cancel": "Continua la codifica"
+  },
+  "notify": {
+    "done": "Codifica completata",
+    "failed": "Codifica non riuscita",
+    "allDone": "Tutte le operazioni in coda sono terminate"
+  },
+  "tabs": {
+    "settings": "Output",
+    "queue": "Coda di codifica",
+    "waiting_one": "{{count}} in attesa",
+    "waiting_many": "{{count}} in attesa",
+    "waiting_other": "{{count}} in attesa",
+    "waitingTitle": "Premi \"Avvia codifica\" per iniziare"
+  }
+}

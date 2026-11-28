@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Informazioni su Dadumi",
+      "services": "Servizi",
+      "hide": "Nascondi Dadumi",
+      "hideOthers": "Nascondi altre",
+      "showAll": "Mostra tutte",
+      "quit": "Esci da Dadumi"
+    },
+    "file": {
+      "title": "Archivio",
+      "new": "Nuovo progetto",
+      "open": "Apri progetto…",
+      "save": "Salva",
+      "saveAs": "Salva con nome…",
+      "addVideo": "Aggiungi file video…",
+      "addMusic": "Aggiungi file musicali…",
+      "closeWindow": "Chiudi finestra"
+    },
+    "edit": {
+      "title": "Composizione",
+      "undo": "Annulla",
+      "redo": "Ripeti",
+      "cut": "Taglia",
+      "copy": "Copia",
+      "paste": "Incolla",
+      "selectAll": "Seleziona tutto (campo di testo)",
+      "split": "Dividi all'indicatore di riproduzione",
+      "deletePieces": "Elimina segmenti selezionati",
+      "mergeSelected": "Crea composto dai segmenti selezionati",
+      "mergeAll": "Rendi tutto un composto",
+      "selectPieces": "Seleziona tutti i segmenti",
+      "clearSelection": "Deseleziona"
+    },
+    "playback": {
+      "title": "Riproduzione",
+      "play": "Riproduci / Pausa",
+      "goStart": "Vai all'inizio",
+      "goEnd": "Vai alla fine",
+      "markIn": "Imposta inizio intervallo",
+      "markOut": "Imposta fine intervallo",
+      "cutRange": "Taglia intervallo"
+    },
+    "encode": {
+      "title": "Codifica",
+      "enqueue": "Aggiungi alla coda",
+      "queuePause": "Avvia / Metti in pausa codifica",
+      "clearFinished": "Rimuovi operazioni terminate",
+      "recommend": "Applica impostazioni consigliate per questo Mac"
+    },
+    "view": {
+      "title": "Vista",
+      "fullscreen": "Attiva modalità a tutto schermo",
+      "language": "Lingua (Language)",
+      "languageAuto": "Automatica (lingua del sistema)"
+    },
+    "window": {
+      "title": "Finestra",
+      "minimize": "Contrai",
+      "zoom": "Ingrandisci"
+    },
+    "help": {
+      "title": "Aiuto",
+      "shortcuts": "Abbreviazioni e istruzioni",
+      "selfCheck": "Verifica del sistema…"
+    }
+  },
+  "error": {
+    "notPartFile": "Non è un file .part",
+    "outsideTemp": "Il percorso è al di fuori della cartella temporanea",
+    "parallelMismatch": "Il numero di esecuzioni non corrisponde al numero di parti nella fase di codifica divisa",
+    "speedUnmeasurable": "Impossibile misurare la velocità (nessuna informazione sull'avanzamento)",
+    "noFolder": "La cartella non esiste",
+    "readThread": "Errore nel thread di lettura",
+    "loudnessUnmeasurable": "Impossibile misurare il volume",
+    "audioUnreadable": "Impossibile leggere l'audio",
+    "noPasses": "Non ci sono passaggi da eseguire",
+    "badTempOutput": "Il percorso di output temporaneo non è valido",
+    "badParallel": "Le impostazioni di codifica parallela non sono valide",
+    "renameFailed": "Impossibile rinominare il file di output: {{error}}",
+    "notWritable": "Impossibile scrivere: {{error}}",
+    "noEncoder": "Encoder non disponibile",
+    "ffmpegUnrunnable": "Impossibile eseguire ffmpeg",
+    "notProjectFile": "Non è un file di progetto (.dadumi)",
+    "openProject": "Impossibile aprire il progetto: {{error}}",
+    "saveProject": "Impossibile salvare il progetto: {{error}}",
+    "outDirPlace": "La cartella di destinazione deve trovarsi nella tua cartella Inizio o su un'unità esterna",
+    "outDirCreate": "Impossibile creare la cartella di destinazione: {{error}}",
+    "fileMissing": "File non trovato (spostato o eliminato)",
+    "colorFrame": "Analisi del colore non riuscita: impossibile leggere un fotogramma",
+    "badName": "Nome non valido",
+    "frameRender": "Impossibile eseguire il rendering del fotogramma: {{error}}",
+    "badLanguage": "Lingua non supportata: {{pref}}"
+  }
+}

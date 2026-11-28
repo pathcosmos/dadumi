@@ -1,5 +1,10 @@
 import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type OutputMode, type UiSettings } from "./editor";
 import type { ClipColorStyle, ColorStats } from "./color";
+import { nsT } from "../i18n";
+
+const t = nsT("queue");
+/** 이름 없는 프로젝트의 저장값: 언어와 상관없이 한국어로 둔다 (App.tsx가 화면에서 "제목 없음"/"Untitled" 등으로 바꿔 보여 준다) */
+const UNTITLED_STORED = "제목 없음";
 
 const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "clear", "night", "none"];
 
@@ -42,13 +47,13 @@ export function parseProject(text: string): ProjectDoc {
   try {
     v = JSON.parse(text);
   } catch {
-    throw new Error("프로젝트 파일을 읽을 수 없습니다 (JSON 형식이 아님)");
+    throw new Error(t("project.notJson"));
   }
-  if (!v || !APP_NAMES.includes(v.app as string)) throw new Error("Dadumi 프로젝트 파일이 아닙니다");
-  if (v.version !== 1) throw new Error(`지원하지 않는 프로젝트 버전입니다: ${String(v.version)}`);
-  if (!Array.isArray(v.clips) || !Array.isArray(v.music)) throw new Error("프로젝트 파일이 손상되었습니다 (클립/음악 목록 없음)");
+  if (!v || !APP_NAMES.includes(v.app as string)) throw new Error(t("project.notDadumi"));
+  if (v.version !== 1) throw new Error(t("project.badVersion", { version: String(v.version) }));
+  if (!Array.isArray(v.clips) || !Array.isArray(v.music)) throw new Error(t("project.noLists"));
   const clips: EditorClip[] = v.clips.map((c: Record<string, unknown>, i: number) => {
-    if (!isStr(c.path) || !isNum(c.duration) || !Array.isArray(c.segments)) throw new Error(`프로젝트 파일이 손상되었습니다 (클립 ${i + 1})`);
+    if (!isStr(c.path) || !isNum(c.duration) || !Array.isArray(c.segments)) throw new Error(t("project.badClip", { index: i + 1 }));
     const segments = (c.segments as Record<string, unknown>[])
       .filter((s) => isNum(s.start) && isNum(s.end) && (s.end as number) > (s.start as number))
       .map((s) => ({ start: s.start as number, end: s.end as number }));
@@ -78,7 +83,7 @@ export function parseProject(text: string): ProjectDoc {
       ...(m.first === true ? { first: true } : {}),
     }));
   const settings = { ...DEFAULT_SETTINGS, ...(typeof v.settings === "object" && v.settings ? (v.settings as Partial<UiSettings>) : {}) };
-  return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings, v.mode === "each" ? "each" : "join");
+  return makeDoc(isStr(v.name) ? v.name : UNTITLED_STORED, clips, music, settings, v.mode === "each" ? "each" : "join");
 }
 
 /** "/a/b/여행.dadumi" → "여행" (예전 .minicut도) */

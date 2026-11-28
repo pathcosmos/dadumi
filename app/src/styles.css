@@ -175,7 +175,7 @@ button.secondary { width: calc(100% - 20px); margin-top: 6px; }
 .output > * { margin-left: 0; margin-right: 0; }
 .enqbar { flex: none; border-top: 1px solid #2a2e38; padding: 8px 10px; display: grid; gap: 6px; background: #1d2027; }
 .enqbtns { display: flex; gap: 6px; }
-.enqbtns button.primary { flex: 1; width: auto; margin: 0; }
+.enqbtns button.primary, .enqbtns button.wide { flex: 1; width: auto; margin: 0; }
 .qline { background: transparent; border: 0; text-align: left; padding: 0; color: #8a90a0; }
 .qline:hover { color: #e6e8ee; text-decoration: underline; }
 .error { display: flex; gap: 8px; align-items: flex-start; cursor: default; }
@@ -252,3 +252,30 @@ button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; f
 .morder { display: grid; gap: 4px; margin: 4px 0; }
 .music .tmark.first { background: #34c38f33; color: #7fe0b8; }
 .track button.on { background: #3b6fe0; border-color: #4f84f5; }
+/* 긴 번역 문구(러시아어 등)에서도 오른쪽 설정 열이 넘치지 않게: 선택 상자가 글자 길이만큼 넓어지지 않고 열 너비에 맞춘다 */
+.form, .form label { grid-template-columns: minmax(0, 1fr); }
+.form label, .form select, .form input { min-width: 0; max-width: 100%; }
+.group .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.group summary { min-width: 0; }
+/* 큐에 넣는 중 진행 표시 */
+.ok-text { color: #34c38f; }
+.spinner { display: inline-block; width: 10px; height: 10px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -1px; margin-right: 6px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }
+.enqbtns > button:not(.primary):not(.wide) { flex: none; }
+.enqprog { border: 1px solid #2f3542; border-radius: 6px; padding: 6px 8px; background: #20242d; display: grid; gap: 4px; }
+.enqprog.done { border-color: #2c6e55; }
+.enqprog.cancelled, .enqprog.failed { border-color: #5a4a2a; }
+.enqprog-head { display: flex; align-items: center; gap: 6px; }
+.enqprog-head b { flex: 1; font-size: 12px; }
+.enqprog.done .enqprog-head b { color: #34c38f; }
+.enqprog-head .x { padding: 0 6px; }
+.enqsteps { list-style: none; margin: 0; padding: 0; display: grid; gap: 3px; font-size: 11px; }
+.enqsteps li { display: grid; grid-template-columns: 14px 1fr auto; gap: 2px 4px; align-items: center; }
+.enqsteps li.todo { color: #6b7180; }
+.enqsteps li.done .mark { color: #34c38f; }
+.enqsteps li.now .mark { color: #f1b44c; }
+.enqsteps li.cut .mark { color: #f46a6a; }
+.enqsteps li .spinner { width: 9px; height: 9px; margin: 0; }
+.enqsteps li .when { white-space: nowrap; }
+.enqsteps li progress { grid-column: 2 / -1; width: 100%; height: 5px; }

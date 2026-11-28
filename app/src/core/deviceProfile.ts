@@ -7,6 +7,9 @@
  * - 나눠서 동시에 인코딩하면 하드웨어 인코더의 총 처리량이 한계다 (기기마다 다르다)
  * 그래서 n개로 나눈 속도 ≈ min(n × 한 번에 속도, 인코더 n개 총량, 원본 읽기 한계) 로 본다.
  */
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 export const BASIS = { width: 3840, height: 2160, fpsExpr: "60000/1001", fps: 60000 / 1001 };
 export const BASIS_PX = BASIS.width * BASIS.height * BASIS.fps;
@@ -59,22 +62,24 @@ export function benchCommands(tmp: string, id: string) {
 }
 
 /** 이 기기의 디코더·인코더 처리량을 잰다 (20초 안팎). 시험 파일은 끝나면 지운다 */
-export async function runDeviceBench(be: BenchBackend, tmp: string, id: string, now: number, onStep?: (label: string) => void): Promise<DeviceProfile> {
+export async function runDeviceBench(be: BenchBackend, tmp: string, id: string, now: number, onStep?: (label: string, index: number, total: number) => void): Promise<DeviceProfile> {
   const c = benchCommands(tmp, String(now));
+  // 단계: 시험 영상 만들기 1 + 인코더 MAX_SPLIT + 디코더 2
+  const total = 1 + MAX_SPLIT + 2;
   try {
-    onStep?.("시험 영상 만드는 중");
+    onStep?.(t("bench.makingClip"), 0, total);
     for (const a of [c.makeRaw, c.makeClip]) {
       const r = await be.run(a);
-      if (!r.ok) throw new Error(`시험 영상을 만들지 못했습니다: ${r.output.slice(-200)}`);
+      if (!r.ok) throw new Error(t("bench.makeFailed", { output: r.output.slice(-200) }));
     }
     const enc: number[] = [];
     for (let k = 1; k <= MAX_SPLIT; k++) {
-      onStep?.(`인코더 ${k}개 동시`);
+      onStep?.(t("bench.encoders", { count: k }), k, total);
       enc.push(await be.speed(c.enc(k)));
     }
     const dec: number[] = [];
     for (let k = 1; k <= 2; k++) {
-      onStep?.(`디코더 ${k}개 동시`);
+      onStep?.(t("bench.decoders", { count: k }), MAX_SPLIT + k, total);
       dec.push(await be.speed(c.dec(k)));
     }
     return { v: PROFILE_VERSION, at: now, id, enc, dec };
@@ -117,6 +122,6 @@ export function suggestedSplit(p: DeviceProfile, gain = 0.15): number {
 }
 
 export function describeProfile(p: DeviceProfile): string {
-  const x = (v: number) => `${v.toFixed(1)}배`;
-  return `디코더 ${x(p.dec[0])} (2개 동시 ${x(p.dec[1])}) · 인코더 ${x(p.enc[0])} (2개 ${x(p.enc[1])}, 3개 ${x(p.enc[2])}) — 4K 60fps 기준`;
+  const x = (v: number) => t("speed.times", { n: v.toFixed(1) });
+  return t("bench.profile", { dec1: x(p.dec[0]), dec2: x(p.dec[1]), enc1: x(p.enc[0]), enc2: x(p.enc[1]), enc3: x(p.enc[2]) });
 }

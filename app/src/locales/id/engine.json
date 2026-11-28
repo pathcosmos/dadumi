@@ -1,0 +1,74 @@
+{
+  "duration": {
+    "sec": "{{s}} dtk",
+    "min": "{{m}} mnt",
+    "hourMin": "{{h}} jam {{m}} mnt"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Rentang tidak valid: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Rentang melebihi durasi sumber: {{path}} {{start}}-{{end}} (durasi {{duration}})"
+  },
+  "build": {
+    "noClips": "Tidak ada klip",
+    "noAudioInMerged": "Audio tidak dapat ditambahkan ke perintah gabungan",
+    "cannotMerge": "Perintah ini tidak dapat digabung (bagian awalnya berbeda)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Enkoder perangkat keras tidak mendukung multi-pass, jadi akan dienkode 1-pass",
+    "colorPending_other": "{{count}} file belum selesai dianalisis warnanya dan akan dienkode tanpa koreksi",
+    "noLut": "File LUT belum diatur, jadi akan dienkode tanpa koreksi warna",
+    "musicShort": "Musik {{silence}}s lebih pendek dari video ({{total}}s), jadi bagian akhirnya hening (aktifkan pengulangan untuk mengisinya)",
+    "noMusic": "Tidak ada musik, jadi video akan tanpa suara (untuk memakai suara asli, aktifkan 'Pertahankan suara asli video' di panel Musik)",
+    "loudnessUnknown_other": "{{count}} lagu belum diukur kenyaringannya dan akan ditambahkan tanpa penyamaan",
+    "keepNoAudio": "Suara asli diatur untuk dipertahankan, tetapi tidak ada klip sumber yang bersuara"
+  },
+  "auto": {
+    "preparing": "Menyiapkan analisis kualitas…",
+    "progress": "Menganalisis kualitas… percobaan {{tried}} (q {{q}}) · sampel {{i}}/{{n}}",
+    "floor": "Kualitas otomatis: bahkan kualitas terendah (q {{q}}) mungkin melebihi batas {{cap}} Mbps",
+    "resultCap": "Kualitas otomatis: q {{q}} · sekitar {{mbps}} Mbps · VMAF {{vmaf}} (dibatasi oleh batas {{cap}} Mbps)",
+    "resultTarget": "Kualitas otomatis: q {{q}} · sekitar {{mbps}} Mbps · VMAF {{vmaf}} (target tercapai)",
+    "noSamples": "Tidak ada rentang untuk analisis kualitas",
+    "cancelled": "Dibatalkan",
+    "sampleEncodeFailed": "Enkode sampel gagal: {{output}}",
+    "vmafFailed": "Pengukuran kualitas (VMAF) gagal: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Membuat video uji",
+    "makeFailed": "Video uji tidak dapat dibuat: {{output}}",
+    "encoders_other": "{{count}} enkoder sekaligus",
+    "decoders_other": "{{count}} dekoder sekaligus",
+    "profile": "Dekoder {{dec1}} (2 sekaligus {{dec2}}) · Enkoder {{enc1}} (2 sekaligus {{enc2}}, 3 sekaligus {{enc3}}) — untuk 4K 60fps"
+  },
+  "plan": {
+    "noLongSegment": "Tidak ada rentang yang cukup panjang untuk diukur",
+    "single": "Pengaturan saat ini · enkode sekaligus",
+    "singleDetail": "Dari awal sampai akhir tanpa dibagi",
+    "parallel_other": "Pengaturan saat ini · dibagi menjadi {{count}} bagian dan dienkode bersamaan",
+    "parallelDetail": "Memakai enkoder perangkat keras bersama-sama untuk mengenkode bagian-bagian, lalu menyambungnya. Pengaturan sama, kualitas sama",
+    "fixed": "Bitrate tetap {{mbps}} Mbps sebagai ganti kualitas otomatis",
+    "fixedDetail": "Melewati enkode uji (analisis kualitas) di awal. Kualitas tidak menyesuaikan setiap adegan"
+  },
+  "speedDialog": {
+    "aria": "Pilih kecepatan enkode",
+    "title": "Ini dapat dienkode lebih cepat",
+    "close": "Tutup",
+    "default": "Default",
+    "faster": "{{d}} lebih cepat",
+    "slower": "{{d}} lebih lambat",
+    "changesLook": "Hasil berubah",
+    "sameQuality": "Kualitas sama",
+    "about": "Sekitar {{d}}",
+    "speedX": "Kecepatan {{n}}×",
+    "foot": "Dihitung dari hasil pengukuran barusan di Mac ini (termasuk waktu analisis dan penyambungan). Default adalah opsi tercepat dengan kualitas yang sama.",
+    "cancel": "Batal",
+    "add": "Tambahkan ke Antrean"
+  }
+}

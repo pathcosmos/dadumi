@@ -1,0 +1,120 @@
+{
+  "untitled": "未命名",
+  "cancel": "取消",
+  "noCorrection": "不校正",
+  "thisCompound": "此复合片段",
+  "thisFile": "此文件",
+  "filter": {
+    "project": "Dadumi 项目",
+    "video": "视频",
+    "audio": "音频",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "当前项目的更改尚未存储到文件。仍要打开其他项目吗？",
+      "ok": "打开"
+    },
+    "new": {
+      "message": "当前项目的更改尚未存储到文件。仍要新建项目吗？",
+      "ok": "新建"
+    }
+  },
+  "project": {
+    "opened": "已打开项目：{{name}}",
+    "saved": "已存储项目：{{name}}"
+  },
+  "compound": {
+    "files_other": "{{count}} 个文件",
+    "pieces_other": "{{count}} 个区段",
+    "summary": "{{name}}：{{files}} · {{pieces}} · 时长 {{length}}",
+    "styleInherit": "颜色风格沿用组成文件的设定（{{style}}）。",
+    "styleDropped": "各组成文件分别设定的颜色风格互不相同，因此将被舍弃，改为遵循项目设置。",
+    "styleProject": "颜色风格遵循项目设置。",
+    "bulletUnit": "• 在左侧列表中显示为一个片段，排序、移除和颜色校正都作为一个整体处理。",
+    "bulletColor": "• 颜色校正统一使用对所有组成文件一起分析得出的一个值。{{styleNote}}",
+    "bulletEdit": "• 在复合片段内部仍可照常分割、删除和修剪。",
+    "bulletFinal": "• 复合片段无法再拆回各个文件。刚创建的复合片段只能通过撤销（⌘Z）恢复，关闭并重新打开项目后就连这也无法做到。",
+    "title": "创建复合片段",
+    "ok": "创建复合片段",
+    "made": "已创建 {{name}} — 在左侧列表中占一行，颜色校正值也只有一个"
+  },
+  "shortcuts": {
+    "title": "Dadumi 快捷键与使用方法",
+    "body": "编辑（时间线）\n  B  在播放头位置分割（刀片）\n  点按区段  选择 · Shift/⌘ 点按  多选 · 右键点按  菜单\n  Delete  删除所选区段（后面的内容向前补齐）\n  拖移区段两端  修剪\n  I / O  范围起点/终点 → 剪除范围\n  Esc  取消选择 · ⌘Z / ⇧⌘Z  撤销 / 重做\n\n播放\n  Space  播放/暂停 · ←/→  一帧 · Shift+←/→  5 秒 · Home/End  开头/结尾\n\n文件与编码\n  ⌘N 新建项目 · ⌘O 打开 · ⌘S 存储 · ⇧⌘I 添加视频 · ⇧⌘M 添加音乐 · ⌘E 添加到队列\n\n复合片段：将所选区段（可来自多个文件）合并为一个片段。它在左侧列表中占一行，颜色校正值也只有一个。\n  内部仍可照常分割、删除；再次执行“创建复合片段”会把分开的区段接起来。\n  这是为编码而做的最终合并，无法再拆开（创建前会请你确认）。"
+  },
+  "color": {
+    "none": "颜色：不校正（{{scope}}）",
+    "lut": "颜色：LUT {{file}}",
+    "lutMissing": "颜色：请指定 LUT 文件",
+    "analyzing": "颜色：正在分析…",
+    "failed": "颜色：分析失败（不校正直接编码）",
+    "waiting": "颜色：等待分析",
+    "summary": "颜色（{{style}}）：{{desc}}",
+    "summaryScoped": "颜色（{{style}} · {{scope}}）：{{desc}}",
+    "sky": " · 强调天空",
+    "waitingCount_other": "（{{count}} 个等待分析）"
+  },
+  "error": {
+    "nothingToCompare": "没有可比较的视频",
+    "colorNotReady": "此文件的颜色分析尚未完成。请稍后再试",
+    "missingFiles_other": "找不到 {{count}} 个原始文件：{{files}} — 请连接驱动器，或用“重新链接”替换",
+    "benchFailed": "编码性能测量失败：{{error}}",
+    "checkFailed": "环境检查失败：{{error}}",
+    "noOutputDir": "请选择输出文件夹",
+    "sameAsSource": "输出文件与原始视频的路径相同",
+    "alreadyQueued": "队列中已有相同输出路径的任务",
+    "stoppedAfter_other": "添加 {{count}} 个任务后中断：{{error}}"
+  },
+  "notice": {
+    "measuringWait": "正在测量编码性能。测量完成后将立即开始编码（20 秒以内）",
+    "notQueued": "未添加到队列",
+    "queued": "已添加到队列：{{file}}{{note}}{{hint}}",
+    "queuedMany_other": "已将 {{count}} 个任务添加到队列{{note}}{{hint}}",
+    "pressStart": " — 请在“编码队列”标签页中点按“开始编码”",
+    "presetSaved": "已存储预设：{{name}}",
+    "followProject": "{{name}}：遵循项目设置",
+    "styleSelection_other": "所选区段涉及的 {{count}} 个片段：{{label}}",
+    "styleClip": "{{name}}：{{label}}（仅{{scope}}）",
+    "styleAll": "颜色风格（全部）：{{label}}",
+    "alreadyEnqueueing": "已在加入队列中。请等它完成或取消后再试"
+  },
+  "speed": {
+    "why": {
+      "probe": "实测值",
+      "profileProbe": "设备配置 + 源文件检查",
+      "profile": "设备配置",
+      "history": "以往任务的实际速度"
+    },
+    "probeFailed": " · 速度测量失败（{{error}}），将一次性编码",
+    "busyNoRecord": " · 正在编码且没有此条件的记录，将一次性编码",
+    "internalDisk": "内置磁盘",
+    "where": "源 {{src}} → 输出 {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · 这台 Mac：解码器 {{dec}} 倍，编码器 {{enc}} 倍（4K60）",
+    "parallelNote": " · 分成 {{split}} 段同时编码（根据{{why}}，约快 {{pct}}%，画质相同）",
+    "otherNote": " · {{label}}（约快 {{pct}}%）"
+  },
+  "enqueueEach": {
+    "message_other": "要将 {{count}} 个片段（文件或复合片段）分别编码，向队列添加 {{count}} 个任务吗？\n（音乐和输出设置相同；在文件名规则中，{name} 会变成每个片段第一个文件的名称）",
+    "title": "将每个片段分别添加到队列",
+    "ok": "添加"
+  },
+  "exit": {
+    "message": "有任务正在编码。现在退出会中断进行中的任务，并删除未完成的文件。",
+    "title": "退出 Dadumi",
+    "ok": "退出",
+    "cancel": "继续编码"
+  },
+  "notify": {
+    "done": "编码完成",
+    "failed": "编码失败",
+    "allDone": "队列中的所有任务均已完成"
+  },
+  "tabs": {
+    "settings": "输出设置",
+    "queue": "编码队列",
+    "waiting_other": "{{count}} 个等待中",
+    "waitingTitle": "需点按“开始编码”才会开始"
+  }
+}

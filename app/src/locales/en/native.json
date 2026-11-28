@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "About Dadumi",
+      "services": "Services",
+      "hide": "Hide Dadumi",
+      "hideOthers": "Hide Others",
+      "showAll": "Show All",
+      "quit": "Quit Dadumi"
+    },
+    "file": {
+      "title": "File",
+      "new": "New Project",
+      "open": "Open Project…",
+      "save": "Save",
+      "saveAs": "Save As…",
+      "addVideo": "Add Video Files…",
+      "addMusic": "Add Music Files…",
+      "closeWindow": "Close Window"
+    },
+    "edit": {
+      "title": "Edit",
+      "undo": "Undo",
+      "redo": "Redo",
+      "cut": "Cut",
+      "copy": "Copy",
+      "paste": "Paste",
+      "selectAll": "Select All (Text Field)",
+      "split": "Split at Playhead",
+      "deletePieces": "Delete Selected Pieces",
+      "mergeSelected": "Make Compound from Selected Pieces",
+      "mergeAll": "Make Everything a Compound",
+      "selectPieces": "Select All Pieces",
+      "clearSelection": "Deselect"
+    },
+    "playback": {
+      "title": "Playback",
+      "play": "Play / Pause",
+      "goStart": "Go to Start",
+      "goEnd": "Go to End",
+      "markIn": "Mark Range Start",
+      "markOut": "Mark Range End",
+      "cutRange": "Cut Range"
+    },
+    "encode": {
+      "title": "Encode",
+      "enqueue": "Add to Queue",
+      "queuePause": "Start / Pause Encoding",
+      "clearFinished": "Clear Finished Jobs",
+      "recommend": "Apply Recommended Settings for This Mac"
+    },
+    "view": {
+      "title": "View",
+      "fullscreen": "Enter Full Screen",
+      "language": "Language",
+      "languageAuto": "Auto (System Language)"
+    },
+    "window": {
+      "title": "Window",
+      "minimize": "Minimize",
+      "zoom": "Zoom"
+    },
+    "help": {
+      "title": "Help",
+      "shortcuts": "Shortcuts and How to Use",
+      "selfCheck": "System Check…"
+    }
+  },
+  "error": {
+    "notPartFile": "Not a .part file",
+    "outsideTemp": "The path is outside the temporary folder",
+    "parallelMismatch": "The number of runs doesn't match the number of pieces in the split encoding step",
+    "speedUnmeasurable": "Couldn't measure speed (no progress information)",
+    "noFolder": "The folder doesn't exist",
+    "readThread": "Reader thread error",
+    "loudnessUnmeasurable": "Couldn't measure loudness",
+    "audioUnreadable": "Couldn't read the audio",
+    "noPasses": "There are no passes to run",
+    "badTempOutput": "The temporary output path is invalid",
+    "badParallel": "The parallel encoding settings are invalid",
+    "renameFailed": "Couldn't rename the output file: {{error}}",
+    "notWritable": "Can't write: {{error}}",
+    "noEncoder": "Encoder not available",
+    "ffmpegUnrunnable": "Can't run ffmpeg",
+    "notProjectFile": "Not a project file (.dadumi)",
+    "openProject": "Couldn't open the project: {{error}}",
+    "saveProject": "Couldn't save the project: {{error}}",
+    "outDirPlace": "The output folder must be inside your home folder or on an external drive",
+    "outDirCreate": "Couldn't create the output folder: {{error}}",
+    "fileMissing": "File not found (moved or deleted)",
+    "colorFrame": "Color analysis failed: couldn't read a frame",
+    "badName": "Invalid name",
+    "frameRender": "Couldn't render the frame: {{error}}",
+    "badLanguage": "Unsupported language: {{pref}}"
+  }
+}

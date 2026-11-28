@@ -1,0 +1,193 @@
+{
+  "panel": {
+    "notAvailable": " — không dùng được trên máy Mac này",
+    "none": "Không có",
+    "method": "Phương thức",
+    "groups": {
+      "encode": "Mã hóa",
+      "video": "Video · Nhạc",
+      "color": "Chỉnh màu",
+      "save": "Lưu",
+      "presets": "Cài đặt sẵn",
+      "system": "Máy Mac này"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (phần cứng, nhanh)",
+      "h264Hw": "H.264 (phần cứng, nhanh)",
+      "x265": "H.265 (phần mềm, chậm)",
+      "x264": "H.264 (phần mềm, chậm)"
+    },
+    "modes": {
+      "auto": "Chất lượng tự động",
+      "fixed": "Tốc độ bit cố định",
+      "software": "Phần mềm 2-pass"
+    },
+    "summary": {
+      "sourceRes": "Độ phân giải gốc",
+      "sourceFps": "fps gốc",
+      "fade": "tăng dần {{fadeIn}} giây · giảm dần {{fadeOut}} giây"
+    },
+    "encode": {
+      "optAuto": "Chất lượng tự động (phần cứng, khuyên dùng)",
+      "optSoftware": "Phần mềm 2-pass (hiệu quả nhất, rất chậm)",
+      "quality": "Mức chất lượng",
+      "autoHelp": "Khi bắt đầu tác vụ, vài đoạn của video được mã hóa thử (1–2 phút) để đạt chất lượng mục tiêu (VMAF {{vmaf}}). Giới hạn trung bình {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Tốc độ bit video (Mbps)",
+      "softwareWarn": "Lâu hơn phần cứng khoảng 12× (vài giờ cho video 1 giờ)."
+    },
+    "video": {
+      "resolution": "Độ phân giải",
+      "sourceFirst": "Gốc (tệp đầu tiên)",
+      "res4k": "4K (cạnh ngắn 2160)",
+      "fps": "Tốc độ khung hình",
+      "fadeIn": "Nhạc tăng dần (giây)",
+      "fadeInTitle": "Thời gian nhạc to dần từ im lặng khi video bắt đầu (0 = phát ngay với âm lượng đầy đủ)",
+      "fadeOut": "Nhạc giảm dần (giây)",
+      "fadeOutTitle": "Thời gian nhạc nhỏ dần khi video kết thúc (0 = dừng đột ngột)"
+    },
+    "color": {
+      "optAuto": "Tự động (chỉnh cố định, phân tích theo từng clip)",
+      "optLut": "Tệp LUT (.cube)",
+      "style": "Kiểu",
+      "compare": "So sánh kiểu…",
+      "compareTitle": "Kết xuất khung hình hiện tại theo từng kiểu và so sánh",
+      "strength": "Cường độ {{pct}}%",
+      "autoHelp": "Đo dải độ sáng, độ sáng trung bình và độ bão hòa của từng tệp rồi chỉnh bằng giá trị cố định (độ tương phản, độ sáng, độ bão hòa, có giới hạn chống chỉnh quá tay). Clip phức hợp dùng một giá trị phản ánh mọi tệp thành phần. Danh sách bên trái hiển thị giá trị chỉnh của từng clip, và \"Xem trước chỉnh màu\" trong trình phát cho thấy gần đúng.",
+      "noLut": "Không có tệp LUT",
+      "pickLut": "Chọn LUT…",
+      "lutHelp": "Áp dụng nguyên trạng một LUT 3D (.cube) xuất từ ứng dụng dựng phim hoặc chỉnh màu khác cho mọi clip. Không có xem trước, nên hãy kiểm tra kết quả mã hóa."
+    },
+    "save": {
+      "askEachTime": "Hỏi mỗi lần",
+      "change": "Thay đổi…",
+      "default": "Mặc định",
+      "defaultTitle": "Thư mục mặc định (~/Movies/Dadumi)",
+      "nameRule": "Quy tắc tên tệp",
+      "preview": "→ {{name}} (thêm _2, _3… nếu tên đã tồn tại)",
+      "askEachTimeCheck": "Hỏi vị trí và tên mỗi lần"
+    },
+    "presets": {
+      "saved_other": "Đã lưu {{count}}",
+      "load": "Tải cài đặt sẵn…",
+      "deleteTitle": "Xóa cài đặt sẵn đã chọn",
+      "delete": "Xóa",
+      "namePlaceholder": "Tên cài đặt sẵn",
+      "saveTitle": "Lưu thiết lập xuất và danh sách nhạc hiện tại",
+      "save": "Lưu"
+    },
+    "system": {
+      "applyRecommend": "Áp dụng thiết lập đề xuất",
+      "applyRecommendTitle": "Trở về phương thức mã hóa phù hợp với máy Mac này",
+      "ffmpegBundled": "đi kèm ứng dụng",
+      "ffmpegSystem": "đang dùng bản cài trên hệ thống",
+      "check": "Kiểm tra hệ thống…",
+      "checkTitle": "Thử thật ffmpeg, mã hóa phần cứng, phân tích chất lượng, thư mục xuất và thông báo"
+    }
+  },
+  "fit": {
+    "unused": "Không dùng",
+    "cutAt": "Cắt tại {{time}}",
+    "short": "Nhạc ngắn hơn video ({{video}}) {{gap}}, nên phần cuối không có tiếng",
+    "repeatHow": {
+      "shuffle": "trộn lại mỗi vòng",
+      "afterFirst": "theo thứ tự danh sách sau bài mở đầu",
+      "fromStart": "từ bài đầu tiên"
+    },
+    "repeatFade_other": "Nhạc ngắn nên được lặp {{count}} vòng {{how}} để lấp đầy video ({{video}}), cắt tại chỗ video kết thúc và giảm dần trong {{fade}} giây cuối",
+    "repeatCut_other": "Nhạc ngắn nên được lặp {{count}} vòng {{how}} để lấp đầy video ({{video}}) và cắt tại chỗ video kết thúc",
+    "longIntro": "Nhạc (tổng {{total}}) dài hơn video ({{video}}) {{gap}}, nên bị cắt tại chỗ video kết thúc.",
+    "longCutFade": "Bài {{n}} phát đến {{time}} và giảm dần trong {{fade}} giây cuối.",
+    "longCut": "Bài {{n}} phát đến {{time}} rồi dừng đột ngột.",
+    "longLastFade": "Bài cuối phát đến hết và giảm dần trong {{fade}} giây cuối.",
+    "longLast": "Bài cuối phát đến hết rồi dừng đột ngột.",
+    "longUnused": "Bài {{list}} không được dùng.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "Độ dài nhạc khớp với video",
+    "exactFade": "Độ dài nhạc khớp với video (giảm dần trong {{fade}} giây cuối)",
+    "order": "Thứ tự phát: {{seq}}",
+    "orderMore_other": "Thứ tự phát: {{seq}} … (tổng cộng {{count}} bài)"
+  },
+  "music": {
+    "title": "Nhạc",
+    "total": "Tổng {{time}}",
+    "none": "Không có",
+    "add": "Thêm nhạc",
+    "emptyKeep": "Nếu không có nhạc, chỉ dùng âm thanh gốc của video. Bạn cũng có thể kéo tệp vào đây.",
+    "emptySilent": "Nếu không có nhạc, video sẽ không có tiếng. Bạn cũng có thể kéo tệp vào đây.",
+    "missing": " (thiếu tệp)",
+    "measuringOne": "Đang đo độ to…",
+    "gainSame": "giữ nguyên",
+    "first": "Mở đầu",
+    "firstUnsetTitle": "Bỏ bài mở đầu",
+    "firstSetTitle": "Đặt làm bài mở đầu: bài này phát ngay đầu video, dù theo thứ tự danh sách hay ngẫu nhiên",
+    "firstMark": "Bài mở đầu",
+    "up": "Lên",
+    "down": "Xuống",
+    "shuffleNoOrder": "Chế độ ngẫu nhiên không dùng thứ tự danh sách",
+    "remove": "Xóa nhạc",
+    "orderGroup": "Thứ tự nhạc",
+    "listOrder": "Thứ tự danh sách",
+    "shuffle": "Ngẫu nhiên",
+    "shuffleTitle": "Trộn sao cho một bài không phát hai lần liên tiếp. Mọi bài khác đều phát một lần trước khi một bài lặp lại",
+    "reshuffle": "Trộn lại",
+    "reshuffleTitle": "Trộn lại theo thứ tự mới",
+    "repeatShuffle": "Nếu nhạc ngắn hơn video, trộn lại và lặp để lấp đầy",
+    "repeatFromStart": "Nếu nhạc ngắn hơn video, lặp lại từ bài đầu tiên để lấp đầy",
+    "normalize": "Cân bằng độ to từng bài (tất cả {{lufs}} LUFS)",
+    "normalizeTitle": "Đo độ to (loudness) của từng bài và đưa tất cả về {{lufs}} LUFS. Đỉnh âm lớn của các bài được tăng âm sẽ bị giới hạn để không méo tiếng",
+    "keepOriginal": "Giữ âm thanh gốc của video",
+    "keepOriginalMix": "Giữ âm thanh gốc của video (trộn với nhạc)",
+    "keepOriginalTitle": "Đưa âm thanh đã ghi trong video gốc vào kết quả. Nếu có nhạc, hai nguồn được trộn với nhau",
+    "originalVolume": "Âm thanh gốc",
+    "originalVolumeTitle": "Âm lượng của âm thanh đã ghi trong video gốc (100% = giữ nguyên)",
+    "musicVolume": "Nhạc",
+    "resetVolumeTitle": "Bấm đúp để về 100%",
+    "previewHint": "Khi xem trước chỉ nghe được âm thanh gốc (nhạc chỉ có trong kết quả mã hóa)",
+    "makingPeaks_other": "Đang tạo dạng sóng nhạc… ({{count}} bài)",
+    "measuring_other": "Đang đo độ to của nhạc… ({{count}} bài, bài dài mất vài giây)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Gợi ý (tự động)",
+        "desc": "Tự chọn theo từng clip: Ban đêm nếu tối, Ngày nắng nếu thấy bầu trời xanh, còn lại là Tiêu chuẩn"
+      },
+      "natural": {
+        "label": "Tự nhiên",
+        "desc": "Giữ cảm giác gốc, chỉ chỉnh nhẹ"
+      },
+      "standard": {
+        "label": "Tiêu chuẩn",
+        "desc": "Làm nổi độ tương phản và độ bão hòa của cảnh quay nhạt"
+      },
+      "vivid": {
+        "label": "Rực rỡ",
+        "desc": "Độ tương phản và độ bão hòa mạnh hơn (bầu trời và rừng đậm hơn)"
+      },
+      "clear": {
+        "label": "Ngày nắng",
+        "desc": "Bầu trời xanh sâu và đậm hơn, màu sắc khác cũng sống động hơn (cho cảnh quay ban ngày trời quang)"
+      },
+      "night": {
+        "label": "Ban đêm",
+        "desc": "Không tăng độ sáng để hạn chế nhiễu; chỉ tăng nhẹ độ tương phản và độ bão hòa"
+      }
+    },
+    "nearIdentity": "Gần như không chỉnh",
+    "describe": "Tương phản {{contrast}} · Độ sáng {{brightness}} · Bão hòa {{saturation}}"
+  },
+  "naming": {
+    "name": "Tên dự án, hoặc tên tệp video đầu tiên nếu không có",
+    "project": "Tên dự án",
+    "file": "Tên tệp video đầu tiên (không có phần mở rộng)",
+    "date": "Ngày quay (từ tên tệp dạng VID_20261004_…), hoặc hôm nay",
+    "today": "Ngày hôm nay"
+  },
+  "presets": {
+    "emptyName": "Tên cài đặt sẵn đang trống"
+  }
+}

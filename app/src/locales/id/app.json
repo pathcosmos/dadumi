@@ -1,0 +1,120 @@
+{
+  "untitled": "Tanpa Judul",
+  "cancel": "Batal",
+  "noCorrection": "Tanpa koreksi",
+  "thisCompound": "klip majemuk ini",
+  "thisFile": "file ini",
+  "filter": {
+    "project": "Proyek Dadumi",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Perubahan pada proyek saat ini belum disimpan ke file. Tetap buka proyek lain?",
+      "ok": "Buka"
+    },
+    "new": {
+      "message": "Perubahan pada proyek saat ini belum disimpan ke file. Tetap mulai proyek baru?",
+      "ok": "Mulai Baru"
+    }
+  },
+  "project": {
+    "opened": "Proyek dibuka: {{name}}",
+    "saved": "Proyek disimpan: {{name}}"
+  },
+  "compound": {
+    "files_other": "{{count}} file",
+    "pieces_other": "{{count}} potongan",
+    "summary": "{{name}}: {{files}} · {{pieces}} · durasi {{length}}",
+    "styleInherit": "Gaya warna yang diatur pada file anggota ({{style}}) tetap dipakai.",
+    "styleDropped": "File anggota memiliki gaya warna sendiri yang berbeda-beda; gaya tersebut dihapus dan pengaturan proyek yang berlaku.",
+    "styleProject": "Gaya warna mengikuti pengaturan proyek.",
+    "bulletUnit": "• Tampil sebagai satu klip di daftar sebelah kiri; urutan, penghapusan, dan koreksi warna diperlakukan sebagai satu kesatuan.",
+    "bulletColor": "• Koreksi warna memakai satu nilai yang dianalisis dari semua file anggota bersama-sama. {{styleNote}}",
+    "bulletEdit": "• Anda tetap dapat memisahkan, menghapus, dan memangkas di dalam klip majemuk.",
+    "bulletFinal": "• Klip majemuk tidak dapat dipecah kembali menjadi file terpisah. Hanya klip yang baru dibuat yang dapat dikembalikan dengan Kembalikan (⌘Z), dan itu pun tidak bisa setelah proyek ditutup lalu dibuka lagi.",
+    "title": "Buat Klip Majemuk",
+    "ok": "Buat Klip Majemuk",
+    "made": "{{name}} dibuat — tampil sebagai satu baris di daftar sebelah kiri, dengan satu nilai koreksi warna"
+  },
+  "shortcuts": {
+    "title": "Pintasan dan Tips Dadumi",
+    "body": "Pengeditan (timeline)\n  B  Pisahkan di playhead (pisau)\n  Klik potongan  Pilih · Shift/⌘-klik  Pilih beberapa · Klik kanan  Menu\n  Delete  Hapus potongan terpilih (bagian berikutnya maju)\n  Seret salah satu ujung potongan  Pangkas\n  I / O  Awal/akhir rentang → potong rentang\n  Esc  Batalkan pilihan · ⌘Z / ⇧⌘Z  Kembalikan / Ulangi\n\nPemutaran\n  Space  Putar/Jeda · ←/→  Satu bingkai · Shift+←/→  5 detik · Home/End  Awal/Akhir\n\nFile dan enkode\n  ⌘N Proyek baru · ⌘O Buka · ⌘S Simpan · ⇧⌘I Tambah video · ⇧⌘M Tambah musik · ⌘E Tambahkan ke antrean\n\nKlip majemuk: menggabungkan potongan terpilih (bahkan dari beberapa file) menjadi satu klip. Klip tampil sebagai satu baris di daftar sebelah kiri dan memiliki satu nilai koreksi warna.\n  Di dalamnya Anda tetap dapat memisahkan dan menghapus; menjalankan 'Buat Klip Majemuk' lagi akan menyambung potongan yang terpisah.\n  Ini penggabungan permanen untuk enkode, jadi tidak dapat dibatalkan nanti (Anda akan diminta konfirmasi terlebih dahulu)."
+  },
+  "color": {
+    "none": "Warna: tanpa koreksi ({{scope}})",
+    "lut": "Warna: LUT {{file}}",
+    "lutMissing": "Warna: pilih file LUT",
+    "analyzing": "Warna: menganalisis…",
+    "failed": "Warna: analisis gagal (dienkode tanpa koreksi)",
+    "waiting": "Warna: menunggu analisis",
+    "summary": "Warna ({{style}}): {{desc}}",
+    "summaryScoped": "Warna ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · penguatan langit",
+    "waitingCount_other": " ({{count}} menunggu analisis)"
+  },
+  "error": {
+    "nothingToCompare": "Tidak ada video untuk dibandingkan",
+    "colorNotReady": "Analisis warna untuk file ini belum selesai. Coba lagi sebentar lagi",
+    "missingFiles_other": "{{count}} file sumber tidak ditemukan: {{files}} — sambungkan drive atau ganti dengan \"Tautkan Ulang\"",
+    "benchFailed": "Pengukuran performa enkode gagal: {{error}}",
+    "checkFailed": "Pemeriksaan sistem gagal: {{error}}",
+    "noOutputDir": "Pilih folder output",
+    "sameAsSource": "File output memiliki jalur yang sama dengan video sumber",
+    "alreadyQueued": "Tugas dengan jalur output yang sama sudah ada di antrean",
+    "stoppedAfter_other": "Berhenti setelah menambahkan {{count}} tugas: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Mengukur performa enkode. Enkode dimulai begitu selesai (kurang dari 20 detik)",
+    "notQueued": "Tidak ditambahkan ke antrean",
+    "queued": "Ditambahkan ke antrean: {{file}}{{note}}{{hint}}",
+    "queuedMany_other": "{{count}} tugas ditambahkan ke antrean{{note}}{{hint}}",
+    "pressStart": " — tekan 'Mulai Enkode' di tab Antrean Enkode",
+    "presetSaved": "Preset disimpan: {{name}}",
+    "followProject": "{{name}}: mengikuti pengaturan proyek",
+    "styleSelection_other": "{{count}} klip dalam pilihan: {{label}}",
+    "styleClip": "{{name}}: {{label}} (hanya {{scope}})",
+    "styleAll": "Gaya warna (semua): {{label}}",
+    "alreadyEnqueueing": "Sedang menambahkan ke antrean. Tunggu sampai selesai atau batalkan, lalu coba lagi"
+  },
+  "speed": {
+    "why": {
+      "probe": "diukur langsung",
+      "profileProbe": "profil perangkat + pemeriksaan sumber",
+      "profile": "profil perangkat",
+      "history": "kecepatan nyata tugas sebelumnya"
+    },
+    "probeFailed": " · pengukuran kecepatan gagal ({{error}}), dienkode sekaligus",
+    "busyNoRecord": " · enkode sedang berjalan dan belum ada catatan untuk pengaturan ini, jadi dienkode sekaligus",
+    "internalDisk": "disk internal",
+    "where": "Sumber {{src}} → output {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · Mac ini: dekoder {{dec}}×, enkoder {{enc}}× (4K60)",
+    "parallelNote": " · dibagi menjadi {{split}} bagian yang dienkode bersamaan (sekitar {{pct}}% lebih cepat berdasarkan {{why}}, kualitas sama)",
+    "otherNote": " · {{label}} (sekitar {{pct}}% lebih cepat)"
+  },
+  "enqueueEach": {
+    "message_other": "Tambahkan {{count}} tugas ke antrean agar {{count}} klip (file atau klip majemuk) masing-masing dienkode terpisah?\n(Musik dan pengaturan output sama; dalam aturan nama file, {name} menjadi nama file pertama setiap klip)",
+    "title": "Tambahkan Setiap Klip ke Antrean Secara Terpisah",
+    "ok": "Tambahkan"
+  },
+  "exit": {
+    "message": "Masih ada tugas yang sedang dienkode. Jika keluar sekarang, tugas yang berjalan akan berhenti dan file yang belum selesai akan dihapus.",
+    "title": "Keluar dari Dadumi",
+    "ok": "Keluar",
+    "cancel": "Lanjutkan Enkode"
+  },
+  "notify": {
+    "done": "Enkode selesai",
+    "failed": "Enkode gagal",
+    "allDone": "Semua tugas di antrean sudah selesai"
+  },
+  "tabs": {
+    "settings": "Pengaturan Output",
+    "queue": "Antrean Enkode",
+    "waiting_other": "{{count}} menunggu",
+    "waitingTitle": "Tekan 'Mulai Enkode' untuk memulai"
+  }
+}

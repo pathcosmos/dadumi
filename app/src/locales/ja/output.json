@@ -1,0 +1,193 @@
+{
+  "panel": {
+    "notAvailable": " — このMacでは使用できません",
+    "none": "なし",
+    "method": "方式",
+    "groups": {
+      "encode": "エンコード",
+      "video": "ビデオ・音楽",
+      "color": "カラー補正",
+      "save": "保存",
+      "presets": "プリセット",
+      "system": "このMac"
+    },
+    "codecs": {
+      "hevcHw": "H.265（ハードウェア、高速）",
+      "h264Hw": "H.264（ハードウェア、高速）",
+      "x265": "H.265（ソフトウェア、低速）",
+      "x264": "H.264（ソフトウェア、低速）"
+    },
+    "modes": {
+      "auto": "自動画質",
+      "fixed": "固定ビットレート",
+      "software": "ソフトウェア2パス"
+    },
+    "summary": {
+      "sourceRes": "ソースの解像度",
+      "sourceFps": "ソースのfps",
+      "fade": "フェードイン{{fadeIn}}秒・アウト{{fadeOut}}秒"
+    },
+    "encode": {
+      "optAuto": "自動画質（ハードウェア、推奨）",
+      "optSoftware": "ソフトウェア2パス（最高効率、非常に低速）",
+      "quality": "画質レベル",
+      "autoHelp": "ジョブ開始時にビデオの数か所をテストエンコードし（1〜2分）、目標画質（VMAF {{vmaf}}）に合わせます。平均上限{{cap}}Mbps。",
+      "codec": "コーデック",
+      "bitrate": "ビデオのビットレート（Mbps）",
+      "softwareWarn": "ハードウェアの約12倍の時間がかかります（1時間のビデオなら数時間）。"
+    },
+    "video": {
+      "resolution": "解像度",
+      "sourceFirst": "ソース（最初のファイル）",
+      "res4k": "4K（短辺2160）",
+      "fps": "フレームレート",
+      "fadeIn": "音楽のフェードイン（秒）",
+      "fadeInTitle": "ビデオの開始時に音楽を無音から徐々に大きくする時間（0なら最初から通常の音量）",
+      "fadeOut": "音楽のフェードアウト（秒）",
+      "fadeOutTitle": "ビデオの終了時に音楽を徐々に小さくする時間（0ならすぐに途切れます）"
+    },
+    "color": {
+      "optAuto": "自動（クリップごとに分析した固定補正）",
+      "optLut": "LUTファイル（.cube）",
+      "style": "スタイル",
+      "compare": "スタイルを比較…",
+      "compareTitle": "現在表示しているシーンを各スタイルで実際にレンダリングして比較",
+      "strength": "強さ{{pct}}%",
+      "autoHelp": "ファイルごとに明るさの範囲・平均・彩度を測定し、固定値で補正します（コントラスト・明るさ・彩度。過補正の上限あり）。複合クリップは、構成ファイルをまとめて反映した1つの値を使います。左のリストにクリップごとの補正値が表示され、再生画面の「補正をプレビュー」でおおまかに確認できます。",
+      "noLut": "LUTファイルなし",
+      "pickLut": "LUTを選択…",
+      "lutHelp": "ほかの編集・カラーグレーディングアプリから書き出した3D LUT（.cube）を、すべてのクリップにそのまま適用します。プレビューには対応していないため、エンコード結果で確認してください。"
+    },
+    "save": {
+      "askEachTime": "毎回確認",
+      "change": "変更…",
+      "default": "デフォルト",
+      "defaultTitle": "デフォルトのフォルダ（~/Movies/Dadumi）",
+      "nameRule": "ファイル名のルール",
+      "preview": "→ {{name}}（同じ名前がある場合は_2、_3…）",
+      "askEachTimeCheck": "保存場所と名前を毎回確認"
+    },
+    "presets": {
+      "saved_other": "{{count}}個保存済み",
+      "load": "プリセットを読み込む…",
+      "deleteTitle": "選択したプリセットを削除",
+      "delete": "削除",
+      "namePlaceholder": "プリセット名",
+      "saveTitle": "現在の出力設定と音楽リストを保存",
+      "save": "保存"
+    },
+    "system": {
+      "applyRecommend": "推奨設定を適用",
+      "applyRecommendTitle": "このMacに合ったエンコード方式に戻します",
+      "ffmpegBundled": "アプリに内蔵",
+      "ffmpegSystem": "システムにインストールされたものを使用中",
+      "check": "環境チェック…",
+      "checkTitle": "ffmpeg・ハードウェアエンコード・画質分析・出力フォルダ・通知を実際にテストします"
+    }
+  },
+  "fit": {
+    "unused": "使用しない",
+    "cutAt": "{{time}}でカット",
+    "short": "音楽がビデオ（{{video}}）より{{gap}}短いため、終わりが無音になります",
+    "repeatHow": {
+      "shuffle": "周ごとに曲をシャッフルし直して",
+      "afterFirst": "開始曲のあとはリストの順に",
+      "fromStart": "最初の曲から"
+    },
+    "repeatFade_other": "音楽が短いため、{{how}}{{count}}周繰り返してビデオの長さ（{{video}}）を埋め、ビデオの終わりでカットして最後の{{fade}}秒をフェードアウトします",
+    "repeatCut_other": "音楽が短いため、{{how}}{{count}}周繰り返してビデオの長さ（{{video}}）を埋め、ビデオの終わりでカットします",
+    "longIntro": "音楽（合計{{total}}）がビデオ（{{video}}）より{{gap}}長いため、ビデオの終わりでカットされます。",
+    "longCutFade": "{{n}}曲目は{{time}}まで使い、最後の{{fade}}秒をフェードアウトします。",
+    "longCut": "{{n}}曲目は{{time}}まで使い、そこで途切れます。",
+    "longLastFade": "最後の曲は最後まで使い、終わりの{{fade}}秒をフェードアウトします。",
+    "longLast": "最後の曲は最後まで使い、そこで途切れます。",
+    "longUnused": "{{list}}は使用されません。",
+    "trackNo": "{{n}}曲目",
+    "listSep": "・",
+    "longJoin": "{{intro}}{{end}}",
+    "longJoinUnused": "{{intro}}{{end}}{{unused}}",
+    "exact": "音楽の長さがビデオと一致しています",
+    "exactFade": "音楽の長さがビデオと一致しています（最後の{{fade}}秒をフェードアウト）",
+    "order": "再生順: {{seq}}",
+    "orderMore_other": "再生順: {{seq}} …（全{{count}}曲）"
+  },
+  "music": {
+    "title": "音楽",
+    "total": "合計{{time}}",
+    "none": "なし",
+    "add": "音楽を追加",
+    "emptyKeep": "音楽がない場合は、元のビデオの音声だけが入ります。ファイルをドラッグして追加することもできます。",
+    "emptySilent": "音楽がない場合は、無音のビデオが作成されます。ファイルをドラッグして追加することもできます。",
+    "missing": "（ファイルなし）",
+    "measuringOne": "ラウドネスを測定中…",
+    "gainSame": "そのまま",
+    "first": "開始",
+    "firstUnsetTitle": "開始曲を解除",
+    "firstSetTitle": "開始曲に設定: リストの順でもシャッフルでも、ビデオの最初にこの曲が流れます",
+    "firstMark": "開始曲",
+    "up": "上へ",
+    "down": "下へ",
+    "shuffleNoOrder": "シャッフルではリストの順番を使いません",
+    "remove": "音楽を削除",
+    "orderGroup": "音楽の順番",
+    "listOrder": "リストの順",
+    "shuffle": "シャッフル",
+    "shuffleTitle": "同じ曲が続かないようにシャッフルします。ある曲がもう一度流れる前に、ほかの曲がすべて1回ずつ流れます",
+    "reshuffle": "シャッフルし直す",
+    "reshuffleTitle": "新しい順番でシャッフルし直します",
+    "repeatShuffle": "音楽がビデオより短い場合は、曲をシャッフルし直して繰り返して埋める",
+    "repeatFromStart": "音楽がビデオより短い場合は、最初の曲から繰り返して埋める",
+    "normalize": "曲ごとにラウドネスを揃える（すべて{{lufs}} LUFS）",
+    "normalizeTitle": "曲ごとにラウドネスを測定し、すべて{{lufs}} LUFSに揃えます。音量を上げた曲の大きな音は、歪まないように抑えます",
+    "keepOriginal": "元のビデオの音声を残す",
+    "keepOriginalMix": "元のビデオの音声を残す（音楽とミックス）",
+    "keepOriginalTitle": "元のビデオに録音された音声を出力に含めます。音楽がある場合は一緒にミックスします",
+    "originalVolume": "元の音声",
+    "originalVolumeTitle": "元のビデオに録音された音声の音量（100% = そのまま）",
+    "musicVolume": "音楽",
+    "resetVolumeTitle": "ダブルクリックで100%",
+    "previewHint": "プレビュー再生では元の音声だけが聞こえます（音楽はエンコード結果にのみ入ります）",
+    "makingPeaks_other": "音楽の波形を作成中…（{{count}}曲）",
+    "measuring_other": "音楽のラウドネスを測定中…（{{count}}曲、長い曲は数秒）"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "おすすめ（自動）",
+        "desc": "クリップごとに自動で選びます: 暗ければ夜景、青空が見えれば晴天、それ以外は標準"
+      },
+      "natural": {
+        "label": "ナチュラル",
+        "desc": "元の雰囲気を活かして少しだけ整える"
+      },
+      "standard": {
+        "label": "標準",
+        "desc": "のっぺりしたビデオのコントラスト・彩度を適度に引き出す"
+      },
+      "vivid": {
+        "label": "ビビッド",
+        "desc": "コントラストと彩度をより強く（空や森が濃くなります）"
+      },
+      "clear": {
+        "label": "晴天",
+        "desc": "青空をより深く濃く、ほかの色もいきいきと（晴れた日中のビデオ向け）"
+      },
+      "night": {
+        "label": "夜景",
+        "desc": "明るさを上げずにノイズを抑え、コントラスト・彩度だけを少し"
+      }
+    },
+    "nearIdentity": "補正ほぼなし",
+    "describe": "コントラスト{{contrast}}・明るさ{{brightness}}・彩度{{saturation}}"
+  },
+  "naming": {
+    "name": "プロジェクト名（ない場合は最初のビデオファイル名）",
+    "project": "プロジェクト名",
+    "file": "最初のビデオファイル名（拡張子を除く）",
+    "date": "撮影日（ファイル名VID_20261004_…から）、ない場合は今日",
+    "today": "今日の日付"
+  },
+  "presets": {
+    "emptyName": "プリセット名が空です"
+  }
+}

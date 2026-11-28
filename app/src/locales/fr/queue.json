@@ -1,0 +1,240 @@
+{
+  "modeProblem": {
+    "fix": "vous pouvez changer via les réglages de sortie « Ce Mac » > « Appliquer les réglages recommandés »",
+    "autoNeedsHevc": "La qualité auto nécessite l'encodeur HEVC matériel, qui ne fonctionne pas sur ce Mac",
+    "autoNeedsVmaf": "La qualité auto nécessite l'analyse de qualité (VMAF), qui ne fonctionne pas avec ce ffmpeg",
+    "softwareNeedsX265": "Le mode logiciel 2 passes nécessite x265, que le ffmpeg de cette app n'inclut pas",
+    "codecUnavailable": "Le codec sélectionné ({{codec}}) ne peut pas être utilisé sur ce Mac"
+  },
+  "check": {
+    "unknown": "Inconnu",
+    "works": "Fonctionne",
+    "cannotRun": "Impossible d'exécuter",
+    "unavailable": "Indisponible",
+    "ffmpeg": {
+      "title": "ffmpeg (traitement vidéo)",
+      "bundled": "Inclus avec l'app · {{version}}",
+      "system": "Installation système utilisée · {{version}}",
+      "systemHint": "Le ffmpeg propre à l'app est absent ; celui installé via Homebrew ou un outil similaire est utilisé. Les fonctionnalités peuvent différer ; il est recommandé de réinstaller l'app.",
+      "oldMacos": "Le ffmpeg inclus avec cette app nécessite macOS {{version}} ou version ultérieure. Mettez à jour macOS ou procurez-vous une version conçue pour cette version de macOS.",
+      "damaged": "Un composant est endommagé. Veuillez réinstaller l'app."
+    },
+    "ffprobe": {
+      "title": "ffprobe (lecture des infos de fichier)",
+      "hint": "Impossible d'ajouter des fichiers vidéo. Veuillez réinstaller l'app."
+    },
+    "hevc": {
+      "title": "Encodage H.265 matériel",
+      "works": "Fonctionne (méthode par défaut)",
+      "useH264": "Encodage en H.264 matériel à la place (fichiers plus lourds à qualité égale).",
+      "softwareOnly": "Seul l'encodage logiciel est possible (très lent).",
+      "none": "Ce Mac ne peut pas encoder de vidéo."
+    },
+    "h264": {
+      "title": "Encodage H.264 matériel"
+    },
+    "sw": {
+      "title": "Encodeurs logiciels (x265 · x264)",
+      "both": "Les deux disponibles",
+      "x265Only": "x265 uniquement",
+      "x264Only": "x264 uniquement",
+      "none": "Non inclus",
+      "hint": "La méthode « Logiciel 2 passes » est masquée. L'encodage matériel n'est pas concerné."
+    },
+    "vmaf": {
+      "title": "Analyse de qualité (VMAF)",
+      "works": "Fonctionne · score de test {{score}}",
+      "badScore": "Score anormal ({{score}})",
+      "hint": "Encode avec un débit fixe au lieu de « Qualité auto »."
+    },
+    "aac": {
+      "title": "Encodeur audio AAC",
+      "missing": "Absent",
+      "hint": "Impossible de créer des vidéos avec musique. Veuillez réinstaller l'app."
+    },
+    "out": {
+      "title": "Dossier de sortie",
+      "askEachTime": "Demande l'emplacement d'enregistrement à chaque fois",
+      "errorHint": "Choisissez un autre dossier dans Réglages de sortie > Enregistrement.",
+      "writable": "Accessible en écriture",
+      "writableFree": "Accessible en écriture · {{free}} disponibles",
+      "lowHint": "L'espace pourrait manquer pour les vidéos longues. Libérez de l'espace ou choisissez un autre dossier."
+    },
+    "notify": {
+      "title": "Notifications de fin",
+      "allowed": "Autorisées",
+      "off": "Désactivées",
+      "hint": "Pour être averti à la fin de l'encodage, autorisez-les dans Réglages Système > Notifications > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Vérification du système",
+    "running": "Vérification…",
+    "close": "Fermer",
+    "rerun": "Vérifier à nouveau",
+    "applyRecommend": "Appliquer les réglages recommandés",
+    "head": {
+      "ok": "Tous les composants fonctionnent",
+      "info": "Prêt à l'emploi (certaines fonctionnalités sont désactivées sur ce Mac)",
+      "warn": "Prêt à l'emploi, mais certains points demandent votre attention",
+      "fail": "L'encodage est impossible en l'état"
+    },
+    "perf": {
+      "title": "Performances d'encodage",
+      "measuring": "Mesure en cours (environ 20 s) — {{step}}",
+      "splitFaster_one": "Ce Mac encode le plus vite en {{count}} partie à la fois. Dadumi choisit automatiquement en fonction de la source lors de l'ajout à la file.",
+      "splitFaster_many": "Ce Mac est plus rapide en divisant la vidéo en {{count}} parties encodées simultanément. Dadumi choisit automatiquement en fonction de la source lors de l'ajout à la file.",
+      "splitFaster_other": "Ce Mac est plus rapide en divisant la vidéo en {{count}} parties encodées simultanément. Dadumi choisit automatiquement en fonction de la source lors de l'ajout à la file.",
+      "wholeFaster": "Ce Mac est plus rapide en encodant d'un seul tenant, sans division."
+    }
+  },
+  "origin": {
+    "join": "Tout en un",
+    "each": "Un par clip",
+    "eachNumbered": "Un par clip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "En attente",
+    "running": "En cours",
+    "done": "Terminé",
+    "failed": "Échec",
+    "cancelled": "Annulé",
+    "analyzing": "Analyse de la qualité"
+  },
+  "panel": {
+    "title": "File d'encodage",
+    "start": "Lancer l'encodage",
+    "startTitle": "Encode les tâches en attente l'une après l'autre, puis se met de nouveau en pause une fois toutes terminées",
+    "pause": "Pause",
+    "pauseTitle": "Laisse la tâche en cours se terminer mais ne lance pas la suivante",
+    "clearFinished": "Effacer les tâches terminées",
+    "summary_one": "{{count}} tâche restante · environ {{left}} au total",
+    "summary_many": "{{count}} tâches restantes · environ {{left}} au total",
+    "summary_other": "{{count}} tâches restantes · environ {{left}} au total",
+    "summaryWaiting": " (en attente de lancement)",
+    "speed": "vitesse environ {{speed}}×",
+    "startBanner_one": "{{count}} tâche en attente — cliquez sur <b>{{start}}</b> pour commencer",
+    "startBanner_many": "{{count}} tâches en attente — cliquez sur <b>{{start}}</b> pour commencer",
+    "startBanner_other": "{{count}} tâches en attente — cliquez sur <b>{{start}}</b> pour commencer",
+    "pausingAfterCurrent": "Pause à la fin de la tâche en cours (la tâche suivante ne sera pas lancée)",
+    "empty": "Vide. Ajoutez des tâches avec « Ajouter à la file », puis cliquez sur « Lancer l'encodage » pour les encoder dans l'ordre."
+  },
+  "job": {
+    "unknownError": "Erreur inconnue",
+    "interrupted": "Arrêté car l'app a été quittée",
+    "video": "Vidéo {{duration}}",
+    "left": "encore environ {{duration}}",
+    "size": "env. {{size}}",
+    "sizeUpTo": "env. {{size}} max.",
+    "parallel": "divisé en deux, encodé simultanément",
+    "took": "Durée : {{duration}}",
+    "cancel": "Annuler",
+    "retry": "Réessayer",
+    "reveal": "Afficher dans le Finder",
+    "remove": "Supprimer"
+  },
+  "recommend": {
+    "hardware_one": "{{chip}} · {{count}} cœur · {{memory}} Go",
+    "hardware_many": "{{chip}} · {{count}} cœurs · {{memory}} Go",
+    "hardware_other": "{{chip}} · {{count}} cœurs · {{memory}} Go",
+    "autoHevc": "HEVC matériel + analyse de qualité automatique pour chaque vidéo",
+    "fixedHevc": "HEVC matériel (pas de filtre d'analyse de qualité, débit fixe)",
+    "fixedH264": "H.264 matériel (pas d'encodeur HEVC, débit fixe)",
+    "softwareX265": "pas d'encodeur matériel, x265 logiciel 2 passes (lent)",
+    "softwareH264": "pas d'encodeur matériel, H.264 logiciel (lent)",
+    "none": "aucun encodeur vidéo utilisable (voir Vérification du système)"
+  },
+  "project": {
+    "notJson": "Impossible de lire le fichier de projet (ce n'est pas du JSON)",
+    "notDadumi": "Ce n'est pas un fichier de projet Dadumi",
+    "badVersion": "Version de projet non prise en charge : {{version}}",
+    "noLists": "Le fichier de projet est endommagé (aucune liste de clips ou de musiques)",
+    "badClip": "Le fichier de projet est endommagé (clip {{index}})"
+  },
+  "error": {
+    "more": "Détails",
+    "less": "Masquer",
+    "close": "Fermer"
+  },
+  "enqueue": {
+    "eachTitle": "Crée une tâche distincte pour chaque clip (fichier ou clip composé) (⌘E)",
+    "each_one": "Ajouter chaque clip à la file ({{count}})",
+    "each_many": "Ajouter chaque clip à la file ({{count}})",
+    "each_other": "Ajouter chaque clip à la file ({{count}})",
+    "joinTitle": "Toute la timeline en une seule vidéo (⌘E)",
+    "join": "Ajouter à la file",
+    "joinAsk": "Ajouter à la file…",
+    "showQueue": "Afficher la file d'encodage",
+    "line": {
+      "label": "File : {{parts}}",
+      "analyzing": "analyse",
+      "progress": "{{percent}} % effectué",
+      "waiting": "en attente",
+      "waitingCount_one": "{{count}} en attente",
+      "waitingCount_many": "{{count}} en attente",
+      "waitingCount_other": "{{count}} en attente",
+      "left": "encore environ {{duration}}",
+      "pauseAfter": "pause après cette tâche",
+      "startWaiting": "non lancé — lancez-le dans l'onglet File d'encodage",
+      "done_one": "{{count}} terminée",
+      "done_many": "{{count}} terminées",
+      "done_other": "{{count}} terminées",
+      "failed_one": "{{count}} en échec",
+      "failed_many": "{{count}} en échec",
+      "failed_other": "{{count}} en échec",
+      "empty": "vide"
+    },
+    "progress": {
+      "busy": "Ajout à la file…",
+      "cancel": "Annuler",
+      "cancelling": "Annulation…",
+      "cancelTitle": "Arrêter la mesure sans ajouter à la file",
+      "title": "Ajout à la file · {{elapsed}}",
+      "cancellingTitle": "Annulation · {{elapsed}}",
+      "doneTitle": "✓ Ajouté à la file · {{elapsed}}",
+      "cancelledTitle": "Annulé — non ajouté à la file",
+      "failedTitle": "Impossible d'ajouter à la file",
+      "close": "Fermer",
+      "secs": "{{s}} s",
+      "left": "encore environ {{d}}",
+      "usually": "en général {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Les encodages de test ne sont pas enregistrés et les originaux sont seulement lus",
+      "colorHint": "L'analyse des couleurs tourne en même temps, cela peut être un peu plus lent",
+      "steps": {
+        "target": "Choisir le fichier de sortie",
+        "waitBench": "Attendre le test de performance de ce Mac",
+        "waitOther": "Attendre une autre mesure",
+        "probeSingle": "Mesurer la vitesse d'encodage (en une fois)",
+        "probeSplit": "Mesurer la vitesse d'encodage ({{n}} parties en même temps)",
+        "decodeCheck": "Vérifier la vitesse de décodage de l'original",
+        "readCheck": "Vérifier la vitesse de lecture de l'original",
+        "writeCheck": "Vérifier la vitesse d'écriture du dossier de sortie",
+        "choose": "Choisir une méthode",
+        "add": "Ajouter à la file"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Diffère du fichier (les modifications sont conservées automatiquement)",
+      "saved": "Enregistré dans le fichier",
+      "autosaved": "Conservé automatiquement · pas encore enregistré dans un fichier"
+    },
+    "name": "Nom du projet",
+    "unsaved": "Projet non enregistré",
+    "undo": "Annuler",
+    "redo": "Rétablir",
+    "new": "Nouveau projet",
+    "openTitle": "Ouvrir un projet",
+    "open": "Ouvrir…",
+    "recent": "Projets récents",
+    "recentPlaceholder": "Récents…",
+    "saveTitle": "Enregistrer le projet",
+    "save": "Enregistrer"
+  },
+  "language": {
+    "label": "Langue",
+    "auto": "Automatique (système)"
+  }
+}

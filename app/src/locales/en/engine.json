@@ -1,0 +1,79 @@
+{
+  "duration": {
+    "sec": "{{s}} sec",
+    "min": "{{m}} min",
+    "hourMin": "{{h}} hr {{m}} min"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Invalid range: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Range is outside the source length: {{path}} {{start}}-{{end}} (length {{duration}})"
+  },
+  "build": {
+    "noClips": "There are no clips",
+    "noAudioInMerged": "Audio can't be added to a merged command",
+    "cannotMerge": "These commands can't be merged (their beginnings differ)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Hardware encoders don't support multi-pass, so this will be encoded in 1 pass",
+    "colorPending_one": "{{count}} file hasn't finished color analysis and will be encoded without correction",
+    "colorPending_other": "{{count}} files haven't finished color analysis and will be encoded without correction",
+    "noLut": "No LUT file is set, so this will be encoded without color correction",
+    "musicShort": "The music is {{silence}}s shorter than the video ({{total}}s), so the end will be silent (turn on Repeat to fill it)",
+    "noMusic": "There is no music, so the video will be silent (to use the original sound, turn on 'Keep original sound' in the Music panel)",
+    "loudnessUnknown_one": "{{count}} song hasn't had its loudness measured yet and will be added without leveling",
+    "loudnessUnknown_other": "{{count}} songs haven't had their loudness measured yet and will be added without leveling",
+    "keepNoAudio": "Original sound is set to be kept, but none of the source clips has sound"
+  },
+  "auto": {
+    "preparing": "Preparing quality analysis…",
+    "progress": "Analyzing quality… try {{tried}} (q {{q}}) · sample {{i}}/{{n}}",
+    "floor": "Auto quality: even the lowest quality (q {{q}}) may exceed the {{cap}} Mbps cap",
+    "resultCap": "Auto quality: q {{q}} · about {{mbps}} Mbps · VMAF {{vmaf}} (limited by the {{cap}} Mbps cap)",
+    "resultTarget": "Auto quality: q {{q}} · about {{mbps}} Mbps · VMAF {{vmaf}} (target reached)",
+    "noSamples": "There's no range to use for quality analysis",
+    "cancelled": "Cancelled",
+    "sampleEncodeFailed": "Sample encoding failed: {{output}}",
+    "vmafFailed": "Quality (VMAF) measurement failed: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Making a test video",
+    "makeFailed": "Couldn't make the test video: {{output}}",
+    "encoders_one": "{{count}} encoder at once",
+    "encoders_other": "{{count}} encoders at once",
+    "decoders_one": "{{count}} decoder at once",
+    "decoders_other": "{{count}} decoders at once",
+    "profile": "Decoder {{dec1}} (2 at once {{dec2}}) · Encoder {{enc1}} (2 at once {{enc2}}, 3 at once {{enc3}}) — for 4K 60fps"
+  },
+  "plan": {
+    "noLongSegment": "There's no range long enough to measure",
+    "single": "Current settings · encode in one go",
+    "singleDetail": "From start to finish without splitting",
+    "parallel_one": "Current settings · split into {{count}} part and encode at once",
+    "parallel_other": "Current settings · split into {{count}} parts and encode at once",
+    "parallelDetail": "Uses the hardware encoders together to encode the parts, then joins them. Same settings, same quality",
+    "fixed": "Fixed bitrate {{mbps}} Mbps instead of auto quality",
+    "fixedDetail": "Skips the test encoding (quality analysis) at the start. Quality won't adapt to each scene"
+  },
+  "speedDialog": {
+    "aria": "Choose encoding speed",
+    "title": "This can be encoded faster",
+    "close": "Close",
+    "default": "Default",
+    "faster": "{{d}} faster",
+    "slower": "{{d}} slower",
+    "changesLook": "Changes the result",
+    "sameQuality": "Same quality",
+    "about": "About {{d}}",
+    "speedX": "{{n}}× speed",
+    "foot": "Calculated from what was just measured on this Mac (including analysis and joining time). The default is the fastest option with the same quality.",
+    "cancel": "Cancel",
+    "add": "Add to Queue"
+  }
+}

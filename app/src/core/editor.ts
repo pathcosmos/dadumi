@@ -1,5 +1,8 @@
 import type { ClipRef, ColorMode, MusicRef, OutputSettings, Project, Segment, VideoCodec } from "./project";
 import type { ClipColorStyle, ColorStats } from "./color";
+import { nsT } from "../i18n";
+
+const tr = nsT("editor");
 
 /** 편집 화면 상태. Project로 변환되기 전의 UI용 모델. */
 export interface EditorClip {
@@ -212,9 +215,10 @@ export type EncodeMode = "auto" | "fixed" | "software";
 export type QualityLevel = "balanced" | "high";
 
 /** 자동 화질 단계: 목표 VMAF와 평균 비트레이트 상한 */
-export const QUALITY_LEVELS: Record<QualityLevel, { targetVmaf: number; capMbps: number; label: string }> = {
-  balanced: { targetVmaf: 93, capMbps: 60, label: "균형 (권장)" },
-  high: { targetVmaf: 96, capMbps: 90, label: "고화질 (용량 큼)" },
+/** label: 목록에 보일 이름, short: 요약 줄에 쓰는 짧은 이름. 부를 때마다 현재 언어로 번역 */
+export const QUALITY_LEVELS: Record<QualityLevel, { targetVmaf: number; capMbps: number; readonly label: string; readonly short: string }> = {
+  balanced: { targetVmaf: 93, capMbps: 60, get label() { return tr("quality.balanced"); }, get short() { return tr("quality.balancedShort"); } },
+  high: { targetVmaf: 96, capMbps: 90, get label() { return tr("quality.high"); }, get short() { return tr("quality.highShort"); } },
 };
 
 export interface UiSettings {

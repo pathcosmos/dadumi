@@ -1,4 +1,6 @@
+import { useTranslation } from "react-i18next";
 import { basename } from "../core/editor";
+import { LanguagePicker } from "./LanguagePicker";
 
 export function ProjectBar({
   name, path, dirty, autosaved, canUndo, canRedo, recent,
@@ -19,31 +21,33 @@ export function ProjectBar({
   onUndo: () => void;
   onRedo: () => void;
 }) {
+  const { t } = useTranslation("queue");
   const state = path
-    ? dirty ? "파일과 다름 (변경 내용은 자동 보관됨)" : "파일에 저장됨"
-    : autosaved ? "자동 보관됨 · 아직 파일로 저장 안 함" : "";
+    ? dirty ? t("projectBar.state.dirty") : t("projectBar.state.saved")
+    : autosaved ? t("projectBar.state.autosaved") : "";
   return (
     <header className="projectbar">
       <input
         className="pname"
-        aria-label="프로젝트 이름"
+        aria-label={t("projectBar.name")}
         value={name}
         onChange={(e) => onRename(e.target.value)}
-        placeholder="프로젝트 이름"
+        placeholder={t("projectBar.name")}
       />
-      <span className="small dim pstate" title={path ?? undefined}>{path ? basename(path) : "저장되지 않은 프로젝트"} · {state}</span>
-      <button onClick={onUndo} disabled={!canUndo} title="실행 취소 (⌘Z)" aria-label="실행 취소">↶<span className="lbl"> 실행 취소</span></button>
-      <button onClick={onRedo} disabled={!canRedo} title="다시 실행 (⇧⌘Z)" aria-label="다시 실행">↷<span className="lbl"> 다시 실행</span></button>
+      <span className="small dim pstate" title={path ?? undefined}>{path ? basename(path) : t("projectBar.unsaved")} · {state}</span>
+      <button onClick={onUndo} disabled={!canUndo} title={`${t("projectBar.undo")} (⌘Z)`} aria-label={t("projectBar.undo")}>↶<span className="lbl"> {t("projectBar.undo")}</span></button>
+      <button onClick={onRedo} disabled={!canRedo} title={`${t("projectBar.redo")} (⇧⌘Z)`} aria-label={t("projectBar.redo")}>↷<span className="lbl"> {t("projectBar.redo")}</span></button>
       <span className="sep" />
-      <button onClick={onNew} title="새 프로젝트 (⌘N)">새 프로젝트</button>
-      <button onClick={onOpen} title="프로젝트 열기 (⌘O)">열기…</button>
+      <button onClick={onNew} title={`${t("projectBar.new")} (⌘N)`}>{t("projectBar.new")}</button>
+      <button onClick={onOpen} title={`${t("projectBar.openTitle")} (⌘O)`}>{t("projectBar.open")}</button>
       {recent.length > 0 && (
-        <select aria-label="최근 프로젝트" value="" onChange={(e) => e.target.value && onOpenPath(e.target.value)}>
-          <option value="">최근…</option>
+        <select aria-label={t("projectBar.recent")} value="" onChange={(e) => e.target.value && onOpenPath(e.target.value)}>
+          <option value="">{t("projectBar.recentPlaceholder")}</option>
           {recent.map((p) => <option key={p} value={p}>{basename(p)}</option>)}
         </select>
       )}
-      <button className={dirty || !path ? "accentbtn" : ""} onClick={onSave} title="프로젝트 저장 (⌘S)">저장</button>
+      <button className={dirty || !path ? "accentbtn" : ""} onClick={onSave} title={`${t("projectBar.saveTitle")} (⌘S)`}>{t("projectBar.save")}</button>
+      <LanguagePicker />
     </header>
   );
 }

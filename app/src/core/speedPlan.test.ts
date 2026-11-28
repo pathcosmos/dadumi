@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_OUTPUT, type Project } from "./project";
-import { applyOption, cacheKey, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_MIN_SEC, speedSource, usesClear, type Measure, type SpeedSet } from "./speedPlan";
+import { applyOption, cacheKey, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_LEN, PROBE_MIN_SEC, speedSource, usesClear, type Measure, type SpeedSet } from "./speedPlan";
 
 const clear = { lo: 0.17, hi: 0.73, avg: 0.43, sat: 18.7, sky: 0.95 };
 // 10분 4K 영상, 자동 화질(상한 60Mbps)
@@ -84,6 +84,20 @@ describe("인코딩 속도 제안", () => {
     expect(new Set(starts).size).toBe(3);
     expect(r3.filter((x) => x === "null")).toHaveLength(3);
     expect(calls[0].join(" ")).toContain("mergeplanes"); // 실제 설정(맑은 날 필터) 그대로 잰다
+  });
+
+  it("직접 측정: 측정 하나를 시작할 때마다 알리고, 알림이 던지면(취소) 거기서 멈춘다", async () => {
+    let calls = 0;
+    const m: Measure = { speed: async (runs) => (calls++, runs.length * 1.7), writeSpeed: async () => 400, freeSpace: async () => 1e12 };
+    const steps: [number, number][] = [];
+    await measure(proj(), m, 1, [2], (n, len) => void steps.push([n, len]));
+    expect(steps).toEqual([[1, PROBE_LEN], [2, PROBE_LEN]]);
+    calls = 0;
+    const stop = measure(proj(), m, 1, [2], (n) => {
+      if (n === 2) throw new Error("cancelled");
+    });
+    await expect(stop).rejects.toThrow("cancelled");
+    expect(calls).toBe(1); // 나눠 재기는 시작하지 않았다
   });
 
   it("기억: 끝난 작업의 속도를 조건별로, 직접 잰 값은 14일·작업은 30일, 예상과 20% 넘게 다르면 다시 잰다", () => {

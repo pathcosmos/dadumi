@@ -1,4 +1,7 @@
 import { basename } from "./editor";
+import { nsT } from "../i18n";
+
+const t = nsT("output");
 
 /** 출력 파일명 규칙에 쓰는 값 */
 export interface NameContext {
@@ -10,14 +13,10 @@ export interface NameContext {
   today: Date;
 }
 
-/** 규칙에 쓸 수 있는 토큰 */
-export const NAME_TOKENS = [
-  ["{name}", "프로젝트 이름, 없으면 첫 영상 파일 이름"],
-  ["{project}", "프로젝트 이름"],
-  ["{file}", "첫 영상 파일 이름 (확장자 제외)"],
-  ["{date}", "촬영 날짜 (파일명 VID_20261004_… 에서), 없으면 오늘"],
-  ["{today}", "오늘 날짜"],
-] as const;
+/** 규칙에 쓸 수 있는 토큰 (토큰 자체는 번역하지 않는다) */
+export const NAME_TOKEN_IDS = ["name", "project", "file", "date", "today"] as const;
+/** 토큰과 설명 (설명은 현재 언어) */
+export const nameTokens = (): [string, string][] => NAME_TOKEN_IDS.map((k) => [`{${k}}`, t(`naming.${k}`)]);
 
 export const DEFAULT_NAME_RULE = "{name}_edit";
 

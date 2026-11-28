@@ -1,0 +1,224 @@
+{
+  "modeProblem": {
+    "fix": "bạn có thể chuyển bằng Thiết lập xuất \"Máy Mac này\" > \"Áp dụng thiết lập đề xuất\"",
+    "autoNeedsHevc": "Chất lượng tự động cần bộ mã hóa HEVC phần cứng, nhưng bộ này không hoạt động trên máy Mac này",
+    "autoNeedsVmaf": "Chất lượng tự động cần phân tích chất lượng (VMAF), nhưng tính năng này không hoạt động với ffmpeg này",
+    "softwareNeedsX265": "Phần mềm 2-pass cần x265, nhưng ffmpeg của ứng dụng này không có",
+    "codecUnavailable": "Không thể dùng codec đã chọn ({{codec}}) trên máy Mac này"
+  },
+  "check": {
+    "unknown": "Không rõ",
+    "works": "Hoạt động",
+    "cannotRun": "Không chạy được",
+    "unavailable": "Không khả dụng",
+    "ffmpeg": {
+      "title": "ffmpeg (xử lý video)",
+      "bundled": "Đi kèm ứng dụng · {{version}}",
+      "system": "Đang dùng bản cài trên hệ thống · {{version}}",
+      "systemHint": "Thiếu ffmpeg riêng của ứng dụng nên dùng bản cài bằng Homebrew hoặc công cụ tương tự. Tính năng có thể khác; nên cài lại ứng dụng.",
+      "oldMacos": "ffmpeg đi kèm ứng dụng này cần macOS {{version}} trở lên. Hãy cập nhật macOS hoặc tải bản dành cho phiên bản macOS này.",
+      "damaged": "Một thành phần bị hỏng. Vui lòng cài lại ứng dụng."
+    },
+    "ffprobe": {
+      "title": "ffprobe (đọc thông tin tệp)",
+      "hint": "Không thể thêm tệp video. Vui lòng cài lại ứng dụng."
+    },
+    "hevc": {
+      "title": "Mã hóa H.265 phần cứng",
+      "works": "Hoạt động (phương thức mặc định)",
+      "useH264": "Thay vào đó sẽ mã hóa bằng H.264 phần cứng (tệp lớn hơn với cùng chất lượng).",
+      "softwareOnly": "Chỉ có thể mã hóa bằng phần mềm (rất chậm).",
+      "none": "Máy Mac này không thể mã hóa video."
+    },
+    "h264": {
+      "title": "Mã hóa H.264 phần cứng"
+    },
+    "sw": {
+      "title": "Bộ mã hóa phần mềm (x265 · x264)",
+      "both": "Có cả hai",
+      "x265Only": "Chỉ có x265",
+      "x264Only": "Chỉ có x264",
+      "none": "Không có",
+      "hint": "Phương thức \"Phần mềm 2-pass\" bị ẩn. Mã hóa phần cứng không bị ảnh hưởng."
+    },
+    "vmaf": {
+      "title": "Phân tích chất lượng (VMAF)",
+      "works": "Hoạt động · điểm thử {{score}}",
+      "badScore": "Điểm bất thường ({{score}})",
+      "hint": "Mã hóa với tốc độ bit cố định thay cho \"Chất lượng tự động\"."
+    },
+    "aac": {
+      "title": "Bộ mã hóa âm thanh AAC",
+      "missing": "Không có",
+      "hint": "Không thể tạo video có nhạc. Vui lòng cài lại ứng dụng."
+    },
+    "out": {
+      "title": "Thư mục xuất",
+      "askEachTime": "Hỏi nơi lưu mỗi lần",
+      "errorHint": "Hãy chọn thư mục khác trong Thiết lập xuất > Lưu.",
+      "writable": "Ghi được",
+      "writableFree": "Ghi được · còn trống {{free}}",
+      "lowHint": "Video dài có thể không đủ dung lượng. Hãy giải phóng dung lượng hoặc chọn thư mục khác."
+    },
+    "notify": {
+      "title": "Thông báo hoàn tất",
+      "allowed": "Đã cho phép",
+      "off": "Tắt",
+      "hint": "Để nhận thông báo khi mã hóa xong, hãy cho phép trong Cài đặt hệ thống > Thông báo > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Kiểm tra hệ thống",
+    "running": "Đang kiểm tra…",
+    "close": "Đóng",
+    "rerun": "Kiểm tra lại",
+    "applyRecommend": "Áp dụng thiết lập đề xuất",
+    "head": {
+      "ok": "Mọi thành phần đều hoạt động bình thường",
+      "info": "Có thể sử dụng (một số tính năng bị tắt trên máy Mac này)",
+      "warn": "Có thể sử dụng nhưng có vài điểm cần lưu ý",
+      "fail": "Hiện chưa thể mã hóa"
+    },
+    "perf": {
+      "title": "Hiệu năng mã hóa",
+      "measuring": "Đang đo (khoảng 20 giây) — {{step}}",
+      "splitFaster_other": "Máy Mac này mã hóa nhanh hơn khi chia video thành {{count}} phần và mã hóa cùng lúc. Dadumi tự chọn phù hợp với tệp gốc khi bạn thêm vào hàng đợi.",
+      "wholeFaster": "Máy Mac này mã hóa nhanh hơn khi mã hóa một lượt, không chia nhỏ."
+    }
+  },
+  "origin": {
+    "join": "Nối thành một",
+    "each": "Riêng từng clip",
+    "eachNumbered": "Riêng từng clip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Đang chờ",
+    "running": "Đang chạy",
+    "done": "Xong",
+    "failed": "Thất bại",
+    "cancelled": "Đã hủy",
+    "analyzing": "Đang phân tích chất lượng"
+  },
+  "panel": {
+    "title": "Hàng đợi mã hóa",
+    "start": "Bắt đầu mã hóa",
+    "startTitle": "Lần lượt mã hóa các tác vụ đang chờ, rồi tạm dừng lại khi xong hết",
+    "pause": "Tạm dừng",
+    "pauseTitle": "Để tác vụ hiện tại chạy xong nhưng không bắt đầu tác vụ tiếp theo",
+    "clearFinished": "Dọn tác vụ đã xong",
+    "summary_other": "Còn {{count}} tác vụ · tổng thời gian còn lại khoảng {{left}}",
+    "summaryWaiting": " (đang chờ bắt đầu)",
+    "speed": "tốc độ khoảng {{speed}}×",
+    "startBanner_other": "{{count}} tác vụ đang chờ — bấm <b>{{start}}</b> để bắt đầu",
+    "pausingAfterCurrent": "Sẽ tạm dừng khi tác vụ hiện tại xong (tác vụ tiếp theo sẽ không bắt đầu)",
+    "empty": "Trống. Thêm tác vụ bằng \"Thêm vào hàng đợi\", rồi bấm \"Bắt đầu mã hóa\" để mã hóa lần lượt."
+  },
+  "job": {
+    "unknownError": "Lỗi không xác định",
+    "interrupted": "Bị dừng do ứng dụng đã thoát",
+    "video": "Video {{duration}}",
+    "left": "còn khoảng {{duration}}",
+    "size": "ước tính {{size}}",
+    "sizeUpTo": "ước tính tối đa {{size}}",
+    "parallel": "chia đôi, mã hóa cùng lúc",
+    "took": "Mất {{duration}}",
+    "cancel": "Hủy",
+    "retry": "Thử lại",
+    "reveal": "Hiển thị trong Finder",
+    "remove": "Xóa"
+  },
+  "recommend": {
+    "hardware_other": "{{chip}} · {{count}} lõi · {{memory}} GB",
+    "autoHevc": "HEVC phần cứng + phân tích chất lượng tự động cho từng video",
+    "fixedHevc": "HEVC phần cứng (không có bộ lọc phân tích chất lượng, tốc độ bit cố định)",
+    "fixedH264": "H.264 phần cứng (không có bộ mã hóa HEVC, tốc độ bit cố định)",
+    "softwareX265": "không có bộ mã hóa phần cứng, phần mềm x265 2-pass (chậm)",
+    "softwareH264": "không có bộ mã hóa phần cứng, phần mềm H.264 (chậm)",
+    "none": "không có bộ mã hóa video dùng được (xem Kiểm tra hệ thống)"
+  },
+  "project": {
+    "notJson": "Không đọc được tệp dự án (không phải JSON)",
+    "notDadumi": "Không phải tệp dự án Dadumi",
+    "badVersion": "Phiên bản dự án không được hỗ trợ: {{version}}",
+    "noLists": "Tệp dự án bị hỏng (không có danh sách clip/nhạc)",
+    "badClip": "Tệp dự án bị hỏng (clip {{index}})"
+  },
+  "error": {
+    "more": "Chi tiết",
+    "less": "Ẩn",
+    "close": "Đóng"
+  },
+  "enqueue": {
+    "eachTitle": "Tạo tác vụ riêng cho từng clip (tệp hoặc clip phức hợp) (⌘E)",
+    "each_other": "Thêm từng clip vào hàng đợi ({{count}})",
+    "joinTitle": "Toàn bộ dòng thời gian thành một video (⌘E)",
+    "join": "Thêm vào hàng đợi",
+    "joinAsk": "Thêm vào hàng đợi…",
+    "showQueue": "Xem hàng đợi mã hóa",
+    "line": {
+      "label": "Hàng đợi: {{parts}}",
+      "analyzing": "đang phân tích",
+      "progress": "xong {{percent}}%",
+      "waiting": "đang chờ",
+      "waitingCount_other": "{{count}} đang chờ",
+      "left": "còn khoảng {{duration}}",
+      "pauseAfter": "tạm dừng sau tác vụ này",
+      "startWaiting": "chưa bắt đầu — hãy bắt đầu trong tab Hàng đợi mã hóa",
+      "done_other": "{{count}} xong",
+      "failed_other": "{{count}} thất bại",
+      "empty": "trống"
+    },
+    "progress": {
+      "busy": "Đang thêm vào hàng đợi…",
+      "cancel": "Hủy",
+      "cancelling": "Đang hủy…",
+      "cancelTitle": "Dừng đo và không thêm vào hàng đợi",
+      "title": "Đang thêm vào hàng đợi · {{elapsed}}",
+      "cancellingTitle": "Đang hủy · {{elapsed}}",
+      "doneTitle": "✓ Đã thêm vào hàng đợi · mất {{elapsed}}",
+      "cancelledTitle": "Đã hủy — không thêm vào hàng đợi",
+      "failedTitle": "Không thể thêm vào hàng đợi",
+      "close": "Đóng",
+      "secs": "{{s}} giây",
+      "left": "còn khoảng {{d}}",
+      "usually": "thường {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Mã hóa thử không lưu kết quả, tệp gốc chỉ được đọc",
+      "colorHint": "Phân tích màu đang chạy cùng lúc nên có thể chậm hơn một chút",
+      "steps": {
+        "target": "Xác định tệp đầu ra",
+        "waitBench": "Chờ bài kiểm tra hiệu năng của máy Mac này",
+        "waitOther": "Chờ một phép đo khác",
+        "probeSingle": "Đo tốc độ mã hóa (một lượt)",
+        "probeSplit": "Đo tốc độ mã hóa (chia {{n}} phần cùng lúc)",
+        "decodeCheck": "Kiểm tra tốc độ giải mã tệp gốc",
+        "readCheck": "Kiểm tra tốc độ đọc tệp gốc",
+        "writeCheck": "Kiểm tra tốc độ ghi thư mục đầu ra",
+        "choose": "Chọn cách",
+        "add": "Thêm vào hàng đợi"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Khác với tệp (thay đổi được tự động lưu giữ)",
+      "saved": "Đã lưu vào tệp",
+      "autosaved": "Đã tự động lưu giữ · chưa lưu vào tệp"
+    },
+    "name": "Tên dự án",
+    "unsaved": "Dự án chưa lưu",
+    "undo": "Hoàn tác",
+    "redo": "Làm lại",
+    "new": "Dự án mới",
+    "openTitle": "Mở dự án",
+    "open": "Mở…",
+    "recent": "Dự án gần đây",
+    "recentPlaceholder": "Gần đây…",
+    "saveTitle": "Lưu dự án",
+    "save": "Lưu"
+  },
+  "language": {
+    "label": "Ngôn ngữ",
+    "auto": "Tự động (ngôn ngữ hệ thống)"
+  }
+}

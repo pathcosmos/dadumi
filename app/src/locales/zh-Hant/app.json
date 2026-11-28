@@ -1,0 +1,120 @@
+{
+  "untitled": "未命名",
+  "cancel": "取消",
+  "noCorrection": "不校正",
+  "thisCompound": "此複合片段",
+  "thisFile": "此檔案",
+  "filter": {
+    "project": "Dadumi 專案",
+    "video": "影片",
+    "audio": "音訊",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "目前專案的變更尚未儲存到檔案。仍要打開其他專案嗎？",
+      "ok": "打開"
+    },
+    "new": {
+      "message": "目前專案的變更尚未儲存到檔案。仍要新增專案嗎？",
+      "ok": "新增"
+    }
+  },
+  "project": {
+    "opened": "已打開專案：{{name}}",
+    "saved": "已儲存專案：{{name}}"
+  },
+  "compound": {
+    "files_other": "{{count}} 個檔案",
+    "pieces_other": "{{count}} 個區段",
+    "summary": "{{name}}：{{files}} · {{pieces}} · 長度 {{length}}",
+    "styleInherit": "顏色風格沿用組成檔案的設定（{{style}}）。",
+    "styleDropped": "各組成檔案分別設定的顏色風格彼此不同，因此會被捨棄，改為依照專案設定。",
+    "styleProject": "顏色風格依照專案設定。",
+    "bulletUnit": "• 在左側列表中會顯示為一個片段，排序、移除和顏色校正都會當成一個單位處理。",
+    "bulletColor": "• 顏色校正會統一使用將所有組成檔案一併分析所得的一個值。{{styleNote}}",
+    "bulletEdit": "• 在複合片段內仍可照常分割、刪除和修剪。",
+    "bulletFinal": "• 複合片段無法再拆回個別檔案。剛製作的複合片段只能用還原（⌘Z）復原，關閉並重新打開專案後就連這樣也無法復原。",
+    "title": "製作複合片段",
+    "ok": "製作複合片段",
+    "made": "已製作 {{name}} — 在左側列表中佔一列，顏色校正值也只有一個"
+  },
+  "shortcuts": {
+    "title": "Dadumi 快速鍵與使用方式",
+    "body": "編輯（時間列）\n  B  在播放磁頭位置分割（刀片）\n  按一下區段  選取 · Shift/⌘ 按一下  多選 · 按右鍵  選單\n  Delete  刪除所選區段（後面的內容會往前補齊）\n  拖移區段兩端  修剪\n  I / O  範圍起點/終點 → 剪除範圍\n  Esc  取消選取 · ⌘Z / ⇧⌘Z  還原 / 重做\n\n播放\n  Space  播放/暫停 · ←/→  一個影格 · Shift+←/→  5 秒 · Home/End  開頭/結尾\n\n檔案與編碼\n  ⌘N 新增專案 · ⌘O 打開 · ⌘S 儲存 · ⇧⌘I 加入影片 · ⇧⌘M 加入音樂 · ⌘E 加入佇列\n\n複合片段：將所選區段（可來自多個檔案）合併成一個片段。它在左側列表中佔一列，顏色校正值也只有一個。\n  內部仍可照常分割、刪除；再次執行「製作複合片段」會把分開的區段接起來。\n  這是為了編碼而做的最終合併，因此無法拆開（製作前會請你確認）。"
+  },
+  "color": {
+    "none": "顏色：不校正（{{scope}}）",
+    "lut": "顏色：LUT {{file}}",
+    "lutMissing": "顏色：請指定 LUT 檔案",
+    "analyzing": "顏色：正在分析…",
+    "failed": "顏色：分析失敗（不校正直接編碼）",
+    "waiting": "顏色：等待分析",
+    "summary": "顏色（{{style}}）：{{desc}}",
+    "summaryScoped": "顏色（{{style}} · {{scope}}）：{{desc}}",
+    "sky": " · 強調天空",
+    "waitingCount_other": "（{{count}} 個等待分析）"
+  },
+  "error": {
+    "nothingToCompare": "沒有可比較的影片",
+    "colorNotReady": "此檔案的顏色分析尚未完成。請稍後再試一次",
+    "missingFiles_other": "找不到 {{count}} 個原始檔案：{{files}} — 請連接磁碟，或用「重新連結」替換",
+    "benchFailed": "編碼效能測量失敗：{{error}}",
+    "checkFailed": "環境檢查失敗：{{error}}",
+    "noOutputDir": "請選擇輸出檔案夾",
+    "sameAsSource": "輸出檔案與原始影片的路徑相同",
+    "alreadyQueued": "佇列中已有相同輸出路徑的工作",
+    "stoppedAfter_other": "加入 {{count}} 個工作後中斷：{{error}}"
+  },
+  "notice": {
+    "measuringWait": "正在測量編碼效能。測量完成後會立即開始編碼（20 秒內）",
+    "notQueued": "未加入佇列",
+    "queued": "已加入佇列：{{file}}{{note}}{{hint}}",
+    "queuedMany_other": "已將 {{count}} 個工作加入佇列{{note}}{{hint}}",
+    "pressStart": " — 請在「編碼佇列」標籤頁中按一下「開始編碼」",
+    "presetSaved": "已儲存預設組：{{name}}",
+    "followProject": "{{name}}：依照專案設定",
+    "styleSelection_other": "所選區段涉及的 {{count}} 個片段：{{label}}",
+    "styleClip": "{{name}}：{{label}}（僅限{{scope}}）",
+    "styleAll": "顏色風格（全部）：{{label}}",
+    "alreadyEnqueueing": "已在加入佇列中。請等它完成或取消後再試"
+  },
+  "speed": {
+    "why": {
+      "probe": "實測值",
+      "profileProbe": "裝置設定檔 + 來源檢查",
+      "profile": "裝置設定檔",
+      "history": "過去工作的實際速度"
+    },
+    "probeFailed": " · 速度測量失敗（{{error}}），將一次完成編碼",
+    "busyNoRecord": " · 正在編碼且沒有此條件的紀錄，將一次完成編碼",
+    "internalDisk": "內建磁碟",
+    "where": "來源 {{src}} → 輸出 {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · 這台 Mac：解碼器 {{dec}} 倍，編碼器 {{enc}} 倍（4K60）",
+    "parallelNote": " · 分成 {{split}} 段同時編碼（依{{why}}約快 {{pct}}%，畫質相同）",
+    "otherNote": " · {{label}}（約快 {{pct}}%）"
+  },
+  "enqueueEach": {
+    "message_other": "要將 {{count}} 個片段（檔案或複合片段）分別編碼，在佇列中加入 {{count}} 個工作嗎？\n（音樂與輸出設定相同；在檔名規則中，{name} 會變成每個片段第一個檔案的名稱）",
+    "title": "將每個片段分別加入佇列",
+    "ok": "加入"
+  },
+  "exit": {
+    "message": "有工作正在編碼。現在結束會中斷進行中的工作，並刪除未完成的檔案。",
+    "title": "結束 Dadumi",
+    "ok": "結束",
+    "cancel": "繼續編碼"
+  },
+  "notify": {
+    "done": "編碼完成",
+    "failed": "編碼失敗",
+    "allDone": "佇列中的所有工作皆已完成"
+  },
+  "tabs": {
+    "settings": "輸出設定",
+    "queue": "編碼佇列",
+    "waiting_other": "{{count}} 個等待中",
+    "waitingTitle": "需按一下「開始編碼」才會開始"
+  }
+}

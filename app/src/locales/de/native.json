@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Über Dadumi",
+      "services": "Dienste",
+      "hide": "Dadumi ausblenden",
+      "hideOthers": "Andere ausblenden",
+      "showAll": "Alle einblenden",
+      "quit": "Dadumi beenden"
+    },
+    "file": {
+      "title": "Ablage",
+      "new": "Neues Projekt",
+      "open": "Projekt öffnen …",
+      "save": "Sichern",
+      "saveAs": "Sichern unter …",
+      "addVideo": "Videodateien hinzufügen …",
+      "addMusic": "Musikdateien hinzufügen …",
+      "closeWindow": "Fenster schließen"
+    },
+    "edit": {
+      "title": "Bearbeiten",
+      "undo": "Widerrufen",
+      "redo": "Wiederholen",
+      "cut": "Ausschneiden",
+      "copy": "Kopieren",
+      "paste": "Einsetzen",
+      "selectAll": "Alles auswählen (Textfeld)",
+      "split": "An Abspielposition teilen",
+      "deletePieces": "Ausgewählte Segmente löschen",
+      "mergeSelected": "Zusammengesetzten Clip aus ausgewählten Segmenten erstellen",
+      "mergeAll": "Alles zu einem zusammengesetzten Clip machen",
+      "selectPieces": "Alle Segmente auswählen",
+      "clearSelection": "Auswahl aufheben"
+    },
+    "playback": {
+      "title": "Wiedergabe",
+      "play": "Wiedergabe / Pause",
+      "goStart": "Zum Anfang",
+      "goEnd": "Zum Ende",
+      "markIn": "Bereichsanfang markieren",
+      "markOut": "Bereichsende markieren",
+      "cutRange": "Bereich ausschneiden"
+    },
+    "encode": {
+      "title": "Codieren",
+      "enqueue": "Zur Warteschlange hinzufügen",
+      "queuePause": "Codierung starten / pausieren",
+      "clearFinished": "Fertige Aufträge entfernen",
+      "recommend": "Empfohlene Einstellungen für diesen Mac anwenden"
+    },
+    "view": {
+      "title": "Darstellung",
+      "fullscreen": "Vollbildmodus aktivieren",
+      "language": "Sprache (Language)",
+      "languageAuto": "Automatisch (Systemsprache)"
+    },
+    "window": {
+      "title": "Fenster",
+      "minimize": "Im Dock ablegen",
+      "zoom": "Zoomen"
+    },
+    "help": {
+      "title": "Hilfe",
+      "shortcuts": "Kurzbefehle und Bedienung",
+      "selfCheck": "Systemprüfung …"
+    }
+  },
+  "error": {
+    "notPartFile": "Keine .part-Datei",
+    "outsideTemp": "Der Pfad liegt außerhalb des temporären Ordners",
+    "parallelMismatch": "Die Anzahl der Durchläufe stimmt im Schritt der aufgeteilten Codierung nicht mit der Anzahl der Segmente überein",
+    "speedUnmeasurable": "Geschwindigkeit konnte nicht gemessen werden (keine Fortschrittsinformationen)",
+    "noFolder": "Der Ordner existiert nicht",
+    "readThread": "Fehler im Lese-Thread",
+    "loudnessUnmeasurable": "Lautheit konnte nicht gemessen werden",
+    "audioUnreadable": "Audio konnte nicht gelesen werden",
+    "noPasses": "Es gibt keine auszuführenden Durchgänge",
+    "badTempOutput": "Der temporäre Ausgabepfad ist ungültig",
+    "badParallel": "Die Einstellungen für die parallele Codierung sind ungültig",
+    "renameFailed": "Die Ausgabedatei konnte nicht umbenannt werden: {{error}}",
+    "notWritable": "Schreiben nicht möglich: {{error}}",
+    "noEncoder": "Encoder nicht verfügbar",
+    "ffmpegUnrunnable": "ffmpeg kann nicht ausgeführt werden",
+    "notProjectFile": "Keine Projektdatei (.dadumi)",
+    "openProject": "Das Projekt konnte nicht geöffnet werden: {{error}}",
+    "saveProject": "Das Projekt konnte nicht gesichert werden: {{error}}",
+    "outDirPlace": "Der Ausgabeordner muss sich in Ihrem Benutzerordner oder auf einem externen Laufwerk befinden",
+    "outDirCreate": "Der Ausgabeordner konnte nicht erstellt werden: {{error}}",
+    "fileMissing": "Datei nicht gefunden (verschoben oder gelöscht)",
+    "colorFrame": "Farbanalyse fehlgeschlagen: Ein Bild konnte nicht gelesen werden",
+    "badName": "Ungültiger Name",
+    "frameRender": "Das Bild konnte nicht gerendert werden: {{error}}",
+    "badLanguage": "Nicht unterstützte Sprache: {{pref}}"
+  }
+}

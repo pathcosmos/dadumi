@@ -1,0 +1,224 @@
+{
+  "modeProblem": {
+    "fix": "可在输出设置的“这台 Mac”>“应用推荐设置”中更改",
+    "autoNeedsHevc": "自动画质需要硬件 HEVC 编码器，但它在这台 Mac 上无法工作",
+    "autoNeedsVmaf": "自动画质需要画质分析（VMAF），但它在此 ffmpeg 中无法工作",
+    "softwareNeedsX265": "软件 2-pass 需要 x265，但此 App 的 ffmpeg 不包含它",
+    "codecUnavailable": "所选编解码器（{{codec}}）无法在这台 Mac 上使用"
+  },
+  "check": {
+    "unknown": "未知",
+    "works": "正常工作",
+    "cannotRun": "无法运行",
+    "unavailable": "不可用",
+    "ffmpeg": {
+      "title": "ffmpeg（视频处理）",
+      "bundled": "随 App 内置 · {{version}}",
+      "system": "正在使用系统安装的版本 · {{version}}",
+      "systemHint": "App 内置的 ffmpeg 缺失，因此使用通过 Homebrew 等安装的版本。功能可能有所不同，建议重新安装 App。",
+      "oldMacos": "此 App 内置的 ffmpeg 需要 macOS {{version}} 或更高版本。请更新 macOS，或获取适用于此 macOS 的版本。",
+      "damaged": "组件已损坏。请重新安装 App。"
+    },
+    "ffprobe": {
+      "title": "ffprobe（读取文件信息）",
+      "hint": "无法添加视频文件。请重新安装 App。"
+    },
+    "hevc": {
+      "title": "硬件 H.265 编码",
+      "works": "正常工作（默认方式）",
+      "useH264": "将改用硬件 H.264 编码（相同画质下文件更大）。",
+      "softwareOnly": "只能使用软件编码（非常慢）。",
+      "none": "这台 Mac 无法编码。"
+    },
+    "h264": {
+      "title": "硬件 H.264 编码"
+    },
+    "sw": {
+      "title": "软件编码器（x265 · x264）",
+      "both": "两者都有",
+      "x265Only": "仅 x265",
+      "x264Only": "仅 x264",
+      "none": "未包含",
+      "hint": "“软件 2-pass”方式将被隐藏。硬件编码不受影响。"
+    },
+    "vmaf": {
+      "title": "画质分析（VMAF）",
+      "works": "正常工作 · 测试分数 {{score}}",
+      "badScore": "分数异常（{{score}}）",
+      "hint": "将以固定比特率代替“自动画质”进行编码。"
+    },
+    "aac": {
+      "title": "AAC 音频编码器",
+      "missing": "缺失",
+      "hint": "无法制作带音乐的视频。请重新安装 App。"
+    },
+    "out": {
+      "title": "输出文件夹",
+      "askEachTime": "每次询问存储位置",
+      "errorHint": "请在输出设置 > 存储中选择其他文件夹。",
+      "writable": "可写入",
+      "writableFree": "可写入 · 剩余空间 {{free}}",
+      "lowHint": "长视频可能会空间不足。请释放空间或选择其他文件夹。"
+    },
+    "notify": {
+      "title": "完成通知",
+      "allowed": "已允许",
+      "off": "已关闭",
+      "hint": "若要在编码完成时收到通知，请在“系统设置”>“通知”>“Dadumi”中允许。"
+    }
+  },
+  "selfCheck": {
+    "title": "环境检查",
+    "running": "正在检查…",
+    "close": "关闭",
+    "rerun": "重新检查",
+    "applyRecommend": "应用推荐设置",
+    "head": {
+      "ok": "所有组件均正常",
+      "info": "可以使用（部分功能在这台 Mac 上已关闭）",
+      "warn": "可以使用，但有需要确认的项目",
+      "fail": "目前无法编码"
+    },
+    "perf": {
+      "title": "编码性能",
+      "measuring": "正在测量（约 20 秒）— {{step}}",
+      "splitFaster_other": "这台 Mac 分成 {{count}} 段同时编码更快。添加到队列时会根据源文件自动选择。",
+      "wholeFaster": "这台 Mac 不分段、一次性编码更快。"
+    }
+  },
+  "origin": {
+    "join": "合并为一个",
+    "each": "每个片段单独输出",
+    "eachNumbered": "每个片段单独输出 {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "等待中",
+    "running": "进行中",
+    "done": "已完成",
+    "failed": "失败",
+    "cancelled": "已取消",
+    "analyzing": "正在分析画质"
+  },
+  "panel": {
+    "title": "编码队列",
+    "start": "开始编码",
+    "startTitle": "依次编码等待中的任务。全部完成后会再次暂停",
+    "pause": "暂停",
+    "pauseTitle": "让进行中的任务完成，但不开始下一个任务",
+    "clearFinished": "清除已完成",
+    "summary_other": "剩余 {{count}} 个任务 · 总剩余时间约 {{left}}",
+    "summaryWaiting": "（等待开始）",
+    "speed": "处理速度约 {{speed}} 倍速",
+    "startBanner_other": "{{count}} 个任务等待中 — 点按<b>{{start}}</b>才会开始",
+    "pausingAfterCurrent": "当前任务完成后将暂停（不会开始下一个任务）",
+    "empty": "空。用“添加到队列”添加任务后，点按“开始编码”即可依次编码。"
+  },
+  "job": {
+    "unknownError": "未知错误",
+    "interrupted": "因 App 退出而中断",
+    "video": "视频 {{duration}}",
+    "left": "剩余约 {{duration}}",
+    "size": "预计 {{size}}",
+    "sizeUpTo": "预计最多 {{size}}",
+    "parallel": "分成两段同时编码",
+    "took": "耗时 {{duration}}",
+    "cancel": "取消",
+    "retry": "重试",
+    "reveal": "在访达中显示",
+    "remove": "删除"
+  },
+  "recommend": {
+    "hardware_other": "{{chip}} · {{count}} 核 · {{memory}} GB",
+    "autoHevc": "硬件 HEVC + 按视频自动分析画质",
+    "fixedHevc": "硬件 HEVC（无画质分析滤镜，固定比特率）",
+    "fixedH264": "硬件 H.264（无 HEVC 编码器，固定比特率）",
+    "softwareX265": "无硬件编码器，软件 x265 2-pass（慢）",
+    "softwareH264": "无硬件编码器，软件 H.264（慢）",
+    "none": "没有可用的视频编码器（请参阅环境检查）"
+  },
+  "project": {
+    "notJson": "无法读取项目文件（不是 JSON 格式）",
+    "notDadumi": "不是 Dadumi 项目文件",
+    "badVersion": "不支持的项目版本：{{version}}",
+    "noLists": "项目文件已损坏（缺少片段/音乐列表）",
+    "badClip": "项目文件已损坏（片段 {{index}}）"
+  },
+  "error": {
+    "more": "详细信息",
+    "less": "收起",
+    "close": "关闭"
+  },
+  "enqueue": {
+    "eachTitle": "为每个片段（文件或复合片段）分别创建任务（⌘E）",
+    "each_other": "将每个片段添加到队列（{{count}}）",
+    "joinTitle": "将整个时间线制作成 1 个视频（⌘E）",
+    "join": "添加到队列",
+    "joinAsk": "添加到队列…",
+    "showQueue": "显示编码队列",
+    "line": {
+      "label": "队列：{{parts}}",
+      "analyzing": "正在分析",
+      "progress": "进度 {{percent}}%",
+      "waiting": "等待中",
+      "waitingCount_other": "{{count}} 个等待",
+      "left": "剩余约 {{duration}}",
+      "pauseAfter": "此任务后暂停",
+      "startWaiting": "等待开始 — 请在“编码队列”标签页中开始",
+      "done_other": "{{count}} 个完成",
+      "failed_other": "{{count}} 个失败",
+      "empty": "空"
+    },
+    "progress": {
+      "busy": "正在加入队列…",
+      "cancel": "取消",
+      "cancelling": "正在取消…",
+      "cancelTitle": "停止测速，不加入队列",
+      "title": "正在加入队列 · {{elapsed}}",
+      "cancellingTitle": "正在取消 · {{elapsed}}",
+      "doneTitle": "✓ 已加入队列 · 用时 {{elapsed}}",
+      "cancelledTitle": "已取消 — 未加入队列",
+      "failedTitle": "未能加入队列",
+      "close": "关闭",
+      "secs": "{{s}} 秒",
+      "left": "约剩 {{d}}",
+      "usually": "通常 {{d}}",
+      "benchStep": "{{step}}（{{i}}/{{n}}）",
+      "probeHint": "测试编码不会保存结果，原始文件只会被读取",
+      "colorHint": "颜色分析正在同时进行，可能会稍慢一些",
+      "steps": {
+        "target": "确定输出文件",
+        "waitBench": "等待这台 Mac 的性能测试",
+        "waitOther": "等待其他测量",
+        "probeSingle": "测量编码速度（一次完成）",
+        "probeSplit": "测量编码速度（分成 {{n}} 段同时）",
+        "decodeCheck": "检查原始文件解码速度",
+        "readCheck": "检查原始文件读取速度",
+        "writeCheck": "检查输出文件夹写入速度",
+        "choose": "选择方式",
+        "add": "加入队列"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "与文件不同（更改已自动保留）",
+      "saved": "已存储到文件",
+      "autosaved": "已自动保留 · 尚未存储到文件"
+    },
+    "name": "项目名称",
+    "unsaved": "未存储的项目",
+    "undo": "撤销",
+    "redo": "重做",
+    "new": "新建项目",
+    "openTitle": "打开项目",
+    "open": "打开…",
+    "recent": "最近使用的项目",
+    "recentPlaceholder": "最近使用…",
+    "saveTitle": "存储项目",
+    "save": "存储"
+  },
+  "language": {
+    "label": "语言",
+    "auto": "自动（系统语言）"
+  }
+}

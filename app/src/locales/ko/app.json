@@ -1,0 +1,120 @@
+{
+  "untitled": "제목 없음",
+  "cancel": "취소",
+  "noCorrection": "보정 없음",
+  "thisCompound": "이 컴파운드",
+  "thisFile": "이 파일",
+  "filter": {
+    "project": "Dadumi 프로젝트",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "현재 프로젝트의 변경 내용이 파일로 저장되지 않았습니다. 그래도 열기할까요?",
+      "ok": "열기"
+    },
+    "new": {
+      "message": "현재 프로젝트의 변경 내용이 파일로 저장되지 않았습니다. 그래도 새로 시작할까요?",
+      "ok": "새로 시작"
+    }
+  },
+  "project": {
+    "opened": "프로젝트 열림: {{name}}",
+    "saved": "프로젝트 저장됨: {{name}}"
+  },
+  "compound": {
+    "files_other": "파일 {{count}}개",
+    "pieces_other": "조각 {{count}}개",
+    "summary": "{{name}}: {{files}} · {{pieces}} · 길이 {{length}}",
+    "styleInherit": "색 스타일은 구성 파일의 지정({{style}})을 이어받습니다.",
+    "styleDropped": "구성 파일마다 따로 정한 색 스타일은 서로 달라 없어지고, 프로젝트 설정을 따릅니다.",
+    "styleProject": "색 스타일은 프로젝트 설정을 따릅니다.",
+    "bulletUnit": "• 왼쪽 목록에 클립 하나로 나오고, 순서·빼기·색 보정을 한 단위로 다룹니다.",
+    "bulletColor": "• 색 보정은 구성 파일을 함께 분석한 값 하나로 통일됩니다. {{styleNote}}",
+    "bulletEdit": "• 컴파운드 안에서도 자르기·삭제·다듬기는 그대로 할 수 있습니다.",
+    "bulletFinal": "• 컴파운드는 다시 파일별로 풀 수 없습니다. 방금 만든 것은 실행 취소(⌘Z)로만 되돌릴 수 있고, 프로젝트를 닫았다 다시 열면 그것도 안 됩니다.",
+    "title": "컴파운드 클립 만들기",
+    "ok": "컴파운드 만들기",
+    "made": "{{name}} 만들어짐 — 왼쪽 목록에 한 줄로, 색 보정 값도 하나로 다룹니다"
+  },
+  "shortcuts": {
+    "title": "Dadumi 단축키와 사용법",
+    "body": "편집 (타임라인)\n  B  재생 위치에서 자르기 (가위)\n  조각 클릭  선택 · Shift/⌘ 클릭  여러 개 선택 · 우클릭  메뉴\n  Delete  선택한 조각 삭제 (뒤가 앞으로 당겨짐)\n  조각 양 끝 드래그  다듬기\n  I / O  범위 시작·끝 → 범위 잘라내기\n  Esc  선택 해제 · ⌘Z / ⇧⌘Z  실행 취소 / 다시 실행\n\n재생\n  Space  재생/일시정지 · ←/→  한 프레임 · Shift+←/→  5초 · Home/End  처음/끝\n\n파일과 인코딩\n  ⌘N 새 프로젝트 · ⌘O 열기 · ⌘S 저장 · ⇧⌘I 영상 추가 · ⇧⌘M 음악 추가 · ⌘E 큐에 추가\n\n컴파운드: 고른 조각(여러 파일도)을 하나의 클립으로 묶습니다. 왼쪽 목록에 한 줄로 나오고 색 보정 값도 하나입니다.\n  안에서 자르기·삭제는 그대로 되고, 다시 '컴파운드 만들기'를 하면 나뉜 조각이 붙습니다.\n  인코딩을 위해 하나로 확정하는 것이라 풀 수 없습니다 (만들기 전에 확인을 받습니다)."
+  },
+  "color": {
+    "none": "색: 보정 없음 ({{scope}})",
+    "lut": "색: LUT {{file}}",
+    "lutMissing": "색: LUT 파일을 지정하세요",
+    "analyzing": "색: 분석 중…",
+    "failed": "색: 분석 실패 (보정 없이 인코딩)",
+    "waiting": "색: 분석 대기",
+    "summary": "색({{style}}): {{desc}}",
+    "summaryScoped": "색({{style}}·{{scope}}): {{desc}}",
+    "sky": " · 하늘 강조",
+    "waitingCount_other": " (분석 대기 {{count}}개)"
+  },
+  "error": {
+    "nothingToCompare": "비교할 영상이 없습니다",
+    "colorNotReady": "이 파일의 색 분석이 아직 끝나지 않았습니다. 잠시 후 다시 눌러 주세요",
+    "missingFiles_other": "원본을 찾을 수 없는 파일 {{count}}개: {{files}} — 드라이브를 연결하거나 \"다시 연결\"로 바꿔 주세요",
+    "benchFailed": "인코딩 성능 측정 실패: {{error}}",
+    "checkFailed": "환경 점검 실패: {{error}}",
+    "noOutputDir": "출력 폴더를 정해 주세요",
+    "sameAsSource": "출력 파일이 원본 영상과 같은 경로입니다",
+    "alreadyQueued": "같은 출력 경로의 작업이 이미 큐에 있습니다",
+    "stoppedAfter_other": "{{count}}개 추가 후 중단: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "인코딩 성능을 재는 중입니다. 끝나면 바로 인코딩을 시작합니다 (20초 안쪽)",
+    "notQueued": "큐에 추가하지 않았습니다",
+    "queued": "큐에 추가됨: {{file}}{{note}}{{hint}}",
+    "queuedMany_other": "큐에 {{count}}개 작업 추가됨{{note}}{{hint}}",
+    "pressStart": " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요",
+    "presetSaved": "프리셋 저장됨: {{name}}",
+    "followProject": "{{name}}: 프로젝트 설정을 따름",
+    "styleSelection_other": "선택한 조각의 클립 {{count}}개: {{label}}",
+    "styleClip": "{{name}}: {{label}} ({{scope}}만)",
+    "styleAll": "색 스타일(전체): {{label}}",
+    "alreadyEnqueueing": "이미 큐에 넣는 중입니다. 끝나거나 취소한 뒤에 다시 누르세요"
+  },
+  "speed": {
+    "why": {
+      "probe": "직접 잰 값",
+      "profileProbe": "기기 프로필 + 원본 확인",
+      "profile": "기기 프로필",
+      "history": "지난 작업의 실제 속도"
+    },
+    "probeFailed": " · 속도 측정 실패({{error}}), 한 번에 인코딩합니다",
+    "busyNoRecord": " · 인코딩 중이고 이 조건의 기록이 없어 한 번에 인코딩합니다",
+    "internalDisk": "내장 디스크",
+    "where": "원본 {{src}} → 출력 {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · 이 Mac: 디코더 {{dec}}배, 인코더 {{enc}}배(4K60)",
+    "parallelNote": " · {{split}}개로 나눠 동시에 인코딩 ({{why}} 기준 약 {{pct}}% 빠름, 화질 동일)",
+    "otherNote": " · {{label}} (약 {{pct}}% 빠름)"
+  },
+  "enqueueEach": {
+    "message_other": "클립 {{count}}개(파일 또는 컴파운드)를 각각 따로 인코딩하도록 큐에 {{count}}개 작업을 추가할까요?\n(같은 음악과 출력 설정, 파일 이름은 규칙에서 {name}이 각 클립의 첫 파일 이름이 됩니다)",
+    "title": "클립마다 따로 큐에 추가",
+    "ok": "추가"
+  },
+  "exit": {
+    "message": "인코딩 중인 작업이 있습니다. 지금 종료하면 진행 중인 작업이 중단되고 미완성 파일은 삭제됩니다.",
+    "title": "Dadumi 종료",
+    "ok": "종료",
+    "cancel": "계속 인코딩"
+  },
+  "notify": {
+    "done": "인코딩 완료",
+    "failed": "인코딩 실패",
+    "allDone": "큐의 모든 작업이 끝났습니다"
+  },
+  "tabs": {
+    "settings": "출력 설정",
+    "queue": "인코딩 큐",
+    "waiting_other": "{{count}} 대기",
+    "waitingTitle": "'인코딩 시작'을 눌러야 시작합니다"
+  }
+}

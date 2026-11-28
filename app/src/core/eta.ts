@@ -1,6 +1,9 @@
 import { resolveSegments } from "./buildCommand";
 import type { Job } from "./queue";
 import type { Project } from "./project";
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 /** 측정값 기본: 4K 원본 기준 실시간의 약 1.85배 처리, 자동 화질 분석 약 70초 (M4 Max 측정) */
 export const DEFAULT_SPEED = 1.8;
@@ -48,12 +51,12 @@ export function estimatedBytes(p: Project): { bytes: number; upTo: boolean } {
 
 export function formatDuration(sec: number): string {
   const s = Math.max(0, Math.round(sec));
-  if (s < 60) return `${s}초`;
+  if (s < 60) return t("duration.sec", { s });
   const m = Math.round(s / 60);
-  if (m < 60) return `${m}분`;
-  return `${Math.floor(m / 60)}시간 ${m % 60}분`;
+  if (m < 60) return t("duration.min", { m });
+  return t("duration.hourMin", { h: Math.floor(m / 60), m: m % 60 });
 }
 
 export function formatBytes(b: number): string {
-  return b >= 1e9 ? `${(b / 1e9).toFixed(1)}GB` : `${Math.max(1, Math.round(b / 1e6))}MB`;
+  return b >= 1e9 ? t("bytes.gb", { n: (b / 1e9).toFixed(1) }) : t("bytes.mb", { n: Math.max(1, Math.round(b / 1e6)) });
 }

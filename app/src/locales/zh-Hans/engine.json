@@ -1,0 +1,74 @@
+{
+  "duration": {
+    "sec": "{{s}} 秒",
+    "min": "{{m}} 分钟",
+    "hourMin": "{{h}} 小时 {{m}} 分钟"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}} 倍"
+  },
+  "segment": {
+    "invalid": "无效的区间：{{path}} {{start}}-{{end}}",
+    "outOfRange": "区间超出源文件长度：{{path}} {{start}}-{{end}}（长度 {{duration}}）"
+  },
+  "build": {
+    "noClips": "没有片段",
+    "noAudioInMerged": "合并执行的命令中无法加入音频",
+    "cannotMerge": "这些命令无法合并（开头部分不同）"
+  },
+  "warn": {
+    "hwNoMultiPass": "硬件编码器不支持多遍编码，因此将以 1 遍编码",
+    "colorPending_other": "{{count}} 个文件的颜色分析尚未完成，将不经校正直接编码",
+    "noLut": "未指定 LUT 文件，将不经颜色校正直接编码",
+    "musicShort": "音乐总时长比视频（{{total}}s）短 {{silence}}s，结尾部分将无声（打开“重复”即可填满）",
+    "noMusic": "没有音乐，将输出无声视频（若要使用原始声音，请在音乐面板中打开“保留原始视频声音”）",
+    "loudnessUnknown_other": "{{count}} 首音乐尚未测得响度，将不调整音量直接加入",
+    "keepNoAudio": "已设为保留原始声音，但没有带声音的源文件"
+  },
+  "auto": {
+    "preparing": "正在准备画质分析…",
+    "progress": "正在分析画质… 第 {{tried}} 次尝试（q {{q}}）· 样本 {{i}}/{{n}}",
+    "floor": "自动画质：即使用最低质量（q {{q}}）也可能超过 {{cap}} Mbps 上限",
+    "resultCap": "自动画质：q {{q}} · 预计 {{mbps}} Mbps · VMAF {{vmaf}}（受 {{cap}} Mbps 上限限制）",
+    "resultTarget": "自动画质：q {{q}} · 预计 {{mbps}} Mbps · VMAF {{vmaf}}（已达到目标）",
+    "noSamples": "没有可用于画质分析的区间",
+    "cancelled": "已取消",
+    "sampleEncodeFailed": "样本编码失败：{{output}}",
+    "vmafFailed": "画质（VMAF）测量失败：{{output}}"
+  },
+  "bench": {
+    "makingClip": "正在制作测试视频",
+    "makeFailed": "无法制作测试视频：{{output}}",
+    "encoders_other": "{{count}} 个编码器同时运行",
+    "decoders_other": "{{count}} 个解码器同时运行",
+    "profile": "解码器 {{dec1}}（2 个同时 {{dec2}}）· 编码器 {{enc1}}（2 个 {{enc2}}，3 个 {{enc3}}）— 以 4K 60fps 为基准"
+  },
+  "plan": {
+    "noLongSegment": "没有足够长的区间可供测量",
+    "single": "当前设置 · 一次性编码",
+    "singleDetail": "不分段，从头到尾编码",
+    "parallel_other": "当前设置 · 分成 {{count}} 段同时编码",
+    "parallelDetail": "同时使用多个硬件编码器分段编码，然后拼接起来。设置相同，画质相同",
+    "fixed": "以固定比特率 {{mbps}} Mbps 代替自动画质",
+    "fixedDetail": "跳过开始时的测试编码（画质分析）。不会根据场景调整画质"
+  },
+  "speedDialog": {
+    "aria": "选择编码速度",
+    "title": "可以编码得更快",
+    "close": "关闭",
+    "default": "默认",
+    "faster": "快 {{d}}",
+    "slower": "慢 {{d}}",
+    "changesLook": "结果会不同",
+    "sameQuality": "画质相同",
+    "about": "约 {{d}}",
+    "speedX": "{{n}} 倍速",
+    "foot": "根据刚才在这台 Mac 上测得的数值计算（包括分析和拼接时间）。默认选项是画质相同的方法中最快的一种。",
+    "cancel": "取消",
+    "add": "按此添加到队列"
+  }
+}

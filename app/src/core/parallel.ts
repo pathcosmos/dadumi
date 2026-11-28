@@ -1,6 +1,9 @@
 import { audioFilter, buildCommand, CMD_HEAD, COLOR_TAGS, finishArgs, musicSequence, partPathFor, resolveSegments } from "./buildCommand";
 import { unitStats } from "./color";
 import type { ClipRef, OutputSettings, Project, Segment } from "./project";
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 /**
  * 동시 인코딩: 타임라인을 프레임 경계에서 n개로 나눠 각각 영상만 인코딩하고(하드웨어 인코더 여러 개를 동시에 사용),
@@ -101,7 +104,7 @@ export function combineCommands(n: number, make: (k: number, inputOffset: number
   let off = 0;
   for (let k = 0; k < n; k++) {
     const a = make(k, off, n > 1 ? `p${k}` : "");
-    if (CMD_HEAD.some((x, i) => a[i] !== x)) throw new Error("합칠 수 없는 명령입니다 (앞부분이 다름)");
+    if (CMD_HEAD.some((x, i) => a[i] !== x)) throw new Error(t("build.cannotMerge"));
     const fi = a.indexOf("-filter_complex");
     const own = a.slice(CMD_HEAD.length, fi);
     ins.push(...own);

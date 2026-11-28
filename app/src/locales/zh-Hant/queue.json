@@ -1,0 +1,224 @@
+{
+  "modeProblem": {
+    "fix": "可在輸出設定的「這台 Mac」>「套用建議設定」中更改",
+    "autoNeedsHevc": "自動畫質需要硬體 HEVC 編碼器，但它無法在這台 Mac 上運作",
+    "autoNeedsVmaf": "自動畫質需要畫質分析（VMAF），但它無法在此 ffmpeg 中運作",
+    "softwareNeedsX265": "軟體 2-pass 需要 x265，但此 App 的 ffmpeg 未包含它",
+    "codecUnavailable": "所選的編解碼器（{{codec}}）無法在這台 Mac 上使用"
+  },
+  "check": {
+    "unknown": "不明",
+    "works": "正常運作",
+    "cannotRun": "無法執行",
+    "unavailable": "無法使用",
+    "ffmpeg": {
+      "title": "ffmpeg（影片處理）",
+      "bundled": "App 內建 · {{version}}",
+      "system": "正在使用系統安裝的版本 · {{version}}",
+      "systemHint": "找不到 App 內建的 ffmpeg，因此使用透過 Homebrew 等安裝的版本。功能可能有所不同，建議重新安裝 App。",
+      "oldMacos": "此 App 內建的 ffmpeg 需要 macOS {{version}} 或以上版本。請更新 macOS，或取得適用於此 macOS 的版本。",
+      "damaged": "元件已損毀。請重新安裝 App。"
+    },
+    "ffprobe": {
+      "title": "ffprobe（讀取檔案資訊）",
+      "hint": "無法加入影片檔案。請重新安裝 App。"
+    },
+    "hevc": {
+      "title": "硬體 H.265 編碼",
+      "works": "正常運作（預設方式）",
+      "useH264": "將改用硬體 H.264 編碼（相同畫質下檔案較大）。",
+      "softwareOnly": "只能使用軟體編碼（非常緩慢）。",
+      "none": "這台 Mac 無法編碼。"
+    },
+    "h264": {
+      "title": "硬體 H.264 編碼"
+    },
+    "sw": {
+      "title": "軟體編碼器（x265 · x264）",
+      "both": "兩者皆有",
+      "x265Only": "僅有 x265",
+      "x264Only": "僅有 x264",
+      "none": "未包含",
+      "hint": "「軟體 2-pass」方式會被隱藏。硬體編碼不受影響。"
+    },
+    "vmaf": {
+      "title": "畫質分析（VMAF）",
+      "works": "正常運作 · 測試分數 {{score}}",
+      "badScore": "分數異常（{{score}}）",
+      "hint": "將以固定位元速率取代「自動畫質」進行編碼。"
+    },
+    "aac": {
+      "title": "AAC 音訊編碼器",
+      "missing": "沒有",
+      "hint": "無法製作含音樂的影片。請重新安裝 App。"
+    },
+    "out": {
+      "title": "輸出檔案夾",
+      "askEachTime": "每次詢問儲存位置",
+      "errorHint": "請在輸出設定 > 儲存中選擇其他檔案夾。",
+      "writable": "可寫入",
+      "writableFree": "可寫入 · 剩餘空間 {{free}}",
+      "lowHint": "長影片可能會空間不足。請釋放空間或選擇其他檔案夾。"
+    },
+    "notify": {
+      "title": "完成通知",
+      "allowed": "已允許",
+      "off": "已關閉",
+      "hint": "若要在編碼完成時收到通知，請在「系統設定」>「通知」>「Dadumi」中允許。"
+    }
+  },
+  "selfCheck": {
+    "title": "環境檢查",
+    "running": "正在檢查…",
+    "close": "關閉",
+    "rerun": "重新檢查",
+    "applyRecommend": "套用建議設定",
+    "head": {
+      "ok": "所有元件皆正常",
+      "info": "可以使用（部分功能在這台 Mac 上已關閉）",
+      "warn": "可以使用，但有需要確認的項目",
+      "fail": "目前無法編碼"
+    },
+    "perf": {
+      "title": "編碼效能",
+      "measuring": "正在測量（約 20 秒）— {{step}}",
+      "splitFaster_other": "這台 Mac 分成 {{count}} 段同時編碼較快。加入佇列時會依來源自動選擇。",
+      "wholeFaster": "這台 Mac 不分段、一次完成編碼較快。"
+    }
+  },
+  "origin": {
+    "join": "合併成一部",
+    "each": "每個片段分別輸出",
+    "eachNumbered": "每個片段分別輸出 {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "等待中",
+    "running": "進行中",
+    "done": "已完成",
+    "failed": "失敗",
+    "cancelled": "已取消",
+    "analyzing": "正在分析畫質"
+  },
+  "panel": {
+    "title": "編碼佇列",
+    "start": "開始編碼",
+    "startTitle": "依序編碼等待中的工作。全部完成後會再次暫停",
+    "pause": "暫停",
+    "pauseTitle": "讓進行中的工作完成，但不開始下一個工作",
+    "clearFinished": "清除已完成",
+    "summary_other": "剩餘 {{count}} 個工作 · 總剩餘時間約 {{left}}",
+    "summaryWaiting": "（等待開始）",
+    "speed": "處理速度約 {{speed}} 倍速",
+    "startBanner_other": "{{count}} 個工作等待中 — 需按一下<b>{{start}}</b>才會開始",
+    "pausingAfterCurrent": "目前的工作完成後將暫停（不會開始下一個工作）",
+    "empty": "空的。用「加入佇列」加入工作後，按一下「開始編碼」即可依序編碼。"
+  },
+  "job": {
+    "unknownError": "不明的錯誤",
+    "interrupted": "因 App 結束而中斷",
+    "video": "影片 {{duration}}",
+    "left": "剩餘約 {{duration}}",
+    "size": "預估 {{size}}",
+    "sizeUpTo": "預估最多 {{size}}",
+    "parallel": "分成兩段同時編碼",
+    "took": "耗時 {{duration}}",
+    "cancel": "取消",
+    "retry": "重試",
+    "reveal": "在 Finder 中顯示",
+    "remove": "刪除"
+  },
+  "recommend": {
+    "hardware_other": "{{chip}} · {{count}} 核心 · {{memory}} GB",
+    "autoHevc": "硬體 HEVC + 依影片自動分析畫質",
+    "fixedHevc": "硬體 HEVC（無畫質分析濾鏡，固定位元速率）",
+    "fixedH264": "硬體 H.264（無 HEVC 編碼器，固定位元速率）",
+    "softwareX265": "無硬體編碼器，軟體 x265 2-pass（緩慢）",
+    "softwareH264": "無硬體編碼器，軟體 H.264（緩慢）",
+    "none": "沒有可用的影片編碼器（請參閱環境檢查）"
+  },
+  "project": {
+    "notJson": "無法讀取專案檔案（不是 JSON 格式）",
+    "notDadumi": "不是 Dadumi 專案檔案",
+    "badVersion": "不支援的專案版本：{{version}}",
+    "noLists": "專案檔案已損毀（沒有片段/音樂列表）",
+    "badClip": "專案檔案已損毀（片段 {{index}}）"
+  },
+  "error": {
+    "more": "詳細資訊",
+    "less": "收合",
+    "close": "關閉"
+  },
+  "enqueue": {
+    "eachTitle": "為每個片段（檔案或複合片段）分別建立工作（⌘E）",
+    "each_other": "將每個片段加入佇列（{{count}}）",
+    "joinTitle": "將整個時間列製作成 1 部影片（⌘E）",
+    "join": "加入佇列",
+    "joinAsk": "加入佇列…",
+    "showQueue": "顯示編碼佇列",
+    "line": {
+      "label": "佇列：{{parts}}",
+      "analyzing": "正在分析",
+      "progress": "進度 {{percent}}%",
+      "waiting": "等待中",
+      "waitingCount_other": "{{count}} 個等待",
+      "left": "剩餘約 {{duration}}",
+      "pauseAfter": "此工作後暫停",
+      "startWaiting": "等待開始 — 請在「編碼佇列」標籤頁中開始",
+      "done_other": "{{count}} 個完成",
+      "failed_other": "{{count}} 個失敗",
+      "empty": "空的"
+    },
+    "progress": {
+      "busy": "正在加入佇列…",
+      "cancel": "取消",
+      "cancelling": "正在取消…",
+      "cancelTitle": "停止測速，不加入佇列",
+      "title": "正在加入佇列 · {{elapsed}}",
+      "cancellingTitle": "正在取消 · {{elapsed}}",
+      "doneTitle": "✓ 已加入佇列 · 用時 {{elapsed}}",
+      "cancelledTitle": "已取消 — 未加入佇列",
+      "failedTitle": "無法加入佇列",
+      "close": "關閉",
+      "secs": "{{s}} 秒",
+      "left": "約剩 {{d}}",
+      "usually": "通常 {{d}}",
+      "benchStep": "{{step}}（{{i}}/{{n}}）",
+      "probeHint": "測試編碼不會儲存結果，原始檔案只會被讀取",
+      "colorHint": "色彩分析正在同時進行，可能會稍慢一些",
+      "steps": {
+        "target": "決定輸出檔案",
+        "waitBench": "等待這台 Mac 的效能測試",
+        "waitOther": "等待其他測量",
+        "probeSingle": "測量編碼速度（一次完成）",
+        "probeSplit": "測量編碼速度（分成 {{n}} 段同時）",
+        "decodeCheck": "檢查原始檔案解碼速度",
+        "readCheck": "檢查原始檔案讀取速度",
+        "writeCheck": "檢查輸出資料夾寫入速度",
+        "choose": "選擇方式",
+        "add": "加入佇列"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "與檔案不同（變更已自動保留）",
+      "saved": "已儲存到檔案",
+      "autosaved": "已自動保留 · 尚未儲存到檔案"
+    },
+    "name": "專案名稱",
+    "unsaved": "未儲存的專案",
+    "undo": "還原",
+    "redo": "重做",
+    "new": "新增專案",
+    "openTitle": "打開專案",
+    "open": "打開…",
+    "recent": "最近使用的專案",
+    "recentPlaceholder": "最近使用…",
+    "saveTitle": "儲存專案",
+    "save": "儲存"
+  },
+  "language": {
+    "label": "語言",
+    "auto": "自動（系統語言）"
+  }
+}

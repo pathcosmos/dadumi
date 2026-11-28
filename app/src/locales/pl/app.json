@@ -1,0 +1,147 @@
+{
+  "untitled": "Bez tytułu",
+  "cancel": "Anuluj",
+  "noCorrection": "Bez korekcji",
+  "thisCompound": "ten klip złożony",
+  "thisFile": "ten plik",
+  "filter": {
+    "project": "Projekt Dadumi",
+    "video": "Wideo",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Zmiany w bieżącym projekcie nie zostały zachowane w pliku. Czy mimo to otworzyć inny projekt?",
+      "ok": "Otwórz"
+    },
+    "new": {
+      "message": "Zmiany w bieżącym projekcie nie zostały zachowane w pliku. Czy mimo to rozpocząć nowy projekt?",
+      "ok": "Rozpocznij nowy"
+    }
+  },
+  "project": {
+    "opened": "Otwarto projekt: {{name}}",
+    "saved": "Zachowano projekt: {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} plik",
+    "files_few": "{{count}} pliki",
+    "files_many": "{{count}} plików",
+    "files_other": "{{count}} pliku",
+    "pieces_one": "{{count}} fragment",
+    "pieces_few": "{{count}} fragmenty",
+    "pieces_many": "{{count}} fragmentów",
+    "pieces_other": "{{count}} fragmentu",
+    "summary": "{{name}}: {{files}} · {{pieces}} · długość {{length}}",
+    "styleInherit": "Styl kolorów ustawiony dla plików składowych ({{style}}) zostaje zachowany.",
+    "styleDropped": "Pliki składowe miały różne własne style kolorów; zostają one usunięte i obowiązuje ustawienie projektu.",
+    "styleProject": "Styl kolorów jest zgodny z ustawieniem projektu.",
+    "bulletUnit": "• Na liście po lewej jest widoczny jako jeden klip; kolejność, usuwanie i korekcja kolorów traktują go jako całość.",
+    "bulletColor": "• Korekcja kolorów używa jednej wartości z analizy wszystkich plików składowych. {{styleNote}}",
+    "bulletEdit": "• Wewnątrz klipu złożonego nadal można dzielić, usuwać i przycinać fragmenty.",
+    "bulletFinal": "• Klipu złożonego nie można z powrotem rozdzielić na pliki. Właśnie utworzony klip można cofnąć tylko poleceniem Cofnij (⌘Z), a po zamknięciu i ponownym otwarciu projektu nawet to nie jest możliwe.",
+    "title": "Utwórz klip złożony",
+    "ok": "Utwórz",
+    "made": "Utworzono {{name}} — jeden wiersz na liście po lewej i jedna wartość korekcji kolorów"
+  },
+  "shortcuts": {
+    "title": "Skróty i wskazówki Dadumi",
+    "body": "Edycja (oś czasu)\n  B  Podziel w miejscu głowicy odtwarzania (ostrze)\n  Kliknięcie fragmentu  Zaznacz · Shift/⌘-kliknięcie  Zaznacz kilka · Prawy przycisk  Menu\n  Delete  Usuń zaznaczone fragmenty (kolejne się przesuwają)\n  Przeciągnięcie krawędzi fragmentu  Przytnij\n  I / O  Początek/koniec zakresu → wytnij zakres\n  Esc  Usuń zaznaczenie · ⌘Z / ⇧⌘Z  Cofnij / Przywróć\n\nOdtwarzanie\n  Space  Odtwarzaj/pauza · ←/→  Jedna klatka · Shift+←/→  5 sekund · Home/End  Początek/koniec\n\nPliki i kodowanie\n  ⌘N Nowy projekt · ⌘O Otwórz · ⌘S Zachowaj · ⇧⌘I Dodaj wideo · ⇧⌘M Dodaj muzykę · ⌘E Dodaj do kolejki\n\nKlip złożony: łączy wybrane fragmenty (nawet z kilku plików) w jeden klip. Na liście po lewej zajmuje jeden wiersz i ma jedną wartość korekcji kolorów.\n  Wewnątrz nadal można dzielić i usuwać; ponowne „Utwórz klip złożony” łączy podzielone fragmenty.\n  To ostateczne scalenie na potrzeby kodowania, więc później nie można go cofnąć (przed utworzeniem pojawi się prośba o potwierdzenie)."
+  },
+  "color": {
+    "none": "Kolor: bez korekcji ({{scope}})",
+    "lut": "Kolor: LUT {{file}}",
+    "lutMissing": "Kolor: wybierz plik LUT",
+    "analyzing": "Kolor: analizowanie…",
+    "failed": "Kolor: analiza nie powiodła się (kodowanie bez korekcji)",
+    "waiting": "Kolor: oczekiwanie na analizę",
+    "summary": "Kolor ({{style}}): {{desc}}",
+    "summaryScoped": "Kolor ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · wzmocnienie nieba",
+    "waitingCount_one": " (oczekujące na analizę: {{count}})",
+    "waitingCount_few": " (oczekujące na analizę: {{count}})",
+    "waitingCount_many": " (oczekujące na analizę: {{count}})",
+    "waitingCount_other": " (oczekujące na analizę: {{count}})"
+  },
+  "error": {
+    "nothingToCompare": "Brak wideo do porównania",
+    "colorNotReady": "Analiza kolorów tego pliku jeszcze się nie zakończyła. Spróbuj ponownie za chwilę",
+    "missingFiles_one": "Nie można znaleźć {{count}} pliku źródłowego: {{files}} — podłącz dysk lub zastąp go za pomocą „Połącz ponownie”",
+    "missingFiles_few": "Nie można znaleźć {{count}} plików źródłowych: {{files}} — podłącz dysk lub zastąp je za pomocą „Połącz ponownie”",
+    "missingFiles_many": "Nie można znaleźć {{count}} plików źródłowych: {{files}} — podłącz dysk lub zastąp je za pomocą „Połącz ponownie”",
+    "missingFiles_other": "Nie można znaleźć {{count}} pliku źródłowego: {{files}} — podłącz dysk lub zastąp je za pomocą „Połącz ponownie”",
+    "benchFailed": "Pomiar wydajności kodowania nie powiódł się: {{error}}",
+    "checkFailed": "Sprawdzanie systemu nie powiodło się: {{error}}",
+    "noOutputDir": "Wybierz folder wyjściowy",
+    "sameAsSource": "Plik wyjściowy ma tę samą ścieżkę co wideo źródłowe",
+    "alreadyQueued": "Zadanie z tą samą ścieżką wyjściową jest już w kolejce",
+    "stoppedAfter_one": "Zatrzymano po dodaniu {{count}} zadania: {{error}}",
+    "stoppedAfter_few": "Zatrzymano po dodaniu {{count}} zadań: {{error}}",
+    "stoppedAfter_many": "Zatrzymano po dodaniu {{count}} zadań: {{error}}",
+    "stoppedAfter_other": "Zatrzymano po dodaniu {{count}} zadania: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Trwa pomiar wydajności kodowania. Kodowanie rozpocznie się zaraz po jego zakończeniu (poniżej 20 sekund)",
+    "notQueued": "Nie dodano do kolejki",
+    "queued": "Dodano do kolejki: {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "Dodano do kolejki {{count}} zadanie{{note}}{{hint}}",
+    "queuedMany_few": "Dodano do kolejki {{count}} zadania{{note}}{{hint}}",
+    "queuedMany_many": "Dodano do kolejki {{count}} zadań{{note}}{{hint}}",
+    "queuedMany_other": "Dodano do kolejki {{count}} zadania{{note}}{{hint}}",
+    "pressStart": " — kliknij „Rozpocznij kodowanie” na karcie „Kolejka kodowania”",
+    "presetSaved": "Zachowano preset: {{name}}",
+    "followProject": "{{name}}: zgodnie z ustawieniem projektu",
+    "styleSelection_one": "{{count}} klip w zaznaczeniu: {{label}}",
+    "styleSelection_few": "{{count}} klipy w zaznaczeniu: {{label}}",
+    "styleSelection_many": "{{count}} klipów w zaznaczeniu: {{label}}",
+    "styleSelection_other": "{{count}} klipu w zaznaczeniu: {{label}}",
+    "styleClip": "{{name}}: {{label}} (tylko {{scope}})",
+    "styleAll": "Styl kolorów (wszystko): {{label}}",
+    "alreadyEnqueueing": "Dodawanie do kolejki już trwa. Poczekaj na koniec lub anuluj i spróbuj ponownie"
+  },
+  "speed": {
+    "why": {
+      "probe": "pomiar bezpośredni",
+      "profileProbe": "profil urządzenia + sprawdzenie źródła",
+      "profile": "profil urządzenia",
+      "history": "rzeczywista szybkość wcześniejszych zadań"
+    },
+    "probeFailed": " · pomiar szybkości nie powiódł się ({{error}}), kodowanie w całości",
+    "busyNoRecord": " · trwa kodowanie, a dla tych ustawień brak danych, więc kodowanie w całości",
+    "internalDisk": "dysk wewnętrzny",
+    "where": "Źródło {{src}} → wyjście {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · ten Mac: dekoder {{dec}}×, koder {{enc}}× (4K60)",
+    "parallelNote": " · podział na części ({{split}}) kodowane jednocześnie (ok. {{pct}}% szybciej; podstawa: {{why}}; ta sama jakość)",
+    "otherNote": " · {{label}} (ok. {{pct}}% szybciej)"
+  },
+  "enqueueEach": {
+    "message_one": "Dodać do kolejki {{count}} zadanie, aby {{count}} klip (plik lub klip złożony) został zakodowany osobno?\n(Ta sama muzyka i ustawienia wyjścia; w regule nazwy pliku {name} staje się nazwą pierwszego pliku każdego klipu)",
+    "message_few": "Dodać do kolejki {{count}} zadania, aby {{count}} klipy (pliki lub klipy złożone) zostały zakodowane osobno?\n(Ta sama muzyka i ustawienia wyjścia; w regule nazwy pliku {name} staje się nazwą pierwszego pliku każdego klipu)",
+    "message_many": "Dodać do kolejki {{count}} zadań, aby {{count}} klipów (pliki lub klipy złożone) zostało zakodowanych osobno?\n(Ta sama muzyka i ustawienia wyjścia; w regule nazwy pliku {name} staje się nazwą pierwszego pliku każdego klipu)",
+    "message_other": "Dodać do kolejki {{count}} zadania, aby klipy ({{count}}) (pliki lub klipy złożone) zostały zakodowane osobno?\n(Ta sama muzyka i ustawienia wyjścia; w regule nazwy pliku {name} staje się nazwą pierwszego pliku każdego klipu)",
+    "title": "Dodaj każdy klip do kolejki osobno",
+    "ok": "Dodaj"
+  },
+  "exit": {
+    "message": "Trwa kodowanie. Jeśli zakończysz teraz, uruchomione zadania zostaną zatrzymane, a niedokończone pliki usunięte.",
+    "title": "Zakończ Dadumi",
+    "ok": "Zakończ",
+    "cancel": "Kontynuuj kodowanie"
+  },
+  "notify": {
+    "done": "Kodowanie zakończone",
+    "failed": "Kodowanie nie powiodło się",
+    "allDone": "Wszystkie zadania w kolejce zostały ukończone"
+  },
+  "tabs": {
+    "settings": "Wyjście",
+    "queue": "Kolejka kodowania",
+    "waiting_one": "Oczekujące: {{count}}",
+    "waiting_few": "Oczekujące: {{count}}",
+    "waiting_many": "Oczekujące: {{count}}",
+    "waiting_other": "Oczekujące: {{count}}",
+    "waitingTitle": "Kliknij „Rozpocznij kodowanie”, aby zacząć"
+  }
+}

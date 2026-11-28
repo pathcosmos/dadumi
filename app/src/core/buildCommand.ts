@@ -1,6 +1,9 @@
 import type { MusicRef, OutputSettings, Project, Segment } from "./project";
 import { firstSong, layoutMusic } from "./musicLayout";
 import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 export interface BuiltCommand {
   /** 최종(마지막) 패스 ffmpeg 인자 (셸을 거치지 않으므로 인용/이스케이프 불필요) */
@@ -42,9 +45,9 @@ export function resolveSegments(
   clips.forEach((c, clipIndex) => {
     const segs = c.segments.length ? c.segments : [{ start: 0, end: c.duration }];
     for (const s of segs) {
-      if (!(s.end > s.start + EPS)) throw new Error(`잘못된 구간: ${c.path} ${s.start}-${s.end}`);
+      if (!(s.end > s.start + EPS)) throw new Error(t("segment.invalid", { path: c.path, start: s.start, end: s.end }));
       if (s.start < -EPS || s.end > c.duration + 0.5)
-        throw new Error(`구간이 원본 길이를 벗어남: ${c.path} ${s.start}-${s.end} (길이 ${c.duration})`);
+        throw new Error(t("segment.outOfRange", { path: c.path, start: s.start, end: s.end, duration: c.duration }));
       const seg = { start: Math.max(0, s.start), end: Math.min(s.end, c.duration) };
       // 가위로 나눈 조각(같은 파일에서 바로 이어지는 구간)은 하나로 합쳐 인코딩한다 → 이음새·프레임 중복 없음
       const last = out[out.length - 1];
@@ -126,10 +129,10 @@ function encoderArgs(o: OutputSettings, warnings: string[], pass?: { n: 1 | 2; l
     if (ten) a.push("-profile:v", "main10", "-pix_fmt", "p010le");
     else a.push("-pix_fmt", "yuv420p");
     a.push("-tag:v", "hvc1", ...VT_SPEED);
-    if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
+    if (o.multiPass) warnings.push(t("warn.hwNoMultiPass"));
   } else if (o.codec === "h264_videotoolbox") {
     a.push("-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", "yuv420p", ...VT_SPEED);
-    if (o.multiPass) warnings.push("하드웨어 인코더는 멀티패스를 지원하지 않아 1-pass로 인코딩합니다");
+    if (o.multiPass) warnings.push(t("warn.hwNoMultiPass"));
   } else {
     const hevc = o.codec === "libx265";
     a.push("-preset", "medium", "-b:v", `${o.videoBitrateMbps}M`, "-pix_fmt", hevc && ten ? "yuv420p10le" : "yuv420p");
@@ -238,7 +241,7 @@ export const finishArgs = (o: Pick<OutputSettings, "fps" | "fpsExpr">, totalDura
 export const COLOR_TAGS = ["-color_range", "tv", "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"];
 
 export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand {
-  if (!p.clips.length) throw new Error("클립이 없습니다");
+  if (!p.clips.length) throw new Error(t("build.noClips"));
   const warnings: string[] = [];
   const o = p.output;
   const segs = resolveSegments(p.clips);
@@ -284,22 +287,22 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
 
   if (o.color === "auto") {
     const pending = p.clips.filter((c) => !c.colorStats).length;
-    if (pending) warnings.push(`색 분석이 끝나지 않은 파일 ${pending}개는 보정 없이 인코딩됩니다`);
+    if (pending) warnings.push(t("warn.colorPending", { count: pending }));
   }
-  if (o.color === "lut" && !o.lutPath) warnings.push("LUT 파일이 지정되지 않아 색 보정 없이 인코딩됩니다");
+  if (o.color === "lut" && !o.lutPath) warnings.push(t("warn.noLut"));
   if (hasMusic) {
     if (music.silence > EPS && !keep)
-      warnings.push(`음악 총길이가 영상(${f(totalDuration)}s)보다 ${f(music.silence)}s 짧아 끝부분이 무음입니다 (반복 채우기를 켜면 채워집니다)`);
+      warnings.push(t("warn.musicShort", { total: f(totalDuration), silence: f(music.silence) }));
   } else if (!keep) {
-    warnings.push("음악이 없어 무음 영상으로 출력합니다 (원본 소리를 쓰려면 음악 패널에서 '원본 소리 유지'를 켜세요)");
+    warnings.push(t("warn.noMusic"));
   }
   if (o.musicNormalize) {
     const unknown = p.music.filter((m) => m.loudness === undefined).length;
-    if (unknown) warnings.push(`소리 크기를 아직 재지 못한 음악 ${unknown}곡은 크기를 맞추지 않고 그대로 넣습니다`);
+    if (unknown) warnings.push(t("warn.loudnessUnknown", { count: unknown }));
   }
-  if (keep && !p.clips.some((c) => c.hasAudio)) warnings.push("원본 소리를 유지하도록 했지만 소리가 있는 원본이 없습니다");
+  if (keep && !p.clips.some((c) => c.hasAudio)) warnings.push(t("warn.keepNoAudio"));
 
-  if ((off || L) && hasAudioOut) throw new Error("합쳐 실행하는 명령에는 소리를 넣을 수 없습니다");
+  if ((off || L) && hasAudioOut) throw new Error(t("build.noAudioInMerged"));
   const head = CMD_HEAD;
   const tags = COLOR_TAGS;
 

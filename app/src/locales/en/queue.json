@@ -1,0 +1,232 @@
+{
+  "modeProblem": {
+    "fix": "you can switch with Output settings \"This Mac\" > \"Apply Recommended Settings\"",
+    "autoNeedsHevc": "Auto quality needs the hardware HEVC encoder, which doesn't work on this Mac",
+    "autoNeedsVmaf": "Auto quality needs quality analysis (VMAF), which doesn't work with this ffmpeg",
+    "softwareNeedsX265": "Software 2-pass needs x265, which this app's ffmpeg doesn't include",
+    "codecUnavailable": "The selected codec ({{codec}}) can't be used on this Mac"
+  },
+  "check": {
+    "unknown": "Unknown",
+    "works": "Working",
+    "cannotRun": "Can't run",
+    "unavailable": "Unavailable",
+    "ffmpeg": {
+      "title": "ffmpeg (video processing)",
+      "bundled": "Included with the app · {{version}}",
+      "system": "Using a system install · {{version}}",
+      "systemHint": "The app's own ffmpeg is missing, so one installed by Homebrew or similar is used. Features may differ; reinstalling the app is recommended.",
+      "oldMacos": "The ffmpeg included with this app needs macOS {{version}} or later. Update macOS or get a build made for this macOS version.",
+      "damaged": "A component is damaged. Please reinstall the app."
+    },
+    "ffprobe": {
+      "title": "ffprobe (reading file info)",
+      "hint": "Video files can't be added. Please reinstall the app."
+    },
+    "hevc": {
+      "title": "Hardware H.265 encoding",
+      "works": "Working (default method)",
+      "useH264": "Encoding with hardware H.264 instead (larger files at the same quality).",
+      "softwareOnly": "Only software encoding is possible (very slow).",
+      "none": "This Mac can't encode video."
+    },
+    "h264": {
+      "title": "Hardware H.264 encoding"
+    },
+    "sw": {
+      "title": "Software encoders (x265 · x264)",
+      "both": "Both available",
+      "x265Only": "x265 only",
+      "x264Only": "x264 only",
+      "none": "Not included",
+      "hint": "The \"Software 2-pass\" method is hidden. Hardware encoding is not affected."
+    },
+    "vmaf": {
+      "title": "Quality analysis (VMAF)",
+      "works": "Working · test score {{score}}",
+      "badScore": "Abnormal score ({{score}})",
+      "hint": "Encodes at a fixed bitrate instead of \"Auto quality\"."
+    },
+    "aac": {
+      "title": "AAC audio encoder",
+      "missing": "Missing",
+      "hint": "Videos with music can't be made. Please reinstall the app."
+    },
+    "out": {
+      "title": "Output folder",
+      "askEachTime": "Asks where to save every time",
+      "errorHint": "Choose another folder in Output settings > Save.",
+      "writable": "Writable",
+      "writableFree": "Writable · {{free}} free",
+      "lowHint": "Long videos may run out of space. Free up space or choose another folder."
+    },
+    "notify": {
+      "title": "Completion notifications",
+      "allowed": "Allowed",
+      "off": "Off",
+      "hint": "To be notified when encoding finishes, allow it in System Settings > Notifications > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "System Check",
+    "running": "Checking…",
+    "close": "Close",
+    "rerun": "Check Again",
+    "applyRecommend": "Apply Recommended Settings",
+    "head": {
+      "ok": "All components are working",
+      "info": "Ready to use (some features are off on this Mac)",
+      "warn": "Ready to use, but some things need attention",
+      "fail": "Encoding isn't possible as things are"
+    },
+    "perf": {
+      "title": "Encoding performance",
+      "measuring": "Measuring (about 20 s) — {{step}}",
+      "splitFaster_one": "This Mac is fastest encoding in {{count}} part at once. Dadumi picks automatically to suit the source when you add to the queue.",
+      "splitFaster_other": "This Mac is faster splitting the video into {{count}} parts and encoding them at the same time. Dadumi picks automatically to suit the source when you add to the queue.",
+      "wholeFaster": "This Mac is faster encoding in one go without splitting."
+    }
+  },
+  "origin": {
+    "join": "Joined into one",
+    "each": "One per clip",
+    "eachNumbered": "One per clip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Waiting",
+    "running": "In progress",
+    "done": "Done",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "analyzing": "Analyzing quality"
+  },
+  "panel": {
+    "title": "Encoding Queue",
+    "start": "Start Encoding",
+    "startTitle": "Encodes waiting jobs one after another, then pauses again when all are done",
+    "pause": "Pause",
+    "pauseTitle": "Lets the current job finish but doesn't start the next one",
+    "clearFinished": "Clear Finished",
+    "summary_one": "{{count}} job left · about {{left}} remaining in total",
+    "summary_other": "{{count}} jobs left · about {{left}} remaining in total",
+    "summaryWaiting": " (waiting to start)",
+    "speed": "about {{speed}}× speed",
+    "startBanner_one": "{{count}} job waiting — press <b>{{start}}</b> to begin",
+    "startBanner_other": "{{count}} jobs waiting — press <b>{{start}}</b> to begin",
+    "pausingAfterCurrent": "Will pause when the current job finishes (the next job won't start)",
+    "empty": "Empty. Add jobs with \"Add to Queue\", then press \"Start Encoding\" to encode them in order."
+  },
+  "job": {
+    "unknownError": "Unknown error",
+    "interrupted": "Stopped because the app quit",
+    "video": "Video {{duration}}",
+    "left": "about {{duration}} left",
+    "size": "est. {{size}}",
+    "sizeUpTo": "est. up to {{size}}",
+    "parallel": "split in two, encoded at once",
+    "took": "Took {{duration}}",
+    "cancel": "Cancel",
+    "retry": "Retry",
+    "reveal": "Show in Finder",
+    "remove": "Delete"
+  },
+  "recommend": {
+    "hardware_one": "{{chip}} · {{count}} core · {{memory}} GB",
+    "hardware_other": "{{chip}} · {{count}} cores · {{memory}} GB",
+    "autoHevc": "hardware HEVC + automatic quality analysis per video",
+    "fixedHevc": "hardware HEVC (no quality analysis filter, fixed bitrate)",
+    "fixedH264": "hardware H.264 (no HEVC encoder, fixed bitrate)",
+    "softwareX265": "no hardware encoder, software x265 2-pass (slow)",
+    "softwareH264": "no hardware encoder, software H.264 (slow)",
+    "none": "no usable video encoder (see System Check)"
+  },
+  "project": {
+    "notJson": "Can't read the project file (not JSON)",
+    "notDadumi": "Not a Dadumi project file",
+    "badVersion": "Unsupported project version: {{version}}",
+    "noLists": "The project file is damaged (no clip/music list)",
+    "badClip": "The project file is damaged (clip {{index}})"
+  },
+  "error": {
+    "more": "Details",
+    "less": "Hide",
+    "close": "Close"
+  },
+  "enqueue": {
+    "eachTitle": "Creates a separate job for each clip (file or compound) (⌘E)",
+    "each_one": "Add Each Clip to Queue ({{count}})",
+    "each_other": "Add Each Clip to Queue ({{count}})",
+    "joinTitle": "The whole timeline as one video (⌘E)",
+    "join": "Add to Queue",
+    "joinAsk": "Add to Queue…",
+    "showQueue": "Show encoding queue",
+    "line": {
+      "label": "Queue: {{parts}}",
+      "analyzing": "analyzing",
+      "progress": "{{percent}}% done",
+      "waiting": "waiting",
+      "waitingCount_one": "{{count}} waiting",
+      "waitingCount_other": "{{count}} waiting",
+      "left": "about {{duration}} left",
+      "pauseAfter": "pauses after this job",
+      "startWaiting": "not started — start it in the Encoding Queue tab",
+      "done_one": "{{count}} done",
+      "done_other": "{{count}} done",
+      "failed_one": "{{count}} failed",
+      "failed_other": "{{count}} failed",
+      "empty": "empty"
+    },
+    "progress": {
+      "busy": "Adding to queue…",
+      "cancel": "Cancel",
+      "cancelling": "Cancelling…",
+      "cancelTitle": "Stop measuring and don't add to the queue",
+      "title": "Adding to queue · {{elapsed}}",
+      "cancellingTitle": "Cancelling · {{elapsed}}",
+      "doneTitle": "✓ Added to the queue · took {{elapsed}}",
+      "cancelledTitle": "Cancelled — not added to the queue",
+      "failedTitle": "Couldn't add to the queue",
+      "close": "Close",
+      "secs": "{{s}} s",
+      "left": "about {{d}} left",
+      "usually": "usually {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Test encodes are not saved, and the source files are only read",
+      "colorHint": "Color analysis is running at the same time, so this may be a little slower",
+      "steps": {
+        "target": "Choose the output file",
+        "waitBench": "Wait for this Mac's performance test",
+        "waitOther": "Wait for another measurement",
+        "probeSingle": "Measure encoding speed (in one go)",
+        "probeSplit": "Measure encoding speed ({{n}} parts at once)",
+        "decodeCheck": "Check source decode speed",
+        "readCheck": "Check source read speed",
+        "writeCheck": "Check output folder write speed",
+        "choose": "Choose a method",
+        "add": "Add to the queue"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Differs from file (changes are kept automatically)",
+      "saved": "Saved to file",
+      "autosaved": "Kept automatically · not yet saved to a file"
+    },
+    "name": "Project name",
+    "unsaved": "Unsaved project",
+    "undo": "Undo",
+    "redo": "Redo",
+    "new": "New Project",
+    "openTitle": "Open Project",
+    "open": "Open…",
+    "recent": "Recent projects",
+    "recentPlaceholder": "Recent…",
+    "saveTitle": "Save Project",
+    "save": "Save"
+  },
+  "language": {
+    "label": "Language",
+    "auto": "Auto (System Language)"
+  }
+}

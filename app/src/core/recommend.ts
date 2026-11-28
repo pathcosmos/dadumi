@@ -1,4 +1,7 @@
 import type { UiSettings } from "./editor";
+import { nsT } from "../i18n";
+
+const t = nsT("queue");
 
 /** 실행 중인 Mac의 자원과 사용 가능한 인코더 */
 export interface SystemInfo {
@@ -29,16 +32,12 @@ export interface Recommendation {
  * 병행 인코딩은 원본 디코딩이 병목이라 이득이 없었다.
  */
 export function recommend(info: SystemInfo): Recommendation {
-  const hw = `${info.chip} · ${info.cores}코어 · ${info.memoryGb}GB`;
-  if (info.hwHevc && info.hasVmaf)
-    return { settings: { encodeMode: "auto", codec: "hevc_videotoolbox" }, summary: `${hw} — 하드웨어 HEVC + 영상별 자동 화질 분석` };
-  if (info.hwHevc)
-    return { settings: { encodeMode: "fixed", codec: "hevc_videotoolbox" }, summary: `${hw} — 하드웨어 HEVC (화질 분석 필터 없음, 고정 비트레이트)` };
-  if (info.hwH264 ?? false)
-    return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: `${hw} — 하드웨어 H.264 (HEVC 인코더 없음, 고정 비트레이트)` };
-  if (info.x265 ?? true)
-    return { settings: { encodeMode: "software", codec: "libx265" }, summary: `${hw} — 하드웨어 인코더 없음, 소프트웨어 x265 2-pass (느림)` };
-  if (info.x264 ?? true)
-    return { settings: { encodeMode: "fixed", codec: "libx264" }, summary: `${hw} — 하드웨어 인코더 없음, 소프트웨어 H.264 (느림)` };
-  return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: `${hw} — 쓸 수 있는 영상 인코더가 없습니다 (환경 점검 참고)` };
+  const hw = t("recommend.hardware", { chip: info.chip, count: info.cores, memory: info.memoryGb });
+  const sum = (k: "autoHevc" | "fixedHevc" | "fixedH264" | "softwareX265" | "softwareH264" | "none") => `${hw} — ${t(`recommend.${k}`)}`;
+  if (info.hwHevc && info.hasVmaf) return { settings: { encodeMode: "auto", codec: "hevc_videotoolbox" }, summary: sum("autoHevc") };
+  if (info.hwHevc) return { settings: { encodeMode: "fixed", codec: "hevc_videotoolbox" }, summary: sum("fixedHevc") };
+  if (info.hwH264 ?? false) return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: sum("fixedH264") };
+  if (info.x265 ?? true) return { settings: { encodeMode: "software", codec: "libx265" }, summary: sum("softwareX265") };
+  if (info.x264 ?? true) return { settings: { encodeMode: "fixed", codec: "libx264" }, summary: sum("softwareH264") };
+  return { settings: { encodeMode: "fixed", codec: "h264_videotoolbox" }, summary: sum("none") };
 }

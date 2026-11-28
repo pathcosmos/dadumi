@@ -1,13 +1,8 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { checkRows, worstLevel, type CheckReport, type Level } from "../core/selfCheck";
 
 const MARK: Record<Level, string> = { ok: "✓", info: "–", warn: "!", fail: "✕" };
-const HEAD: Record<Level, string> = {
-  ok: "모든 구성요소가 정상입니다",
-  info: "사용할 수 있습니다 (일부 기능은 이 Mac에서 꺼짐)",
-  warn: "사용할 수 있지만 확인할 것이 있습니다",
-  fail: "이대로는 인코딩할 수 없습니다",
-};
 
 /** 환경 점검 결과 창. 첫 실행 때와 문제가 있을 때 자동으로, 그 밖에는 도움말 메뉴에서 연다. */
 export function SelfCheck({
@@ -25,6 +20,7 @@ export function SelfCheck({
   onApplyRecommend: () => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("queue");
   useEffect(() => {
     const k = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", k);
@@ -36,11 +32,11 @@ export function SelfCheck({
 
   return (
     <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal check" role="dialog" aria-label="환경 점검" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal check" role="dialog" aria-label={t("selfCheck.title")} onMouseDown={(e) => e.stopPropagation()}>
         <div className="panel-head">
-          <b>환경 점검</b>
-          <span className={`small ${worst ?? "dim"}`}>{running || !worst ? "점검 중…" : HEAD[worst]}</span>
-          <button onClick={onClose} aria-label="닫기">×</button>
+          <b>{t("selfCheck.title")}</b>
+          <span className={`small ${worst ?? "dim"}`}>{running || !worst ? t("selfCheck.running") : t(`selfCheck.head.${worst}`)}</span>
+          <button onClick={onClose} aria-label={t("selfCheck.close")}>×</button>
         </div>
         <ul className="checkrows">
           {rows.map((r) => (
@@ -56,12 +52,10 @@ export function SelfCheck({
             <li className={perf.step ? "info" : "ok"}>
               <span className="mark">{perf.step ? "…" : MARK.ok}</span>
               <div>
-                <div><b>인코딩 성능</b> <span className="small dim">{perf.step ? `측정 중 (20초쯤) — ${perf.step}` : perf.text}</span></div>
+                <div><b>{t("selfCheck.perf.title")}</b> <span className="small dim">{perf.step ? t("selfCheck.perf.measuring", { step: perf.step }) : perf.text}</span></div>
                 {!perf.step && perf.split !== null && (
                   <div className="small hint">
-                    {perf.split > 1
-                      ? `이 Mac은 ${perf.split}개로 나눠 동시에 인코딩하는 쪽이 빠릅니다. 큐에 넣을 때 원본에 맞춰 자동으로 고릅니다.`
-                      : "이 Mac은 나누지 않고 한 번에 인코딩하는 쪽이 빠릅니다."}
+                    {perf.split > 1 ? t("selfCheck.perf.splitFaster", { count: perf.split }) : t("selfCheck.perf.wholeFaster")}
                   </div>
                 )}
               </div>
@@ -71,13 +65,13 @@ export function SelfCheck({
         {modeProblem && (
           <div className="checkfix">
             <span className="small warn">{modeProblem.split(" — ")[0]}</span>
-            <button onClick={onApplyRecommend}>추천 설정 적용</button>
+            <button onClick={onApplyRecommend}>{t("selfCheck.applyRecommend")}</button>
           </div>
         )}
         <div className="checkfoot">
           <span className="small dim mono" title={report?.ffmpegPath}>{report ? report.ffmpegPath.replace(/^.*\/Contents\//, "Dadumi.app/Contents/") : ""}</span>
-          <button onClick={onRerun} disabled={running || !!perf.step}>다시 점검</button>
-          <button onClick={onClose}>닫기</button>
+          <button onClick={onRerun} disabled={running || !!perf.step}>{t("selfCheck.rerun")}</button>
+          <button onClick={onClose}>{t("selfCheck.close")}</button>
         </div>
       </div>
     </div>

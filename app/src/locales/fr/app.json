@@ -1,0 +1,138 @@
+{
+  "untitled": "Sans titre",
+  "cancel": "Annuler",
+  "noCorrection": "Aucune correction",
+  "thisCompound": "ce clip composé",
+  "thisFile": "ce fichier",
+  "filter": {
+    "project": "Projet Dadumi",
+    "video": "Vidéo",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Les modifications du projet actuel n'ont pas été enregistrées dans un fichier. Ouvrir quand même un autre projet ?",
+      "ok": "Ouvrir"
+    },
+    "new": {
+      "message": "Les modifications du projet actuel n'ont pas été enregistrées dans un fichier. Commencer quand même un nouveau projet ?",
+      "ok": "Nouveau projet"
+    }
+  },
+  "project": {
+    "opened": "Projet ouvert : {{name}}",
+    "saved": "Projet enregistré : {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} fichier",
+    "files_many": "{{count}} fichiers",
+    "files_other": "{{count}} fichiers",
+    "pieces_one": "{{count}} segment",
+    "pieces_many": "{{count}} segments",
+    "pieces_other": "{{count}} segments",
+    "summary": "{{name}} : {{files}} · {{pieces}} · durée {{length}}",
+    "styleInherit": "Le style de couleur défini sur les fichiers membres ({{style}}) est conservé.",
+    "styleDropped": "Les fichiers membres avaient chacun un style de couleur différent ; ces styles sont abandonnés et le réglage du projet s'applique.",
+    "styleProject": "Le style de couleur suit le réglage du projet.",
+    "bulletUnit": "• Il apparaît comme un seul clip dans la liste de gauche ; l'ordre, le retrait et la correction colorimétrique le traitent comme une seule unité.",
+    "bulletColor": "• La correction colorimétrique utilise une seule valeur, analysée sur l'ensemble des fichiers membres. {{styleNote}}",
+    "bulletEdit": "• Vous pouvez toujours scinder, supprimer et raccourcir à l'intérieur du clip composé.",
+    "bulletFinal": "• Un clip composé ne peut pas être redécomposé en fichiers séparés. Seul celui que vous venez de créer peut être annulé avec Annuler (⌘Z), et plus du tout une fois le projet fermé puis rouvert.",
+    "title": "Créer un clip composé",
+    "ok": "Créer le clip composé",
+    "made": "{{name}} créé — une seule ligne dans la liste de gauche, avec une seule valeur de correction colorimétrique"
+  },
+  "shortcuts": {
+    "title": "Raccourcis et astuces de Dadumi",
+    "body": "Montage (timeline)\n  B  Scinder à la tête de lecture (lame)\n  Clic sur un segment  Sélectionner · Shift/⌘-clic  Sélection multiple · Clic droit  Menu\n  Delete  Supprimer les segments sélectionnés (la suite se décale)\n  Faire glisser une extrémité d'un segment  Raccourcir\n  I / O  Début/fin de plage → couper la plage\n  Esc  Désélectionner · ⌘Z / ⇧⌘Z  Annuler / Rétablir\n\nLecture\n  Space  Lecture/Pause · ←/→  Une image · Shift+←/→  5 secondes · Home/End  Début/Fin\n\nFichiers et encodage\n  ⌘N Nouveau projet · ⌘O Ouvrir · ⌘S Enregistrer · ⇧⌘I Ajouter une vidéo · ⇧⌘M Ajouter de la musique · ⌘E Ajouter à la file\n\nClip composé : regroupe les segments choisis (même issus de plusieurs fichiers) en un seul clip. Il occupe une seule ligne dans la liste de gauche et n'a qu'une valeur de correction colorimétrique.\n  Vous pouvez toujours y scinder et supprimer ; relancer « Créer un clip composé » réunit les segments scindés.\n  C'est une fusion définitive en vue de l'encodage, qui ne peut pas être défaite plus tard (une confirmation vous est d'abord demandée)."
+  },
+  "color": {
+    "none": "Couleur : aucune correction ({{scope}})",
+    "lut": "Couleur : LUT {{file}}",
+    "lutMissing": "Couleur : choisissez un fichier LUT",
+    "analyzing": "Couleur : analyse…",
+    "failed": "Couleur : échec de l'analyse (encodage sans correction)",
+    "waiting": "Couleur : en attente d'analyse",
+    "summary": "Couleur ({{style}}) : {{desc}}",
+    "summaryScoped": "Couleur ({{style}} · {{scope}}) : {{desc}}",
+    "sky": " · ciel renforcé",
+    "waitingCount_one": " ({{count}} en attente d'analyse)",
+    "waitingCount_many": " ({{count}} en attente d'analyse)",
+    "waitingCount_other": " ({{count}} en attente d'analyse)"
+  },
+  "error": {
+    "nothingToCompare": "Aucune vidéo à comparer",
+    "colorNotReady": "L'analyse colorimétrique de ce fichier n'est pas encore terminée. Réessayez dans un instant",
+    "missingFiles_one": "{{count}} fichier source introuvable : {{files}} — connectez le disque ou remplacez-le avec « Reconnecter »",
+    "missingFiles_many": "{{count}} fichiers sources introuvables : {{files}} — connectez le disque ou remplacez-les avec « Reconnecter »",
+    "missingFiles_other": "{{count}} fichiers sources introuvables : {{files}} — connectez le disque ou remplacez-les avec « Reconnecter »",
+    "benchFailed": "Échec de la mesure des performances d'encodage : {{error}}",
+    "checkFailed": "Échec de la vérification du système : {{error}}",
+    "noOutputDir": "Choisissez un dossier de sortie",
+    "sameAsSource": "Le fichier de sortie a le même chemin qu'une vidéo source",
+    "alreadyQueued": "Une tâche avec le même chemin de sortie est déjà dans la file",
+    "stoppedAfter_one": "Arrêt après l'ajout de {{count}} tâche : {{error}}",
+    "stoppedAfter_many": "Arrêt après l'ajout de {{count}} tâches : {{error}}",
+    "stoppedAfter_other": "Arrêt après l'ajout de {{count}} tâches : {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Mesure des performances d'encodage en cours. L'encodage démarrera dès qu'elle sera terminée (moins de 20 secondes)",
+    "notQueued": "Non ajouté à la file",
+    "queued": "Ajouté à la file : {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "{{count}} tâche ajoutée à la file{{note}}{{hint}}",
+    "queuedMany_many": "{{count}} tâches ajoutées à la file{{note}}{{hint}}",
+    "queuedMany_other": "{{count}} tâches ajoutées à la file{{note}}{{hint}}",
+    "pressStart": " — cliquez sur « Lancer l'encodage » dans l'onglet File d'encodage",
+    "presetSaved": "Préréglage enregistré : {{name}}",
+    "followProject": "{{name}} : suit le réglage du projet",
+    "styleSelection_one": "{{count}} clip dans la sélection : {{label}}",
+    "styleSelection_many": "{{count}} clips dans la sélection : {{label}}",
+    "styleSelection_other": "{{count}} clips dans la sélection : {{label}}",
+    "styleClip": "{{name}} : {{label}} ({{scope}} uniquement)",
+    "styleAll": "Style de couleur (tout) : {{label}}",
+    "alreadyEnqueueing": "Ajout déjà en cours. Attendez la fin ou annulez, puis réessayez"
+  },
+  "speed": {
+    "why": {
+      "probe": "mesure directe",
+      "profileProbe": "profil de l'appareil + vérification de la source",
+      "profile": "profil de l'appareil",
+      "history": "vitesse réelle des tâches précédentes"
+    },
+    "probeFailed": " · échec de la mesure de vitesse ({{error}}), encodage en une seule fois",
+    "busyNoRecord": " · un encodage est en cours et aucun historique n'existe pour ces réglages : encodage en une seule fois",
+    "internalDisk": "disque interne",
+    "where": "Source {{src}} → sortie {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · ce Mac : décodeur {{dec}}×, encodeur {{enc}}× (4K60)",
+    "parallelNote": " · divisé en {{split}} parties encodées simultanément (environ {{pct}} % plus rapide d'après {{why}}, qualité identique)",
+    "otherNote": " · {{label}} (environ {{pct}} % plus rapide)"
+  },
+  "enqueueEach": {
+    "message_one": "Ajouter {{count}} tâche à la file pour que {{count}} clip (fichier ou clip composé) soit encodé séparément ?\n(Même musique et mêmes réglages de sortie ; dans la règle de nom de fichier, {name} devient le nom du premier fichier de chaque clip)",
+    "message_many": "Ajouter {{count}} tâches à la file pour que {{count}} clips (fichiers ou clips composés) soient encodés chacun séparément ?\n(Même musique et mêmes réglages de sortie ; dans la règle de nom de fichier, {name} devient le nom du premier fichier de chaque clip)",
+    "message_other": "Ajouter {{count}} tâches à la file pour que {{count}} clips (fichiers ou clips composés) soient encodés chacun séparément ?\n(Même musique et mêmes réglages de sortie ; dans la règle de nom de fichier, {name} devient le nom du premier fichier de chaque clip)",
+    "title": "Ajouter chaque clip séparément à la file",
+    "ok": "Ajouter"
+  },
+  "exit": {
+    "message": "Une tâche est en cours d'encodage. Si vous quittez maintenant, les tâches en cours s'arrêtent et les fichiers inachevés sont supprimés.",
+    "title": "Quitter Dadumi",
+    "ok": "Quitter",
+    "cancel": "Poursuivre l'encodage"
+  },
+  "notify": {
+    "done": "Encodage terminé",
+    "failed": "Échec de l'encodage",
+    "allDone": "Toutes les tâches de la file sont terminées"
+  },
+  "tabs": {
+    "settings": "Sortie",
+    "queue": "File d'encodage",
+    "waiting_one": "{{count}} en attente",
+    "waiting_many": "{{count}} en attente",
+    "waiting_other": "{{count}} en attente",
+    "waitingTitle": "Cliquez sur « Lancer l'encodage » pour commencer"
+  }
+}

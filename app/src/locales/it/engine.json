@@ -1,0 +1,84 @@
+{
+  "duration": {
+    "sec": "{{s}} s",
+    "min": "{{m}} min",
+    "hourMin": "{{h}} h {{m}} min"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Intervallo non valido: {{path}} {{start}}-{{end}}",
+    "outOfRange": "L'intervallo supera la durata dell'originale: {{path}} {{start}}-{{end}} (durata {{duration}})"
+  },
+  "build": {
+    "noClips": "Non ci sono clip",
+    "noAudioInMerged": "Impossibile aggiungere l'audio a un comando unito",
+    "cannotMerge": "Questi comandi non possono essere uniti (l'inizio è diverso)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Gli encoder hardware non supportano la codifica multi-passaggio, quindi verrà codificato in 1 passaggio",
+    "colorPending_one": "{{count}} file non ha completato l'analisi del colore e verrà codificato senza correzione",
+    "colorPending_many": "{{count}} file non hanno completato l'analisi del colore e verranno codificati senza correzione",
+    "colorPending_other": "{{count}} file non hanno completato l'analisi del colore e verranno codificati senza correzione",
+    "noLut": "Nessun file LUT impostato, quindi verrà codificato senza correzione colore",
+    "musicShort": "La musica è più corta del video ({{total}} s) di {{silence}} s, quindi la fine sarà muta (attiva la ripetizione per riempirla)",
+    "noMusic": "Non c'è musica, quindi il video sarà muto (per usare l'audio originale, attiva \"Mantieni audio originale\" nel pannello Musica)",
+    "loudnessUnknown_one": "{{count}} brano non ha ancora il volume misurato e verrà aggiunto senza livellamento",
+    "loudnessUnknown_many": "{{count}} brani non hanno ancora il volume misurato e verranno aggiunti senza livellamento",
+    "loudnessUnknown_other": "{{count}} brani non hanno ancora il volume misurato e verranno aggiunti senza livellamento",
+    "keepNoAudio": "È impostato di mantenere l'audio originale, ma nessuno dei clip originali ha audio"
+  },
+  "auto": {
+    "preparing": "Preparazione dell'analisi della qualità…",
+    "progress": "Analisi della qualità… tentativo {{tried}} (q {{q}}) · campione {{i}}/{{n}}",
+    "floor": "Qualità automatica: anche la qualità più bassa (q {{q}}) potrebbe superare il limite di {{cap}} Mbps",
+    "resultCap": "Qualità automatica: q {{q}} · circa {{mbps}} Mbps · VMAF {{vmaf}} (limitata dal tetto di {{cap}} Mbps)",
+    "resultTarget": "Qualità automatica: q {{q}} · circa {{mbps}} Mbps · VMAF {{vmaf}} (obiettivo raggiunto)",
+    "noSamples": "Non c'è nessun intervallo da usare per l'analisi della qualità",
+    "cancelled": "Annullato",
+    "sampleEncodeFailed": "Codifica del campione non riuscita: {{output}}",
+    "vmafFailed": "Misurazione della qualità (VMAF) non riuscita: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Creazione di un video di prova",
+    "makeFailed": "Impossibile creare il video di prova: {{output}}",
+    "encoders_one": "{{count}} encoder alla volta",
+    "encoders_many": "{{count}} encoder alla volta",
+    "encoders_other": "{{count}} encoder alla volta",
+    "decoders_one": "{{count}} decoder alla volta",
+    "decoders_many": "{{count}} decoder alla volta",
+    "decoders_other": "{{count}} decoder alla volta",
+    "profile": "Decoder {{dec1}} (2 insieme {{dec2}}) · Encoder {{enc1}} (2 insieme {{enc2}}, 3 insieme {{enc3}}) — per 4K 60 fps"
+  },
+  "plan": {
+    "noLongSegment": "Non c'è nessun intervallo abbastanza lungo da misurare",
+    "single": "Impostazioni attuali · codifica in un'unica volta",
+    "singleDetail": "Dall'inizio alla fine senza dividere",
+    "parallel_one": "Impostazioni attuali · dividi in {{count}} parte e codifica insieme",
+    "parallel_many": "Impostazioni attuali · dividi in {{count}} parti e codifica insieme",
+    "parallel_other": "Impostazioni attuali · dividi in {{count}} parti e codifica insieme",
+    "parallelDetail": "Usa insieme gli encoder hardware per codificare le parti, poi le unisce. Stesse impostazioni, stessa qualità",
+    "fixed": "Bitrate fisso di {{mbps}} Mbps invece della qualità automatica",
+    "fixedDetail": "Salta la codifica di prova (analisi della qualità) iniziale. La qualità non si adatterà a ogni scena"
+  },
+  "speedDialog": {
+    "aria": "Scegli la velocità di codifica",
+    "title": "Si può codificare più velocemente",
+    "close": "Chiudi",
+    "default": "Predefinito",
+    "faster": "{{d}} più veloce",
+    "slower": "{{d}} più lento",
+    "changesLook": "Cambia il risultato",
+    "sameQuality": "Stessa qualità",
+    "about": "Circa {{d}}",
+    "speedX": "Velocità {{n}}×",
+    "foot": "Calcolato in base a quanto appena misurato su questo Mac (inclusi i tempi di analisi e unione). Il predefinito è l'opzione più veloce a parità di qualità.",
+    "cancel": "Annulla",
+    "add": "Aggiungi alla coda"
+  }
+}

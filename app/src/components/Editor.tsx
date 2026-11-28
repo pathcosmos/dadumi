@@ -6,6 +6,7 @@ import { firstSong, layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
+import { useTranslation } from "react-i18next";
 
 const FRAME = 1 / 30;
 /** 미리보기 플레이어 수: 지금 조각 + 앞뒤 조각을 미리 열어 둔다 (파일 경계에서 끊김 없이) */
@@ -68,6 +69,8 @@ type Trim = { i: number; edge: "start" | "end"; x0: number; delta: number };
  */
 export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(props, ref) {
   const { clips, music, musicRepeat, missing, seek, onSplit, onDeletePieces, onMergePieces, onCutRange, onTrim } = props;
+  // t는 재생 위치(초)로 쓰므로 번역 함수는 tl
+  const { t: tl } = useTranslation("editor");
   const { blocks, total } = useMemo(() => timeline(clips), [clips]);
   const ruler = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
@@ -437,17 +440,17 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   if (!blocks.length)
     return (
       <div className="player placeholder dim">
-        영상 파일을 끌어다 놓거나 "파일 추가"를 누르면 순서대로 이어 붙은 타임라인이 만들어집니다.
+        {tl("editor.emptyLine1")}
         <br />
-        가위(B)로 나누고, 조각을 골라 Delete로 지우면 앞뒤가 자동으로 붙습니다.
+        {tl("editor.emptyLine2")}
       </div>
     );
   if (missingNames.length)
     return (
       <div className="player placeholder">
-        원본 파일을 찾을 수 없습니다: {missingNames.join(", ")}
+        {tl("editor.missingLine1", { names: missingNames.join(", ") })}
         <br />
-        외장 드라이브를 연결하거나 왼쪽 목록에서 "다시 연결"을 눌러 주세요. 편집 내용은 그대로 유지됩니다.
+        {tl("editor.missingLine2")}
       </div>
     );
 
@@ -511,54 +514,54 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
         })}
       </div>
       <div className="controls">
-        <span className="transport" role="group" aria-label="재생 조작">
-          <button className="icon" onClick={actions.goStart} title="처음으로 (Home)" aria-label="처음으로">
+        <span className="transport" role="group" aria-label={tl("editor.transport")}>
+          <button className="icon" onClick={actions.goStart} title={tl("editor.goStartTip")} aria-label={tl("editor.goStart")}>
             <svg viewBox="0 0 16 16" aria-hidden><rect x="2.5" y="3" width="2" height="10" rx="0.6" /><path d="M13 3.6v8.8a.6.6 0 0 1-.92.5L5.6 8.5a.6.6 0 0 1 0-1l6.48-4.4a.6.6 0 0 1 .92.5z" /></svg>
           </button>
-          <button className="icon play" onClick={togglePlay} title="재생 / 일시정지 (Space)" aria-label={playing ? "일시정지" : "재생"}>
+          <button className="icon play" onClick={togglePlay} title={tl("editor.playTip")} aria-label={playing ? tl("editor.pause") : tl("editor.play")}>
             {playing ? (
               <svg viewBox="0 0 16 16" aria-hidden><rect x="3.5" y="2.5" width="3" height="11" rx="0.8" /><rect x="9.5" y="2.5" width="3" height="11" rx="0.8" /></svg>
             ) : (
               <svg viewBox="0 0 16 16" aria-hidden><path d="M4.5 2.9v10.2a.7.7 0 0 0 1.06.6l8.1-5.1a.7.7 0 0 0 0-1.2l-8.1-5.1a.7.7 0 0 0-1.06.6z" /></svg>
             )}
           </button>
-          <button className="icon" onClick={actions.goEnd} title="끝으로 (End)" aria-label="끝으로">
+          <button className="icon" onClick={actions.goEnd} title={tl("editor.goEndTip")} aria-label={tl("editor.goEnd")}>
             <svg viewBox="0 0 16 16" aria-hidden><rect x="11.5" y="3" width="2" height="10" rx="0.6" /><path d="M3 3.6v8.8a.6.6 0 0 0 .92.5l6.48-4.4a.6.6 0 0 0 0-1L3.92 3.1a.6.6 0 0 0-.92.5z" /></svg>
           </button>
         </span>
         <span className="mono">{formatTime(t)} / {formatTime(total)}</span>
-        <button onClick={actions.split} title="재생 위치에서 조각을 둘로 나눕니다 (B)">✂ 자르기</button>
-        <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title="선택한 조각을 지우고 뒤를 앞으로 당깁니다 (Delete)">
-          {nPicked > 1 ? `조각 ${nPicked}개 삭제` : "조각 삭제"}
+        <button onClick={actions.split} title={tl("editor.splitTip")}>✂ {tl("editor.split")}</button>
+        <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title={tl("editor.deleteTip")}>
+          {nPicked > 1 ? tl("editor.deletePieces", { count: nPicked }) : tl("editor.deletePiece")}
         </button>
-        <button onClick={actions.mergeSelected} disabled={!nPicked} title="선택한 조각(여러 파일도)을 하나의 컴파운드 클립으로 묶습니다. 묶은 뒤에는 풀 수 없습니다(만들기 전에 확인을 받습니다)">컴파운드 만들기</button>
-        <button onClick={props.onMergeAll} disabled={!props.canMergeAll} title="타임라인 전체를 컴파운드 클립 하나로 묶습니다. 묶은 뒤에는 풀 수 없습니다(만들기 전에 확인을 받습니다)">전체를 컴파운드로</button>
+        <button onClick={actions.mergeSelected} disabled={!nPicked} title={tl("editor.makeCompoundTip")}>{tl("editor.makeCompound")}</button>
+        <button onClick={props.onMergeAll} disabled={!props.canMergeAll} title={tl("editor.compoundAllTip")}>{tl("editor.compoundAll")}</button>
         {props.colorMode === "auto" && (
-          <label className="small check inline" title="CSS로 대략 보여 주는 미리보기입니다 (인코딩 결과와 완전히 같지는 않음)">
+          <label className="small check inline" title={tl("editor.previewTip")}>
             <input type="checkbox" checked={preview} onChange={(e) => setPreview(e.target.checked)} />
-            보정 미리보기
+            {tl("editor.preview")}
           </label>
         )}
         {props.colorMode === "auto" && (
-          <button onClick={() => { video.current?.pause(); props.onCompareColor(); }} title="지금 장면을 스타일별로 실제 렌더해 비교하고 고릅니다">색 스타일 비교…</button>
+          <button onClick={() => { video.current?.pause(); props.onCompareColor(); }} title={tl("editor.compareTip")}>{tl("editor.compare")}</button>
         )}
         <span className="hint">
-          {curUnit?.compound ? `${curUnit.name} · ${curClip.name}` : curClip.name} · 원본 {formatTime(Math.min(cur.end, cur.start + (t - cur.offset)))}
-          {range ? ` · 범위 ${formatTime(range.a)}→${formatTime(range.b)}` : markIn != null ? ` · 시작점 ${formatTime(markIn)}` : ""}
+          {curUnit?.compound ? `${curUnit.name} · ${curClip.name}` : curClip.name} · {tl("editor.source", { time: formatTime(Math.min(cur.end, cur.start + (t - cur.offset))) })}
+          {range ? ` · ${tl("editor.range", { a: formatTime(range.a), b: formatTime(range.b) })}` : markIn != null ? ` · ${tl("editor.markIn", { time: formatTime(markIn) })}` : ""}
         </span>
       </div>
       <div className={`tl ${scrubbing ? "scrubbing" : ""}`}>
-        <div className="tl-label dim small">시간</div>
-        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} title="클릭하거나 누른 채 끌어서 이동">
+        <div className="tl-label dim small">{tl("editor.trackTime")}</div>
+        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} title={tl("editor.scrubTip")}>
           {boundaries(blocks).map((x, i) => <div key={i} className={`cbound ${x.kind}`} style={{ left: pct(x.at) }} />)}
           {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
-        <div className="tl-label dim small">영상</div>
+        <div className="tl-label dim small">{tl("editor.trackVideo")}</div>
         <div
           className="ctrack"
           ref={track}
-          aria-label="영상 트랙"
+          aria-label={tl("editor.videoTrack")}
           onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
         >
           {unitInfo.spans.map((sp) => (
@@ -574,11 +577,11 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
               <div
                 key={i}
                 role="button"
-                aria-label={`조각 ${i + 1}: ${c.name} ${formatTime(b.start)}~${formatTime(b.end)}`}
+                aria-label={tl("editor.pieceAria", { n: i + 1, name: c.name, start: formatTime(b.start), end: formatTime(b.end) })}
                 aria-pressed={picked.has(i)}
                 className={`cpiece ${ui?.compound ? "in-comp" : ""} ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
                 style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(ui?.index ?? 0) }}
-                title={`${ui?.compound ? `${ui.name} · ` : ""}${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n클릭: 선택 · 누른 채 좌우로 끌기: 이동 · Shift/⌘ 클릭: 여러 개 · 우클릭: 메뉴 · 양 끝을 끌어 다듬기`}
+                title={`${ui?.compound ? `${ui.name} · ` : ""}${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n${tl("editor.pieceHelp")}`}
                 onMouseDown={(e) => {
                   pickPiece(e, i);
                   startScrub(e, track.current!);
@@ -592,15 +595,15 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           })}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
-        <div className="tl-label dim small" title={props.keepOriginal ? "결과에는 원본 영상 소리도 함께 섞여 들어갑니다" : undefined}>음악</div>
-        <div className="mtrack" aria-label="음악 트랙" onMouseDown={(e) => startScrub(e, e.currentTarget)}>
-          {music.length === 0 && <span className="empty small">{props.keepOriginal ? "음악 없음 — 원본 소리만" : "음악 없음 — 무음으로 출력"}</span>}
+        <div className="tl-label dim small" title={props.keepOriginal ? tl("editor.keepOriginalTip") : undefined}>{tl("editor.trackMusic")}</div>
+        <div className="mtrack" aria-label={tl("editor.musicTrack")} onMouseDown={(e) => startScrub(e, e.currentTarget)}>
+          {music.length === 0 && <span className="empty small">{props.keepOriginal ? tl("editor.noMusicKeep") : tl("editor.noMusicSilent")}</span>}
           {musicLayout.placements.map((p, i) => (
             <div
               key={i}
               className={`mpiece ${p.round > 0 ? "repeat" : ""} ${p.cut ? "cut" : ""}`}
               style={{ left: pct(p.offset), width: pct(p.length) }}
-              title={`${music[p.index].name}${p.round > 0 ? ` (반복 ${p.round + 1}회차)` : ""}${p.cut ? " — 영상 끝에서 잘림" : ""}`}
+              title={`${music[p.index].name}${p.round > 0 ? ` (${tl("editor.repeatRound", { n: p.round + 1 })})` : ""}${p.cut ? ` — ${tl("editor.cutAtEnd")}` : ""}`}
             >
               {props.peaks?.[music[p.index].path] && (
                 <Wave peaks={props.peaks[music[p.index].path]} dur={music[p.index].duration} from={0} len={p.length} />
@@ -612,18 +615,18 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
             const { fadeIn, fadeOut } = musicFades({ musicFadeInSec: props.musicFadeIn, musicFadeOutSec: props.musicFadeOut }, total);
             return (
               <>
-                {fadeIn > 0 && <div className="mfade in" style={{ left: 0, width: pct(fadeIn) }} title={`페이드인 ${fadeIn.toFixed(1)}초`} />}
-                {fadeOut > 0 && <div className="mfade out" style={{ left: pct(total - fadeOut), width: pct(fadeOut) }} title={`페이드아웃 ${fadeOut.toFixed(1)}초`} />}
+                {fadeIn > 0 && <div className="mfade in" style={{ left: 0, width: pct(fadeIn) }} title={tl("editor.fadeIn", { sec: fadeIn.toFixed(1) })} />}
+                {fadeOut > 0 && <div className="mfade out" style={{ left: pct(total - fadeOut), width: pct(fadeOut) }} title={tl("editor.fadeOut", { sec: fadeOut.toFixed(1) })} />}
               </>
             );
           })()}
           {musicLayout.silence > 0.05 && music.length > 0 && (
-            <div className="msilence" style={{ left: pct(total - musicLayout.silence), width: pct(musicLayout.silence) }}><span>무음</span></div>
+            <div className="msilence" style={{ left: pct(total - musicLayout.silence), width: pct(musicLayout.silence) }}><span>{tl("editor.silence")}</span></div>
           )}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
       </div>
-      {trim && <div className="small accent">다듬는 중: {trim.delta >= 0 ? "+" : ""}{trim.delta.toFixed(2)}초</div>}
+      {trim && <div className="small accent">{tl("editor.trimming", { delta: `${trim.delta >= 0 ? "+" : ""}${trim.delta.toFixed(2)}` })}</div>}
       {menu && (
         <div
           ref={menuEl}
@@ -632,18 +635,18 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           style={{ left: menuPos?.left ?? menu.x, top: menuPos?.top ?? menu.y, visibility: menuPos ? undefined : "hidden" }}
           onMouseDown={(e) => e.stopPropagation()}
         >
-          {menuItem("재생 위치에서 자르기", "B", actions.split)}
-          {menuItem(nPicked > 1 ? `선택한 조각 ${nPicked}개 삭제` : "선택한 조각 삭제", "Delete", actions.deleteSelected, !nPicked)}
+          {menuItem(tl("editor.menu.split"), "B", actions.split)}
+          {menuItem(nPicked > 1 ? tl("editor.menu.deletePieces", { count: nPicked }) : tl("editor.menu.deletePiece"), "Delete", actions.deleteSelected, !nPicked)}
           <hr />
-          {menuItem("선택한 조각으로 컴파운드 만들기", "", actions.mergeSelected, !nPicked)}
-          {menuItem("전체를 컴파운드로", "", props.onMergeAll, !props.canMergeAll)}
+          {menuItem(tl("editor.menu.makeCompound"), "", actions.mergeSelected, !nPicked)}
+          {menuItem(tl("editor.compoundAll"), "", props.onMergeAll, !props.canMergeAll)}
           <hr />
-          {menuItem("모든 조각 선택", "⌘A", actions.selectAll)}
-          {menuItem("선택 해제", "Esc", actions.clearSelection, !nPicked)}
+          {menuItem(tl("editor.menu.selectAll"), "⌘A", actions.selectAll)}
+          {menuItem(tl("editor.menu.clearSelection"), "Esc", actions.clearSelection, !nPicked)}
           {props.colorMode !== "none" && (
             <>
               <hr />
-              {menuItem(nPicked ? "선택한 조각의 색 스타일…" : "색 스타일 비교…", "", props.onCompareColor)}
+              {menuItem(nPicked ? tl("editor.menu.styleForSelection") : tl("editor.compare"), "", props.onCompareColor)}
             </>
           )}
         </div>

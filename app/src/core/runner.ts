@@ -3,6 +3,9 @@ import { buildParallel, canSplit, type ParallelPlan } from "./parallel";
 import { parseVmaf, pickSamples, sampleEncodeArgs, sampleVmafArgs, searchQuality, type Evaluation } from "./calibrate";
 import * as Q from "./queue";
 import type { Project } from "./project";
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 export interface ProgressEvent {
   jobId: string;
@@ -193,16 +196,17 @@ export class QueueRunner {
       let project = this.q.find((j) => j.id === id)!.project;
       const oq = project.output.autoQuality;
       if (oq && project.output.vtQuality === undefined) {
-        this.q = Q.setJob(this.q, id, { phase: "analyzing", note: "화질 분석 준비 중…" });
+        this.q = Q.setJob(this.q, id, { phase: "analyzing", note: t("auto.preparing") });
         await this.commit();
         const choice = await this.calibrate(id, project);
         if (!this.isRunning(id)) return this.finishAborted(id); // 분석 중 취소됨
         project = { ...project, output: { ...project.output, vtQuality: choice.q } };
         const note =
           choice.reason === "floor"
-            ? `자동 화질: 가장 낮은 품질(q ${choice.q})도 상한 ${oq.capMbps}Mbps를 넘을 수 있습니다`
-            : `자동 화질: q ${choice.q} · 예상 ${Math.round(choice.mbps ?? 0)}Mbps · VMAF ${(choice.vmaf ?? 0).toFixed(1)}` +
-              (choice.reason === "cap" ? ` (상한 ${oq.capMbps}Mbps에 걸림)` : " (목표 달성)");
+            ? t("auto.floor", { q: choice.q, cap: oq.capMbps })
+            : t(choice.reason === "cap" ? "auto.resultCap" : "auto.resultTarget", {
+                q: choice.q, mbps: Math.round(choice.mbps ?? 0), vmaf: (choice.vmaf ?? 0).toFixed(1), cap: oq.capMbps,
+              });
         this.q = Q.setJob(this.q, id, { project, note });
       }
       this.q = Q.setJob(this.q, id, { phase: "encoding", encodeStartedAt: this.now() });
@@ -227,10 +231,14 @@ export class QueueRunner {
     }
   }
 
-  /** "분석 중…" 같은 진행 메모가 실패/취소 뒤에 남지 않게 지운다 (분석 결과 메모는 유지) */
+  /**
+   * "분석 중…" 같은 진행 메모가 실패/취소 뒤에 남지 않게 지운다 (분석 결과 메모는 유지).
+   * 언어와 상관없이 단계로 판단한다: 분석 단계(analyzing)의 메모는 진행 메모, 결과 메모는 encoding으로 바뀔 때 함께 붙는다.
+   * 예전에 저장된 한국어 진행 메모도 지운다.
+   */
   private clearProgressNote(id: string): void {
     const j = this.q.find((x) => x.id === id);
-    if (j?.note?.startsWith("화질 분석")) this.q = Q.setJob(this.q, id, { note: undefined });
+    if (j?.note && (j.phase === "analyzing" || j.note.startsWith("화질 분석"))) this.q = Q.setJob(this.q, id, { note: undefined });
   }
 
   /** 취소된 작업의 마무리: 종료 시각을 기록하고 다음 작업으로 */
@@ -246,7 +254,7 @@ export class QueueRunner {
     const o = project.output;
     const aq = o.autoQuality!;
     const samples = pickSamples(project);
-    if (!samples.length) throw new Error("화질 분석에 쓸 구간이 없습니다");
+    if (!samples.length) throw new Error(t("auto.noSamples"));
     const tmp = await this.be.tempDir();
     let tried = 0;
     const evaluate = async (q: number): Promise<Evaluation> => {
@@ -254,17 +262,17 @@ export class QueueRunner {
       let mb = 0;
       let vm = 0;
       for (const [i, s] of samples.entries()) {
-        if (!this.isRunning(id)) throw new Error("취소됨");
-        this.q = Q.setJob(this.q, id, { note: `화질 분석 중… 시험 ${tried}회차 (q ${q}) · 샘플 ${i + 1}/${samples.length}` });
+        if (!this.isRunning(id)) throw new Error(t("auto.cancelled"));
+        this.q = Q.setJob(this.q, id, { note: t("auto.progress", { tried, q, i: i + 1, n: samples.length }) });
         await this.commit();
         const out = `${tmp}/cal-${id}-${i}.mp4`;
         try {
           const enc = await this.be.runFfmpeg(id, sampleEncodeArgs(s, q, o, out));
-          if (!enc.ok) throw new Error(`샘플 인코딩 실패: ${enc.output.slice(-300)}`);
+          if (!enc.ok) throw new Error(t("auto.sampleEncodeFailed", { output: enc.output.slice(-300) }));
           mb += ((await this.be.fileSize(out)) * 8) / s.duration / 1e6;
           const cmp = await this.be.runFfmpeg(id, sampleVmafArgs(s, o, out));
           const v = parseVmaf(cmp.output);
-          if (!cmp.ok || v === null) throw new Error(`화질(VMAF) 측정 실패: ${cmp.output.slice(-300)}`);
+          if (!cmp.ok || v === null) throw new Error(t("auto.vmafFailed", { output: cmp.output.slice(-300) }));
           vm += v;
         } finally {
           await this.be.removeFile(out).catch(() => undefined);

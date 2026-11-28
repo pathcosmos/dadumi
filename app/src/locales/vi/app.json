@@ -1,0 +1,120 @@
+{
+  "untitled": "Không có tiêu đề",
+  "cancel": "Hủy",
+  "noCorrection": "Không chỉnh",
+  "thisCompound": "clip phức hợp này",
+  "thisFile": "tệp này",
+  "filter": {
+    "project": "Dự án Dadumi",
+    "video": "Video",
+    "audio": "Âm thanh",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Các thay đổi của dự án hiện tại chưa được lưu vào tệp. Vẫn mở dự án khác?",
+      "ok": "Mở"
+    },
+    "new": {
+      "message": "Các thay đổi của dự án hiện tại chưa được lưu vào tệp. Vẫn bắt đầu dự án mới?",
+      "ok": "Bắt đầu mới"
+    }
+  },
+  "project": {
+    "opened": "Đã mở dự án: {{name}}",
+    "saved": "Đã lưu dự án: {{name}}"
+  },
+  "compound": {
+    "files_other": "{{count}} tệp",
+    "pieces_other": "{{count}} đoạn",
+    "summary": "{{name}}: {{files}} · {{pieces}} · độ dài {{length}}",
+    "styleInherit": "Kiểu màu được kế thừa từ thiết lập của các tệp thành phần ({{style}}).",
+    "styleDropped": "Các tệp thành phần có kiểu màu riêng khác nhau nên các kiểu đó bị bỏ và thiết lập dự án được áp dụng.",
+    "styleProject": "Kiểu màu theo thiết lập dự án.",
+    "bulletUnit": "• Hiển thị thành một clip trong danh sách bên trái; thứ tự, gỡ bỏ và chỉnh màu được xử lý như một khối.",
+    "bulletColor": "• Chỉnh màu dùng một giá trị duy nhất được phân tích chung trên tất cả tệp thành phần. {{styleNote}}",
+    "bulletEdit": "• Bạn vẫn có thể tách, xóa và cắt tỉa bên trong clip phức hợp.",
+    "bulletFinal": "• Không thể tách clip phức hợp trở lại thành từng tệp. Chỉ có thể hoàn tác (⌘Z) clip vừa tạo, và cũng không thể sau khi đóng rồi mở lại dự án.",
+    "title": "Tạo clip phức hợp",
+    "ok": "Tạo clip phức hợp",
+    "made": "Đã tạo {{name}} — hiển thị thành một dòng trong danh sách bên trái, với một giá trị chỉnh màu"
+  },
+  "shortcuts": {
+    "title": "Phím tắt và cách dùng Dadumi",
+    "body": "Chỉnh sửa (dòng thời gian)\n  B  Tách tại đầu phát (lưỡi dao)\n  Bấm vào đoạn  Chọn · Shift/⌘-bấm  Chọn nhiều · Bấm chuột phải  Menu\n  Delete  Xóa các đoạn đã chọn (phần sau dồn lên)\n  Kéo một trong hai đầu đoạn  Cắt tỉa\n  I / O  Điểm đầu/cuối khoảng → cắt bỏ khoảng\n  Esc  Bỏ chọn · ⌘Z / ⇧⌘Z  Hoàn tác / Làm lại\n\nPhát\n  Space  Phát/Tạm dừng · ←/→  Một khung hình · Shift+←/→  5 giây · Home/End  Đầu/Cuối\n\nTệp và mã hóa\n  ⌘N Dự án mới · ⌘O Mở · ⌘S Lưu · ⇧⌘I Thêm video · ⇧⌘M Thêm nhạc · ⌘E Thêm vào hàng đợi\n\nClip phức hợp: gộp các đoạn đã chọn (kể cả từ nhiều tệp) thành một clip. Clip hiển thị thành một dòng trong danh sách bên trái và có một giá trị chỉnh màu.\n  Bên trong vẫn tách và xóa được; chạy lại 'Tạo clip phức hợp' sẽ nối các đoạn đã tách.\n  Đây là bước gộp cố định để mã hóa nên không thể tách lại sau này (bạn sẽ được hỏi xác nhận trước)."
+  },
+  "color": {
+    "none": "Màu: không chỉnh ({{scope}})",
+    "lut": "Màu: LUT {{file}}",
+    "lutMissing": "Màu: hãy chọn tệp LUT",
+    "analyzing": "Màu: đang phân tích…",
+    "failed": "Màu: phân tích thất bại (mã hóa không chỉnh màu)",
+    "waiting": "Màu: đang chờ phân tích",
+    "summary": "Màu ({{style}}): {{desc}}",
+    "summaryScoped": "Màu ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · tăng cường bầu trời",
+    "waitingCount_other": " ({{count}} đang chờ phân tích)"
+  },
+  "error": {
+    "nothingToCompare": "Không có video để so sánh",
+    "colorNotReady": "Chưa phân tích màu xong cho tệp này. Hãy thử lại sau giây lát",
+    "missingFiles_other": "Không tìm thấy {{count}} tệp gốc: {{files}} — hãy kết nối ổ đĩa hoặc thay bằng \"Liên kết lại\"",
+    "benchFailed": "Đo hiệu năng mã hóa thất bại: {{error}}",
+    "checkFailed": "Kiểm tra hệ thống thất bại: {{error}}",
+    "noOutputDir": "Hãy chọn thư mục xuất",
+    "sameAsSource": "Tệp xuất trùng đường dẫn với một video gốc",
+    "alreadyQueued": "Đã có tác vụ với cùng đường dẫn xuất trong hàng đợi",
+    "stoppedAfter_other": "Đã dừng sau khi thêm {{count}} tác vụ: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Đang đo hiệu năng mã hóa. Việc mã hóa sẽ bắt đầu ngay khi xong (dưới 20 giây)",
+    "notQueued": "Chưa thêm vào hàng đợi",
+    "queued": "Đã thêm vào hàng đợi: {{file}}{{note}}{{hint}}",
+    "queuedMany_other": "Đã thêm {{count}} tác vụ vào hàng đợi{{note}}{{hint}}",
+    "pressStart": " — hãy bấm 'Bắt đầu mã hóa' trong tab Hàng đợi mã hóa",
+    "presetSaved": "Đã lưu cài đặt sẵn: {{name}}",
+    "followProject": "{{name}}: theo thiết lập dự án",
+    "styleSelection_other": "{{count}} clip trong vùng chọn: {{label}}",
+    "styleClip": "{{name}}: {{label}} (chỉ {{scope}})",
+    "styleAll": "Kiểu màu (tất cả): {{label}}",
+    "alreadyEnqueueing": "Đang thêm vào hàng đợi rồi. Hãy chờ xong hoặc hủy rồi thử lại"
+  },
+  "speed": {
+    "why": {
+      "probe": "đo trực tiếp",
+      "profileProbe": "hồ sơ thiết bị + kiểm tra tệp gốc",
+      "profile": "hồ sơ thiết bị",
+      "history": "tốc độ thực của các tác vụ trước"
+    },
+    "probeFailed": " · đo tốc độ thất bại ({{error}}), mã hóa một lượt",
+    "busyNoRecord": " · đang mã hóa và chưa có dữ liệu cho thiết lập này nên mã hóa một lượt",
+    "internalDisk": "ổ đĩa trong",
+    "where": "Gốc {{src}} → xuất {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · máy Mac này: bộ giải mã {{dec}}×, bộ mã hóa {{enc}}× (4K60)",
+    "parallelNote": " · chia thành {{split}} phần mã hóa cùng lúc (nhanh hơn khoảng {{pct}}% theo {{why}}, chất lượng như nhau)",
+    "otherNote": " · {{label}} (nhanh hơn khoảng {{pct}}%)"
+  },
+  "enqueueEach": {
+    "message_other": "Thêm {{count}} tác vụ vào hàng đợi để mã hóa riêng từng clip trong {{count}} clip (tệp hoặc clip phức hợp)?\n(Cùng nhạc và thiết lập xuất; trong quy tắc tên tệp, {name} là tên tệp đầu tiên của mỗi clip)",
+    "title": "Thêm riêng từng clip vào hàng đợi",
+    "ok": "Thêm"
+  },
+  "exit": {
+    "message": "Vẫn còn tác vụ đang mã hóa. Nếu thoát bây giờ, các tác vụ đang chạy sẽ dừng và tệp chưa hoàn tất sẽ bị xóa.",
+    "title": "Thoát Dadumi",
+    "ok": "Thoát",
+    "cancel": "Tiếp tục mã hóa"
+  },
+  "notify": {
+    "done": "Đã mã hóa xong",
+    "failed": "Mã hóa thất bại",
+    "allDone": "Đã xong mọi tác vụ trong hàng đợi"
+  },
+  "tabs": {
+    "settings": "Thiết lập xuất",
+    "queue": "Hàng đợi mã hóa",
+    "waiting_other": "{{count}} đang chờ",
+    "waitingTitle": "Bấm 'Bắt đầu mã hóa' để bắt đầu"
+  }
+}

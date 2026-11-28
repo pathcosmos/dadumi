@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Dadumiについて",
+      "services": "サービス",
+      "hide": "Dadumiを非表示",
+      "hideOthers": "ほかを非表示",
+      "showAll": "すべてを表示",
+      "quit": "Dadumiを終了"
+    },
+    "file": {
+      "title": "ファイル",
+      "new": "新規プロジェクト",
+      "open": "プロジェクトを開く…",
+      "save": "保存",
+      "saveAs": "別名で保存…",
+      "addVideo": "ビデオファイルを追加…",
+      "addMusic": "音楽ファイルを追加…",
+      "closeWindow": "ウインドウを閉じる"
+    },
+    "edit": {
+      "title": "編集",
+      "undo": "取り消す",
+      "redo": "やり直す",
+      "cut": "カット",
+      "copy": "コピー",
+      "paste": "ペースト",
+      "selectAll": "すべてを選択（入力欄）",
+      "split": "再生ヘッドの位置で分割",
+      "deletePieces": "選択したセグメントを削除",
+      "mergeSelected": "選択したセグメントから複合クリップを作成",
+      "mergeAll": "すべてを複合クリップに",
+      "selectPieces": "すべてのセグメントを選択",
+      "clearSelection": "選択を解除"
+    },
+    "playback": {
+      "title": "再生",
+      "play": "再生／一時停止",
+      "goStart": "先頭へ移動",
+      "goEnd": "末尾へ移動",
+      "markIn": "範囲の開始点を設定",
+      "markOut": "範囲の終了点を設定",
+      "cutRange": "範囲をカット"
+    },
+    "encode": {
+      "title": "エンコード",
+      "enqueue": "キューに追加",
+      "queuePause": "エンコードを開始／一時停止",
+      "clearFinished": "終了したジョブを消去",
+      "recommend": "このMacに合った推奨設定を適用"
+    },
+    "view": {
+      "title": "表示",
+      "fullscreen": "フルスクリーンにする",
+      "language": "言語 (Language)",
+      "languageAuto": "自動（システムの言語）"
+    },
+    "window": {
+      "title": "ウインドウ",
+      "minimize": "しまう",
+      "zoom": "拡大／縮小"
+    },
+    "help": {
+      "title": "ヘルプ",
+      "shortcuts": "ショートカットと使いかた",
+      "selfCheck": "環境チェック…"
+    }
+  },
+  "error": {
+    "notPartFile": ".partファイルではありません",
+    "outsideTemp": "一時フォルダ外のパスです",
+    "parallelMismatch": "分割エンコードの実行数とセグメント数が一致しません",
+    "speedUnmeasurable": "速度を測定できません（進行状況の情報がありません）",
+    "noFolder": "フォルダがありません",
+    "readThread": "読み込みスレッドのエラー",
+    "loudnessUnmeasurable": "ラウドネスを測定できません",
+    "audioUnreadable": "オーディオを読み込めません",
+    "noPasses": "実行するパスがありません",
+    "badTempOutput": "一時出力パスが正しくありません",
+    "badParallel": "同時エンコードの設定が正しくありません",
+    "renameFailed": "出力ファイルの名前を変更できませんでした: {{error}}",
+    "notWritable": "書き込めません: {{error}}",
+    "noEncoder": "エンコーダがありません",
+    "ffmpegUnrunnable": "ffmpegを実行できません",
+    "notProjectFile": "プロジェクトファイル（.dadumi）ではありません",
+    "openProject": "プロジェクトを開けません: {{error}}",
+    "saveProject": "プロジェクトを保存できません: {{error}}",
+    "outDirPlace": "出力フォルダはホームフォルダ内か外部ドライブ上にする必要があります",
+    "outDirCreate": "出力フォルダを作成できません: {{error}}",
+    "fileMissing": "ファイルがありません（移動または削除されました）",
+    "colorFrame": "カラー分析に失敗しました: フレームを読み込めません",
+    "badName": "無効な名前",
+    "frameRender": "フレームを作成できません: {{error}}",
+    "badLanguage": "サポートされていない言語です: {{pref}}"
+  }
+}

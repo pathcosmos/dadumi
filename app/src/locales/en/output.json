@@ -1,0 +1,199 @@
+{
+  "panel": {
+    "notAvailable": " — not available on this Mac",
+    "none": "None",
+    "method": "Method",
+    "groups": {
+      "encode": "Encoding",
+      "video": "Video · Music",
+      "color": "Color correction",
+      "save": "Save",
+      "presets": "Presets",
+      "system": "This Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (hardware, fast)",
+      "h264Hw": "H.264 (hardware, fast)",
+      "x265": "H.265 (software, slow)",
+      "x264": "H.264 (software, slow)"
+    },
+    "modes": {
+      "auto": "Auto quality",
+      "fixed": "Fixed bitrate",
+      "software": "Software 2-pass"
+    },
+    "summary": {
+      "sourceRes": "Source resolution",
+      "sourceFps": "source fps",
+      "fade": "fade in {{fadeIn}} s · out {{fadeOut}} s"
+    },
+    "encode": {
+      "optAuto": "Auto quality (hardware, recommended)",
+      "optSoftware": "Software 2-pass (most efficient, very slow)",
+      "quality": "Quality level",
+      "autoHelp": "When the job starts, a few parts of the video are test-encoded (1–2 min) to hit the target quality (VMAF {{vmaf}}). Average cap {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Video bitrate (Mbps)",
+      "softwareWarn": "Takes about 12× longer than hardware (hours for a 1-hour video)."
+    },
+    "video": {
+      "resolution": "Resolution",
+      "sourceFirst": "Source (first file)",
+      "res4k": "4K (short side 2160)",
+      "fps": "Frame rate",
+      "fadeIn": "Music fade-in (s)",
+      "fadeInTitle": "How long the music rises from silence when the video starts (0 = starts at full volume)",
+      "fadeOut": "Music fade-out (s)",
+      "fadeOutTitle": "How long the music fades out when the video ends (0 = stops abruptly)"
+    },
+    "color": {
+      "optAuto": "Auto (fixed correction analyzed per clip)",
+      "optLut": "LUT file (.cube)",
+      "style": "Style",
+      "compare": "Compare styles…",
+      "compareTitle": "Render the current frame in each style and compare them",
+      "strength": "Strength {{pct}}%",
+      "autoHelp": "Measures each file's brightness range, average and saturation and corrects them with fixed values (contrast, brightness, saturation, with limits against over-correction). A compound clip uses one value that reflects all its files. The list on the left shows each clip's correction, and \"Preview correction\" in the player gives a rough look.",
+      "noLut": "No LUT file",
+      "pickLut": "Choose LUT…",
+      "lutHelp": "Applies a 3D LUT (.cube) exported from another editing or grading app to every clip as is. There is no preview, so check the encoded result."
+    },
+    "save": {
+      "askEachTime": "Ask every time",
+      "change": "Change…",
+      "default": "Default",
+      "defaultTitle": "Default folder (~/Movies/Dadumi)",
+      "nameRule": "File name rule",
+      "preview": "→ {{name}} (_2, _3… added if the name exists)",
+      "askEachTimeCheck": "Ask for the location and name every time"
+    },
+    "presets": {
+      "saved_one": "{{count}} saved",
+      "saved_other": "{{count}} saved",
+      "load": "Load preset…",
+      "deleteTitle": "Delete the selected preset",
+      "delete": "Delete",
+      "namePlaceholder": "Preset name",
+      "saveTitle": "Save the current output settings and music list",
+      "save": "Save"
+    },
+    "system": {
+      "applyRecommend": "Apply Recommended Settings",
+      "applyRecommendTitle": "Go back to the encoding method that suits this Mac",
+      "ffmpegBundled": "bundled with the app",
+      "ffmpegSystem": "using the system install",
+      "check": "System Check…",
+      "checkTitle": "Actually test ffmpeg, hardware encoding, quality analysis, the output folder and notifications"
+    }
+  },
+  "fit": {
+    "unused": "Not used",
+    "cutAt": "Cut at {{time}}",
+    "short": "The music is {{gap}} shorter than the video ({{video}}), so the end is silent",
+    "repeatHow": {
+      "shuffle": "reshuffled every round",
+      "afterFirst": "in list order after the start song",
+      "fromStart": "from the first song"
+    },
+    "repeatFade_one": "The music is short, so it repeats {{count}} time {{how}} to fill the video ({{video}}), is cut where the video ends and fades out over the last {{fade}} s",
+    "repeatFade_other": "The music is short, so it repeats {{count}} times {{how}} to fill the video ({{video}}), is cut where the video ends and fades out over the last {{fade}} s",
+    "repeatCut_one": "The music is short, so it repeats {{count}} time {{how}} to fill the video ({{video}}) and is cut where the video ends",
+    "repeatCut_other": "The music is short, so it repeats {{count}} times {{how}} to fill the video ({{video}}) and is cut where the video ends",
+    "longIntro": "The music (total {{total}}) is {{gap}} longer than the video ({{video}}), so it is cut where the video ends.",
+    "longCutFade": "Track {{n}} plays until {{time}} and fades out over the last {{fade}} s.",
+    "longCut": "Track {{n}} plays until {{time}} and stops abruptly.",
+    "longLastFade": "The last track plays to the end and fades out over the last {{fade}} s.",
+    "longLast": "The last track plays to the end and stops abruptly.",
+    "longUnused": "Tracks {{list}} are not used.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "The music length matches the video",
+    "exactFade": "The music length matches the video (fades out over the last {{fade}} s)",
+    "order": "Play order: {{seq}}",
+    "orderMore_one": "Play order: {{seq}} … ({{count}} track in all)",
+    "orderMore_other": "Play order: {{seq}} … ({{count}} tracks in all)"
+  },
+  "music": {
+    "title": "Music",
+    "total": "Total {{time}}",
+    "none": "None",
+    "add": "Add Music",
+    "emptyKeep": "Without music, only the original video sound is used. You can also drag files here.",
+    "emptySilent": "Without music, the video will be silent. You can also drag files here.",
+    "missing": " (file missing)",
+    "measuringOne": "Measuring loudness…",
+    "gainSame": "unchanged",
+    "first": "Start",
+    "firstUnsetTitle": "Clear the start song",
+    "firstSetTitle": "Make this the start song: it plays at the very beginning of the video, in list order or shuffled",
+    "firstMark": "Start song",
+    "up": "Move up",
+    "down": "Move down",
+    "shuffleNoOrder": "Shuffle doesn't use the list order",
+    "remove": "Remove music",
+    "orderGroup": "Music order",
+    "listOrder": "List order",
+    "shuffle": "Shuffle",
+    "shuffleTitle": "Shuffles so the same song never plays twice in a row. Every other song plays once before a song comes back",
+    "reshuffle": "Reshuffle",
+    "reshuffleTitle": "Shuffle again into a new order",
+    "repeatShuffle": "If the music is shorter than the video, reshuffle and repeat to fill it",
+    "repeatFromStart": "If the music is shorter than the video, repeat from the first song to fill it",
+    "normalize": "Match loudness of each song (all {{lufs}} LUFS)",
+    "normalizeTitle": "Measures each song's loudness and brings them all to {{lufs}} LUFS. Loud peaks in boosted songs are limited so they don't distort",
+    "keepOriginal": "Keep original video sound",
+    "keepOriginalMix": "Keep original video sound (mix with music)",
+    "keepOriginalTitle": "Includes the sound recorded in the original video. If there is music, they are mixed",
+    "originalVolume": "Original sound",
+    "originalVolumeTitle": "Volume of the sound recorded in the original video (100% = unchanged)",
+    "musicVolume": "Music",
+    "resetVolumeTitle": "Double-click for 100%",
+    "previewHint": "Preview playback only plays the original sound (music is only in the encoded result)",
+    "makingPeaks_one": "Making music waveforms… ({{count}} song)",
+    "makingPeaks_other": "Making music waveforms… ({{count}} songs)",
+    "measuring_one": "Measuring music loudness… ({{count}} song, a few seconds for long songs)",
+    "measuring_other": "Measuring music loudness… ({{count}} songs, a few seconds for long songs)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Suggested (auto)",
+        "desc": "Chosen per clip automatically: Night if dark, Clear Day if blue sky is visible, otherwise Standard"
+      },
+      "natural": {
+        "label": "Natural",
+        "desc": "Keeps the original feel with a light touch"
+      },
+      "standard": {
+        "label": "Standard",
+        "desc": "Brings out contrast and saturation in flat footage"
+      },
+      "vivid": {
+        "label": "Vivid",
+        "desc": "Stronger contrast and saturation (deeper skies and forests)"
+      },
+      "clear": {
+        "label": "Clear Day",
+        "desc": "Deeper, richer blue skies and livelier colors (for clear daytime footage)"
+      },
+      "night": {
+        "label": "Night",
+        "desc": "Doesn't raise brightness, to keep noise down; only a little contrast and saturation"
+      }
+    },
+    "nearIdentity": "Almost no correction",
+    "describe": "Contrast {{contrast}} · Brightness {{brightness}} · Saturation {{saturation}}"
+  },
+  "naming": {
+    "name": "Project name, or the first video file name if none",
+    "project": "Project name",
+    "file": "First video file name (without extension)",
+    "date": "Shooting date (from a file name like VID_20261004_…), or today",
+    "today": "Today's date"
+  },
+  "presets": {
+    "emptyName": "The preset name is empty"
+  }
+}

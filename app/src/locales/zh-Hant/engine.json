@@ -1,0 +1,74 @@
+{
+  "duration": {
+    "sec": "{{s}} 秒",
+    "min": "{{m}} 分鐘",
+    "hourMin": "{{h}} 小時 {{m}} 分鐘"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}} 倍"
+  },
+  "segment": {
+    "invalid": "無效的區間：{{path}} {{start}}-{{end}}",
+    "outOfRange": "區間超出來源長度：{{path}} {{start}}-{{end}}（長度 {{duration}}）"
+  },
+  "build": {
+    "noClips": "沒有片段",
+    "noAudioInMerged": "合併執行的指令中無法加入音訊",
+    "cannotMerge": "這些指令無法合併（開頭部分不同）"
+  },
+  "warn": {
+    "hwNoMultiPass": "硬體編碼器不支援多遍編碼，因此會以 1 遍編碼",
+    "colorPending_other": "{{count}} 個檔案的顏色分析尚未完成，將不經校正直接編碼",
+    "noLut": "未指定 LUT 檔案，將不經顏色校正直接編碼",
+    "musicShort": "音樂總長度比影片（{{total}}s）短 {{silence}}s，結尾部分將無聲（開啟「重複」即可補滿）",
+    "noMusic": "沒有音樂，將輸出無聲影片（若要使用原始聲音，請在音樂面板中開啟「保留原始影片聲音」）",
+    "loudnessUnknown_other": "{{count}} 首音樂尚未測得響度，將不調整音量直接加入",
+    "keepNoAudio": "已設定保留原始聲音，但沒有含聲音的來源"
+  },
+  "auto": {
+    "preparing": "正在準備畫質分析…",
+    "progress": "正在分析畫質… 第 {{tried}} 次嘗試（q {{q}}）· 樣本 {{i}}/{{n}}",
+    "floor": "自動畫質：即使是最低品質（q {{q}}）也可能超過 {{cap}} Mbps 上限",
+    "resultCap": "自動畫質：q {{q}} · 預估 {{mbps}} Mbps · VMAF {{vmaf}}（受 {{cap}} Mbps 上限限制）",
+    "resultTarget": "自動畫質：q {{q}} · 預估 {{mbps}} Mbps · VMAF {{vmaf}}（已達到目標）",
+    "noSamples": "沒有可用於畫質分析的區間",
+    "cancelled": "已取消",
+    "sampleEncodeFailed": "樣本編碼失敗：{{output}}",
+    "vmafFailed": "畫質（VMAF）測量失敗：{{output}}"
+  },
+  "bench": {
+    "makingClip": "正在製作測試影片",
+    "makeFailed": "無法製作測試影片：{{output}}",
+    "encoders_other": "{{count}} 個編碼器同時執行",
+    "decoders_other": "{{count}} 個解碼器同時執行",
+    "profile": "解碼器 {{dec1}}（2 個同時 {{dec2}}）· 編碼器 {{enc1}}（2 個 {{enc2}}，3 個 {{enc3}}）— 以 4K 60fps 為基準"
+  },
+  "plan": {
+    "noLongSegment": "沒有夠長的區間可供測量",
+    "single": "目前設定 · 一次完成編碼",
+    "singleDetail": "不分段，從頭到尾編碼",
+    "parallel_other": "目前設定 · 分成 {{count}} 段同時編碼",
+    "parallelDetail": "同時使用多個硬體編碼器分段編碼，再接合起來。設定相同，畫質相同",
+    "fixed": "以固定位元速率 {{mbps}} Mbps 取代自動畫質",
+    "fixedDetail": "略過開始時的測試編碼（畫質分析）。不會依場景調整畫質"
+  },
+  "speedDialog": {
+    "aria": "選擇編碼速度",
+    "title": "可以編碼得更快",
+    "close": "關閉",
+    "default": "預設",
+    "faster": "快 {{d}}",
+    "slower": "慢 {{d}}",
+    "changesLook": "結果會不同",
+    "sameQuality": "畫質相同",
+    "about": "約 {{d}}",
+    "speedX": "{{n}} 倍速",
+    "foot": "依據剛才在這台 Mac 上測得的數值計算（包含分析與接合時間）。預設選項是畫質相同的方法中最快的一種。",
+    "cancel": "取消",
+    "add": "依此加入佇列"
+  }
+}

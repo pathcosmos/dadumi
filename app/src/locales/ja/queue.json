@@ -1,0 +1,224 @@
+{
+  "modeProblem": {
+    "fix": "出力設定の「このMac」>「推奨設定を適用」で変更できます",
+    "autoNeedsHevc": "自動画質にはハードウェアHEVCエンコーダが必要ですが、このMacでは動作しません",
+    "autoNeedsVmaf": "自動画質には画質分析（VMAF）が必要ですが、このffmpegでは動作しません",
+    "softwareNeedsX265": "ソフトウェア2パスにはx265が必要ですが、このアプリのffmpegには含まれていません",
+    "codecUnavailable": "選択したコーデック（{{codec}}）はこのMacでは使用できません"
+  },
+  "check": {
+    "unknown": "不明",
+    "works": "動作します",
+    "cannotRun": "実行できません",
+    "unavailable": "使用できません",
+    "ffmpeg": {
+      "title": "ffmpeg（ビデオ処理）",
+      "bundled": "アプリに内蔵・{{version}}",
+      "system": "システムにインストールされたものを使用中・{{version}}",
+      "systemHint": "アプリに内蔵のffmpegがないため、Homebrewなどでインストールされたものを使っています。機能が異なる場合があるため、アプリの再インストールをおすすめします。",
+      "oldMacos": "このアプリに内蔵のffmpegはmacOS {{version}}以降用です。macOSをアップデートするか、このmacOSに合ったバージョンを入手してください。",
+      "damaged": "コンポーネントが破損しています。アプリを再インストールしてください。"
+    },
+    "ffprobe": {
+      "title": "ffprobe（ファイル情報の読み込み）",
+      "hint": "ビデオファイルを追加できません。アプリを再インストールしてください。"
+    },
+    "hevc": {
+      "title": "ハードウェアH.265エンコード",
+      "works": "動作します（デフォルトの方式）",
+      "useH264": "ハードウェアH.264でエンコードします（同じ画質でファイルが大きくなります）。",
+      "softwareOnly": "ソフトウェアエンコードのみ可能です（非常に低速）。",
+      "none": "このMacではエンコードできません。"
+    },
+    "h264": {
+      "title": "ハードウェアH.264エンコード"
+    },
+    "sw": {
+      "title": "ソフトウェアエンコーダ（x265・x264）",
+      "both": "両方あり",
+      "x265Only": "x265のみ",
+      "x264Only": "x264のみ",
+      "none": "含まれていません",
+      "hint": "「ソフトウェア2パス」方式は表示されません。ハードウェアエンコードには影響しません。"
+    },
+    "vmaf": {
+      "title": "画質分析（VMAF）",
+      "works": "動作します・テストスコア{{score}}",
+      "badScore": "スコアが異常です（{{score}}）",
+      "hint": "「自動画質」の代わりに固定ビットレートでエンコードします。"
+    },
+    "aac": {
+      "title": "AACオーディオエンコーダ",
+      "missing": "なし",
+      "hint": "音楽を入れたビデオを作成できません。アプリを再インストールしてください。"
+    },
+    "out": {
+      "title": "出力フォルダ",
+      "askEachTime": "毎回保存場所を確認します",
+      "errorHint": "出力設定 > 保存で別のフォルダを選択してください。",
+      "writable": "書き込み可能",
+      "writableFree": "書き込み可能・空き容量{{free}}",
+      "lowHint": "長いビデオでは容量が不足する可能性があります。空き容量を増やすか、別のフォルダを選択してください。"
+    },
+    "notify": {
+      "title": "完了通知",
+      "allowed": "許可されています",
+      "off": "オフ",
+      "hint": "エンコード完了時に通知を受け取るには、システム設定 > 通知 > Dadumiで許可してください。"
+    }
+  },
+  "selfCheck": {
+    "title": "環境チェック",
+    "running": "チェック中…",
+    "close": "閉じる",
+    "rerun": "再チェック",
+    "applyRecommend": "推奨設定を適用",
+    "head": {
+      "ok": "すべてのコンポーネントが正常です",
+      "info": "使用できます（一部の機能はこのMacではオフ）",
+      "warn": "使用できますが、確認が必要な項目があります",
+      "fail": "このままではエンコードできません"
+    },
+    "perf": {
+      "title": "エンコード性能",
+      "measuring": "測定中（約20秒） — {{step}}",
+      "splitFaster_other": "このMacでは、{{count}}個に分けて同時にエンコードするほうが高速です。キューに追加するとき、ソースに合わせて自動的に選択します。",
+      "wholeFaster": "このMacでは、分割せずにまとめてエンコードするほうが高速です。"
+    }
+  },
+  "origin": {
+    "join": "1本に結合",
+    "each": "クリップごとに別々",
+    "eachNumbered": "クリップごとに別々 {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "待機中",
+    "running": "処理中",
+    "done": "完了",
+    "failed": "失敗",
+    "cancelled": "キャンセル済み",
+    "analyzing": "画質を分析中"
+  },
+  "panel": {
+    "title": "エンコードキュー",
+    "start": "エンコードを開始",
+    "startTitle": "待機中のジョブを順番にエンコードします。すべて終わると再び一時停止します",
+    "pause": "一時停止",
+    "pauseTitle": "処理中のジョブは最後まで続け、次のジョブは開始しません",
+    "clearFinished": "終了したジョブを消去",
+    "summary_other": "残りのジョブ{{count}}件・全体の残り時間 約{{left}}",
+    "summaryWaiting": "（開始待ち）",
+    "speed": "処理速度 約{{speed}}倍速",
+    "startBanner_other": "待機中のジョブ{{count}}件 — <b>{{start}}</b>を押すと開始します",
+    "pausingAfterCurrent": "現在のジョブが終わると一時停止します（次のジョブは開始しません）",
+    "empty": "空です。「キューに追加」でジョブを追加してから「エンコードを開始」を押すと、順番にエンコードします。"
+  },
+  "job": {
+    "unknownError": "不明なエラー",
+    "interrupted": "アプリが終了したため中断されました",
+    "video": "ビデオ{{duration}}",
+    "left": "残り約{{duration}}",
+    "size": "予想{{size}}",
+    "sizeUpTo": "予想最大{{size}}",
+    "parallel": "2つに分けて同時に",
+    "took": "所要時間{{duration}}",
+    "cancel": "キャンセル",
+    "retry": "再試行",
+    "reveal": "Finderに表示",
+    "remove": "削除"
+  },
+  "recommend": {
+    "hardware_other": "{{chip}}・{{count}}コア・{{memory}}GB",
+    "autoHevc": "ハードウェアHEVC＋ビデオごとの自動画質分析",
+    "fixedHevc": "ハードウェアHEVC（画質分析フィルタなし、固定ビットレート）",
+    "fixedH264": "ハードウェアH.264（HEVCエンコーダなし、固定ビットレート）",
+    "softwareX265": "ハードウェアエンコーダなし、ソフトウェアx265 2パス（低速）",
+    "softwareH264": "ハードウェアエンコーダなし、ソフトウェアH.264（低速）",
+    "none": "使用できるビデオエンコーダがありません（環境チェックを参照）"
+  },
+  "project": {
+    "notJson": "プロジェクトファイルを読み込めません（JSON形式ではありません）",
+    "notDadumi": "Dadumiのプロジェクトファイルではありません",
+    "badVersion": "サポートされていないプロジェクトのバージョンです: {{version}}",
+    "noLists": "プロジェクトファイルが破損しています（クリップ／音楽のリストがありません）",
+    "badClip": "プロジェクトファイルが破損しています（クリップ{{index}}）"
+  },
+  "error": {
+    "more": "詳細",
+    "less": "閉じる",
+    "close": "閉じる"
+  },
+  "enqueue": {
+    "eachTitle": "クリップ（ファイルまたは複合クリップ）ごとに別々のジョブを作成します（⌘E）",
+    "each_other": "クリップごとにキューに追加（{{count}}）",
+    "joinTitle": "タイムライン全体を1本のビデオに（⌘E）",
+    "join": "キューに追加",
+    "joinAsk": "キューに追加…",
+    "showQueue": "エンコードキューを表示",
+    "line": {
+      "label": "キュー: {{parts}}",
+      "analyzing": "分析中",
+      "progress": "進行{{percent}}%",
+      "waiting": "待機中",
+      "waitingCount_other": "待機{{count}}",
+      "left": "残り約{{duration}}",
+      "pauseAfter": "このジョブのあと一時停止",
+      "startWaiting": "開始待ち — エンコードキュータブで開始",
+      "done_other": "完了{{count}}",
+      "failed_other": "失敗{{count}}",
+      "empty": "空"
+    },
+    "progress": {
+      "busy": "キューに追加中…",
+      "cancel": "キャンセル",
+      "cancelling": "キャンセル中…",
+      "cancelTitle": "測定を止めてキューに追加しません",
+      "title": "キューに追加中 · {{elapsed}}",
+      "cancellingTitle": "キャンセル中 · {{elapsed}}",
+      "doneTitle": "✓ キューに追加しました · {{elapsed}}",
+      "cancelledTitle": "キャンセルしました — キューに追加していません",
+      "failedTitle": "キューに追加できませんでした",
+      "close": "閉じる",
+      "secs": "{{s}}秒",
+      "left": "残り約{{d}}",
+      "usually": "通常{{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "テストエンコードの結果は保存せず、元のファイルは読み取るだけです",
+      "colorHint": "色の分析が同時に動いているため、少し遅くなることがあります",
+      "steps": {
+        "target": "出力ファイルを決める",
+        "waitBench": "このMacの性能測定を待つ",
+        "waitOther": "ほかの測定を待つ",
+        "probeSingle": "エンコード速度を測定(一括)",
+        "probeSplit": "エンコード速度を測定({{n}}分割で同時)",
+        "decodeCheck": "元ファイルのデコード速度を確認",
+        "readCheck": "元ファイルの読み込み速度を確認",
+        "writeCheck": "出力フォルダの書き込み速度を確認",
+        "choose": "方式を選ぶ",
+        "add": "キューに追加"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "ファイルと異なります（変更内容は自動保管されています）",
+      "saved": "ファイルに保存済み",
+      "autosaved": "自動保管済み・まだファイルに保存していません"
+    },
+    "name": "プロジェクト名",
+    "unsaved": "未保存のプロジェクト",
+    "undo": "取り消す",
+    "redo": "やり直す",
+    "new": "新規プロジェクト",
+    "openTitle": "プロジェクトを開く",
+    "open": "開く…",
+    "recent": "最近使ったプロジェクト",
+    "recentPlaceholder": "最近使った項目…",
+    "saveTitle": "プロジェクトを保存",
+    "save": "保存"
+  },
+  "language": {
+    "label": "言語",
+    "auto": "自動（システムの言語）"
+  }
+}

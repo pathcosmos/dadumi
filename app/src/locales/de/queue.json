@@ -1,0 +1,232 @@
+{
+  "modeProblem": {
+    "fix": "Sie können über Ausgabeeinstellungen „Dieser Mac“ > „Empfohlene Einstellungen anwenden“ wechseln",
+    "autoNeedsHevc": "Automatische Qualität benötigt den Hardware-HEVC-Encoder, der auf diesem Mac nicht funktioniert",
+    "autoNeedsVmaf": "Automatische Qualität benötigt die Qualitätsanalyse (VMAF), die mit diesem ffmpeg nicht funktioniert",
+    "softwareNeedsX265": "Software 2-Pass benötigt x265, das im ffmpeg dieser App nicht enthalten ist",
+    "codecUnavailable": "Der ausgewählte Codec ({{codec}}) kann auf diesem Mac nicht verwendet werden"
+  },
+  "check": {
+    "unknown": "Unbekannt",
+    "works": "Funktioniert",
+    "cannotRun": "Nicht ausführbar",
+    "unavailable": "Nicht verfügbar",
+    "ffmpeg": {
+      "title": "ffmpeg (Videoverarbeitung)",
+      "bundled": "In der App enthalten · {{version}}",
+      "system": "Systeminstallation wird verwendet · {{version}}",
+      "systemHint": "Das App-eigene ffmpeg fehlt, daher wird ein über Homebrew o. Ä. installiertes verwendet. Funktionen können abweichen; eine Neuinstallation der App wird empfohlen.",
+      "oldMacos": "Das in dieser App enthaltene ffmpeg erfordert macOS {{version}} oder neuer. Aktualisieren Sie macOS oder laden Sie einen Build für diese macOS-Version.",
+      "damaged": "Eine Komponente ist beschädigt. Bitte installieren Sie die App neu."
+    },
+    "ffprobe": {
+      "title": "ffprobe (Dateiinformationen lesen)",
+      "hint": "Videodateien können nicht hinzugefügt werden. Bitte installieren Sie die App neu."
+    },
+    "hevc": {
+      "title": "Hardware-H.265-Codierung",
+      "works": "Funktioniert (Standardmethode)",
+      "useH264": "Stattdessen wird mit Hardware-H.264 codiert (größere Dateien bei gleicher Qualität).",
+      "softwareOnly": "Nur Software-Codierung ist möglich (sehr langsam).",
+      "none": "Dieser Mac kann kein Video codieren."
+    },
+    "h264": {
+      "title": "Hardware-H.264-Codierung"
+    },
+    "sw": {
+      "title": "Software-Encoder (x265 · x264)",
+      "both": "Beide verfügbar",
+      "x265Only": "Nur x265",
+      "x264Only": "Nur x264",
+      "none": "Nicht enthalten",
+      "hint": "Die Methode „Software 2-Pass“ wird ausgeblendet. Die Hardware-Codierung ist nicht betroffen."
+    },
+    "vmaf": {
+      "title": "Qualitätsanalyse (VMAF)",
+      "works": "Funktioniert · Testwert {{score}}",
+      "badScore": "Ungewöhnlicher Wert ({{score}})",
+      "hint": "Codiert mit fester Bitrate statt „Automatische Qualität“."
+    },
+    "aac": {
+      "title": "AAC-Audio-Encoder",
+      "missing": "Fehlt",
+      "hint": "Videos mit Musik können nicht erstellt werden. Bitte installieren Sie die App neu."
+    },
+    "out": {
+      "title": "Ausgabeordner",
+      "askEachTime": "Fragt jedes Mal nach dem Speicherort",
+      "errorHint": "Wählen Sie unter Ausgabeeinstellungen > Sichern einen anderen Ordner.",
+      "writable": "Beschreibbar",
+      "writableFree": "Beschreibbar · {{free}} frei",
+      "lowHint": "Für lange Videos reicht der Speicherplatz möglicherweise nicht. Geben Sie Speicherplatz frei oder wählen Sie einen anderen Ordner."
+    },
+    "notify": {
+      "title": "Mitteilungen bei Abschluss",
+      "allowed": "Erlaubt",
+      "off": "Aus",
+      "hint": "Um bei Abschluss der Codierung benachrichtigt zu werden, erlauben Sie dies unter Systemeinstellungen > Mitteilungen > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Systemprüfung",
+    "running": "Wird geprüft …",
+    "close": "Schließen",
+    "rerun": "Erneut prüfen",
+    "applyRecommend": "Empfohlene Einstellungen anwenden",
+    "head": {
+      "ok": "Alle Komponenten funktionieren",
+      "info": "Einsatzbereit (einige Funktionen sind auf diesem Mac deaktiviert)",
+      "warn": "Einsatzbereit, aber einige Punkte erfordern Aufmerksamkeit",
+      "fail": "In diesem Zustand ist keine Codierung möglich"
+    },
+    "perf": {
+      "title": "Codierleistung",
+      "measuring": "Wird gemessen (ca. 20 s) – {{step}}",
+      "splitFaster_one": "Dieser Mac codiert am schnellsten in {{count}} Teil auf einmal. Dadumi wählt beim Hinzufügen zur Warteschlange automatisch passend zur Quelle.",
+      "splitFaster_other": "Dieser Mac ist schneller, wenn das Video in {{count}} Teile aufgeteilt und gleichzeitig codiert wird. Dadumi wählt beim Hinzufügen zur Warteschlange automatisch passend zur Quelle.",
+      "wholeFaster": "Dieser Mac ist schneller, wenn in einem Durchgang ohne Aufteilen codiert wird."
+    }
+  },
+  "origin": {
+    "join": "Zu einem verbunden",
+    "each": "Einzeln pro Clip",
+    "eachNumbered": "Einzeln pro Clip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Wartet",
+    "running": "Läuft",
+    "done": "Fertig",
+    "failed": "Fehlgeschlagen",
+    "cancelled": "Abgebrochen",
+    "analyzing": "Qualität wird analysiert"
+  },
+  "panel": {
+    "title": "Codierwarteschlange",
+    "start": "Codierung starten",
+    "startTitle": "Codiert wartende Aufträge nacheinander und pausiert wieder, wenn alle fertig sind",
+    "pause": "Pausieren",
+    "pauseTitle": "Lässt den aktuellen Auftrag fertig laufen, startet aber den nächsten nicht",
+    "clearFinished": "Fertige entfernen",
+    "summary_one": "{{count}} Auftrag übrig · insgesamt noch ca. {{left}}",
+    "summary_other": "{{count}} Aufträge übrig · insgesamt noch ca. {{left}}",
+    "summaryWaiting": " (wartet auf Start)",
+    "speed": "ca. {{speed}}× Geschwindigkeit",
+    "startBanner_one": "{{count}} Auftrag wartet – klicken Sie auf <b>{{start}}</b>, um zu beginnen",
+    "startBanner_other": "{{count}} Aufträge warten – klicken Sie auf <b>{{start}}</b>, um zu beginnen",
+    "pausingAfterCurrent": "Pausiert, wenn der aktuelle Auftrag fertig ist (der nächste Auftrag startet nicht)",
+    "empty": "Leer. Fügen Sie Aufträge mit „Zur Warteschlange hinzufügen“ hinzu und klicken Sie dann auf „Codierung starten“, um sie der Reihe nach zu codieren."
+  },
+  "job": {
+    "unknownError": "Unbekannter Fehler",
+    "interrupted": "Abgebrochen, da die App beendet wurde",
+    "video": "Video {{duration}}",
+    "left": "noch ca. {{duration}}",
+    "size": "ca. {{size}}",
+    "sizeUpTo": "bis zu ca. {{size}}",
+    "parallel": "zweigeteilt, gleichzeitig codiert",
+    "took": "Dauer: {{duration}}",
+    "cancel": "Abbrechen",
+    "retry": "Wiederholen",
+    "reveal": "Im Finder zeigen",
+    "remove": "Löschen"
+  },
+  "recommend": {
+    "hardware_one": "{{chip}} · {{count}} Kern · {{memory}} GB",
+    "hardware_other": "{{chip}} · {{count}} Kerne · {{memory}} GB",
+    "autoHevc": "Hardware-HEVC + automatische Qualitätsanalyse pro Video",
+    "fixedHevc": "Hardware-HEVC (kein Qualitätsanalysefilter, feste Bitrate)",
+    "fixedH264": "Hardware-H.264 (kein HEVC-Encoder, feste Bitrate)",
+    "softwareX265": "kein Hardware-Encoder, Software x265 2-Pass (langsam)",
+    "softwareH264": "kein Hardware-Encoder, Software H.264 (langsam)",
+    "none": "kein nutzbarer Video-Encoder (siehe Systemprüfung)"
+  },
+  "project": {
+    "notJson": "Die Projektdatei kann nicht gelesen werden (kein JSON)",
+    "notDadumi": "Keine Dadumi-Projektdatei",
+    "badVersion": "Nicht unterstützte Projektversion: {{version}}",
+    "noLists": "Die Projektdatei ist beschädigt (keine Clip-/Musikliste)",
+    "badClip": "Die Projektdatei ist beschädigt (Clip {{index}})"
+  },
+  "error": {
+    "more": "Details",
+    "less": "Ausblenden",
+    "close": "Schließen"
+  },
+  "enqueue": {
+    "eachTitle": "Erstellt für jeden Clip (Datei oder zusammengesetzter Clip) einen eigenen Auftrag (⌘E)",
+    "each_one": "Jeden Clip zur Warteschlange ({{count}})",
+    "each_other": "Jeden Clip zur Warteschlange ({{count}})",
+    "joinTitle": "Die gesamte Timeline als ein Video (⌘E)",
+    "join": "Zur Warteschlange hinzufügen",
+    "joinAsk": "Zur Warteschlange hinzufügen …",
+    "showQueue": "Codierwarteschlange anzeigen",
+    "line": {
+      "label": "Warteschlange: {{parts}}",
+      "analyzing": "wird analysiert",
+      "progress": "{{percent}} % fertig",
+      "waiting": "wartet",
+      "waitingCount_one": "{{count}} wartet",
+      "waitingCount_other": "{{count}} warten",
+      "left": "noch ca. {{duration}}",
+      "pauseAfter": "pausiert nach diesem Auftrag",
+      "startWaiting": "nicht gestartet – im Tab „Codierwarteschlange“ starten",
+      "done_one": "{{count}} fertig",
+      "done_other": "{{count}} fertig",
+      "failed_one": "{{count}} fehlgeschlagen",
+      "failed_other": "{{count}} fehlgeschlagen",
+      "empty": "leer"
+    },
+    "progress": {
+      "busy": "Wird zur Warteschlange hinzugefügt…",
+      "cancel": "Abbrechen",
+      "cancelling": "Wird abgebrochen…",
+      "cancelTitle": "Messung stoppen und nicht zur Warteschlange hinzufügen",
+      "title": "Wird hinzugefügt · {{elapsed}}",
+      "cancellingTitle": "Wird abgebrochen · {{elapsed}}",
+      "doneTitle": "✓ Zur Warteschlange hinzugefügt · {{elapsed}}",
+      "cancelledTitle": "Abgebrochen — nicht zur Warteschlange hinzugefügt",
+      "failedTitle": "Konnte nicht zur Warteschlange hinzugefügt werden",
+      "close": "Schließen",
+      "secs": "{{s}} s",
+      "left": "noch etwa {{d}}",
+      "usually": "meist {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Testkodierungen werden nicht gespeichert, die Originale werden nur gelesen",
+      "colorHint": "Die Farbanalyse läuft gleichzeitig, daher kann es etwas langsamer sein",
+      "steps": {
+        "target": "Ausgabedatei festlegen",
+        "waitBench": "Auf den Leistungstest dieses Macs warten",
+        "waitOther": "Auf eine andere Messung warten",
+        "probeSingle": "Kodiergeschwindigkeit messen (in einem Durchgang)",
+        "probeSplit": "Kodiergeschwindigkeit messen ({{n}} Teile gleichzeitig)",
+        "decodeCheck": "Dekodiergeschwindigkeit des Originals prüfen",
+        "readCheck": "Lesegeschwindigkeit des Originals prüfen",
+        "writeCheck": "Schreibgeschwindigkeit des Ausgabeordners prüfen",
+        "choose": "Methode auswählen",
+        "add": "Zur Warteschlange hinzufügen"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Weicht von der Datei ab (Änderungen werden automatisch aufbewahrt)",
+      "saved": "In Datei gesichert",
+      "autosaved": "Automatisch aufbewahrt · noch nicht in einer Datei gesichert"
+    },
+    "name": "Projektname",
+    "unsaved": "Ungesichertes Projekt",
+    "undo": "Widerrufen",
+    "redo": "Wiederholen",
+    "new": "Neues Projekt",
+    "openTitle": "Projekt öffnen",
+    "open": "Öffnen …",
+    "recent": "Letzte Projekte",
+    "recentPlaceholder": "Zuletzt …",
+    "saveTitle": "Projekt sichern",
+    "save": "Sichern"
+  },
+  "language": {
+    "label": "Sprache",
+    "auto": "Automatisch (System)"
+  }
+}

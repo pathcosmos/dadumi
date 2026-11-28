@@ -1,0 +1,89 @@
+{
+  "duration": {
+    "sec": "{{s}} s",
+    "min": "{{m}} min",
+    "hourMin": "{{h}} godz. {{m}} min"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Nieprawidłowy zakres: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Zakres wykracza poza długość źródła: {{path}} {{start}}-{{end}} (długość {{duration}})"
+  },
+  "build": {
+    "noClips": "Brak klipów",
+    "noAudioInMerged": "Do scalonego polecenia nie można dodać dźwięku",
+    "cannotMerge": "Tych poleceń nie można scalić (różnią się początkiem)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Kodery sprzętowe nie obsługują kodowania wieloprzebiegowego, więc kodowanie odbędzie się w 1 przebiegu",
+    "colorPending_one": "Analiza kolorów {{count}} pliku nie została zakończona — zostanie on zakodowany bez korekcji",
+    "colorPending_few": "Analiza kolorów {{count}} plików nie została zakończona — zostaną one zakodowane bez korekcji",
+    "colorPending_many": "Analiza kolorów {{count}} plików nie została zakończona — zostaną one zakodowane bez korekcji",
+    "colorPending_other": "Analiza kolorów {{count}} pliku nie została zakończona — zostaną one zakodowane bez korekcji",
+    "noLut": "Nie ustawiono pliku LUT, więc kodowanie odbędzie się bez korekcji kolorów",
+    "musicShort": "Muzyka jest o {{silence}} s krótsza niż wideo ({{total}} s), więc koniec będzie cichy (włącz powtarzanie, aby go wypełnić)",
+    "noMusic": "Brak muzyki, więc wideo będzie bez dźwięku (aby użyć oryginalnego dźwięku, włącz „Zachowaj oryginalny dźwięk wideo” w panelu Muzyka)",
+    "loudnessUnknown_one": "Głośność {{count}} utworu nie została jeszcze zmierzona — zostanie on dodany bez wyrównania",
+    "loudnessUnknown_few": "Głośność {{count}} utworów nie została jeszcze zmierzona — zostaną one dodane bez wyrównania",
+    "loudnessUnknown_many": "Głośność {{count}} utworów nie została jeszcze zmierzona — zostaną one dodane bez wyrównania",
+    "loudnessUnknown_other": "Głośność {{count}} utworu nie została jeszcze zmierzona — zostaną one dodane bez wyrównania",
+    "keepNoAudio": "Ustawiono zachowanie oryginalnego dźwięku, ale żaden klip źródłowy nie ma dźwięku"
+  },
+  "auto": {
+    "preparing": "Przygotowywanie analizy jakości…",
+    "progress": "Analiza jakości… próba {{tried}} (q {{q}}) · próbka {{i}}/{{n}}",
+    "floor": "Jakość automatyczna: nawet najniższa jakość (q {{q}}) może przekroczyć limit {{cap}} Mbps",
+    "resultCap": "Jakość automatyczna: q {{q}} · ok. {{mbps}} Mbps · VMAF {{vmaf}} (ograniczone limitem {{cap}} Mbps)",
+    "resultTarget": "Jakość automatyczna: q {{q}} · ok. {{mbps}} Mbps · VMAF {{vmaf}} (cel osiągnięty)",
+    "noSamples": "Brak zakresu do analizy jakości",
+    "cancelled": "Anulowano",
+    "sampleEncodeFailed": "Kodowanie próbki nie powiodło się: {{output}}",
+    "vmafFailed": "Pomiar jakości (VMAF) nie powiódł się: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Tworzenie wideo testowego",
+    "makeFailed": "Nie udało się utworzyć wideo testowego: {{output}}",
+    "encoders_one": "{{count}} koder jednocześnie",
+    "encoders_few": "{{count}} kodery jednocześnie",
+    "encoders_many": "{{count}} koderów jednocześnie",
+    "encoders_other": "{{count}} kodera jednocześnie",
+    "decoders_one": "{{count}} dekoder jednocześnie",
+    "decoders_few": "{{count}} dekodery jednocześnie",
+    "decoders_many": "{{count}} dekoderów jednocześnie",
+    "decoders_other": "{{count}} dekodera jednocześnie",
+    "profile": "Dekoder {{dec1}} (2 jednocześnie {{dec2}}) · Koder {{enc1}} (2 jednocześnie {{enc2}}, 3 jednocześnie {{enc3}}) — dla 4K 60fps"
+  },
+  "plan": {
+    "noLongSegment": "Brak wystarczająco długiego zakresu do pomiaru",
+    "single": "Obecne ustawienia · kodowanie w całości",
+    "singleDetail": "Od początku do końca bez dzielenia",
+    "parallel_one": "Obecne ustawienia · podział na {{count}} część i jednoczesne kodowanie",
+    "parallel_few": "Obecne ustawienia · podział na {{count}} części i jednoczesne kodowanie",
+    "parallel_many": "Obecne ustawienia · podział na {{count}} części i jednoczesne kodowanie",
+    "parallel_other": "Obecne ustawienia · podział na {{count}} części i jednoczesne kodowanie",
+    "parallelDetail": "Części są kodowane jednocześnie przez kodery sprzętowe, a potem łączone. Te same ustawienia, ta sama jakość",
+    "fixed": "Stała przepływność {{mbps}} Mbps zamiast jakości automatycznej",
+    "fixedDetail": "Pomija kodowanie testowe (analizę jakości) na początku. Jakość nie dostosowuje się do poszczególnych scen"
+  },
+  "speedDialog": {
+    "aria": "Wybierz szybkość kodowania",
+    "title": "Można zakodować szybciej",
+    "close": "Zamknij",
+    "default": "Domyślnie",
+    "faster": "{{d}} szybciej",
+    "slower": "{{d}} wolniej",
+    "changesLook": "Zmienia wynik",
+    "sameQuality": "Ta sama jakość",
+    "about": "Ok. {{d}}",
+    "speedX": "Szybkość {{n}}×",
+    "foot": "Obliczono na podstawie pomiarów wykonanych przed chwilą na tym Macu (wraz z czasem analizy i łączenia). Domyślna jest najszybsza opcja o tej samej jakości.",
+    "cancel": "Anuluj",
+    "add": "Dodaj do kolejki"
+  }
+}

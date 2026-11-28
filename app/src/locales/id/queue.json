@@ -1,0 +1,224 @@
+{
+  "modeProblem": {
+    "fix": "Anda dapat mengubahnya lewat Pengaturan Output \"Mac Ini\" > \"Terapkan pengaturan yang disarankan\"",
+    "autoNeedsHevc": "Kualitas otomatis memerlukan enkoder HEVC perangkat keras, yang tidak berfungsi di Mac ini",
+    "autoNeedsVmaf": "Kualitas otomatis memerlukan analisis kualitas (VMAF), yang tidak berfungsi dengan ffmpeg ini",
+    "softwareNeedsX265": "Perangkat lunak 2-pass memerlukan x265, yang tidak disertakan dalam ffmpeg aplikasi ini",
+    "codecUnavailable": "Codec yang dipilih ({{codec}}) tidak dapat dipakai di Mac ini"
+  },
+  "check": {
+    "unknown": "Tidak diketahui",
+    "works": "Berfungsi",
+    "cannotRun": "Tidak dapat dijalankan",
+    "unavailable": "Tidak tersedia",
+    "ffmpeg": {
+      "title": "ffmpeg (pemrosesan video)",
+      "bundled": "Disertakan dengan aplikasi · {{version}}",
+      "system": "Memakai instalasi sistem · {{version}}",
+      "systemHint": "ffmpeg bawaan aplikasi tidak ada, jadi yang dipasang lewat Homebrew atau sejenisnya dipakai. Fiturnya mungkin berbeda; sebaiknya instal ulang aplikasi.",
+      "oldMacos": "ffmpeg yang disertakan dengan aplikasi ini memerlukan macOS {{version}} atau lebih baru. Perbarui macOS atau unduh versi yang dibuat untuk macOS ini.",
+      "damaged": "Ada komponen yang rusak. Instal ulang aplikasi."
+    },
+    "ffprobe": {
+      "title": "ffprobe (membaca info file)",
+      "hint": "File video tidak dapat ditambahkan. Instal ulang aplikasi."
+    },
+    "hevc": {
+      "title": "Enkode H.265 perangkat keras",
+      "works": "Berfungsi (metode default)",
+      "useH264": "Sebagai gantinya dienkode dengan H.264 perangkat keras (file lebih besar pada kualitas yang sama).",
+      "softwareOnly": "Hanya enkode perangkat lunak yang memungkinkan (sangat lambat).",
+      "none": "Mac ini tidak dapat mengenkode video."
+    },
+    "h264": {
+      "title": "Enkode H.264 perangkat keras"
+    },
+    "sw": {
+      "title": "Enkoder perangkat lunak (x265 · x264)",
+      "both": "Keduanya tersedia",
+      "x265Only": "Hanya x265",
+      "x264Only": "Hanya x264",
+      "none": "Tidak disertakan",
+      "hint": "Metode \"Perangkat lunak 2-pass\" disembunyikan. Enkode perangkat keras tidak terpengaruh."
+    },
+    "vmaf": {
+      "title": "Analisis kualitas (VMAF)",
+      "works": "Berfungsi · skor uji {{score}}",
+      "badScore": "Skor tidak normal ({{score}})",
+      "hint": "Dienkode dengan bitrate tetap sebagai ganti \"Kualitas otomatis\"."
+    },
+    "aac": {
+      "title": "Enkoder audio AAC",
+      "missing": "Tidak ada",
+      "hint": "Video dengan musik tidak dapat dibuat. Instal ulang aplikasi."
+    },
+    "out": {
+      "title": "Folder output",
+      "askEachTime": "Menanyakan lokasi simpan setiap kali",
+      "errorHint": "Pilih folder lain di Pengaturan Output > Simpan.",
+      "writable": "Dapat ditulis",
+      "writableFree": "Dapat ditulis · {{free}} kosong",
+      "lowHint": "Video panjang mungkin kehabisan ruang. Kosongkan ruang atau pilih folder lain."
+    },
+    "notify": {
+      "title": "Notifikasi selesai",
+      "allowed": "Diizinkan",
+      "off": "Mati",
+      "hint": "Agar diberi tahu saat enkode selesai, izinkan di Pengaturan Sistem > Notifikasi > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Pemeriksaan Sistem",
+    "running": "Memeriksa…",
+    "close": "Tutup",
+    "rerun": "Periksa Lagi",
+    "applyRecommend": "Terapkan Pengaturan yang Disarankan",
+    "head": {
+      "ok": "Semua komponen berfungsi",
+      "info": "Siap dipakai (beberapa fitur mati di Mac ini)",
+      "warn": "Siap dipakai, tetapi ada hal yang perlu diperhatikan",
+      "fail": "Enkode belum dapat dilakukan dalam kondisi ini"
+    },
+    "perf": {
+      "title": "Performa enkode",
+      "measuring": "Mengukur (sekitar 20 dtk) — {{step}}",
+      "splitFaster_other": "Mac ini lebih cepat jika video dibagi menjadi {{count}} bagian dan dienkode bersamaan. Dadumi memilih otomatis sesuai sumber saat Anda menambahkan ke antrean.",
+      "wholeFaster": "Mac ini lebih cepat jika dienkode sekaligus tanpa dibagi."
+    }
+  },
+  "origin": {
+    "join": "Digabung jadi satu",
+    "each": "Satu per klip",
+    "eachNumbered": "Satu per klip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Menunggu",
+    "running": "Berjalan",
+    "done": "Selesai",
+    "failed": "Gagal",
+    "cancelled": "Dibatalkan",
+    "analyzing": "Menganalisis kualitas"
+  },
+  "panel": {
+    "title": "Antrean Enkode",
+    "start": "Mulai Enkode",
+    "startTitle": "Mengenkode tugas yang menunggu satu per satu, lalu berhenti lagi setelah semuanya selesai",
+    "pause": "Jeda",
+    "pauseTitle": "Membiarkan tugas saat ini selesai tetapi tidak memulai tugas berikutnya",
+    "clearFinished": "Bersihkan yang Selesai",
+    "summary_other": "{{count}} tugas tersisa · total sisa waktu sekitar {{left}}",
+    "summaryWaiting": " (menunggu dimulai)",
+    "speed": "kecepatan sekitar {{speed}}×",
+    "startBanner_other": "{{count}} tugas menunggu — tekan <b>{{start}}</b> untuk memulai",
+    "pausingAfterCurrent": "Akan berhenti setelah tugas saat ini selesai (tugas berikutnya tidak akan dimulai)",
+    "empty": "Kosong. Tambahkan tugas dengan \"Tambahkan ke Antrean\", lalu tekan \"Mulai Enkode\" untuk mengenkodenya secara berurutan."
+  },
+  "job": {
+    "unknownError": "Kesalahan tidak diketahui",
+    "interrupted": "Berhenti karena aplikasi ditutup",
+    "video": "Video {{duration}}",
+    "left": "sekitar {{duration}} lagi",
+    "size": "perkiraan {{size}}",
+    "sizeUpTo": "perkiraan hingga {{size}}",
+    "parallel": "dibagi dua, dienkode bersamaan",
+    "took": "Memakan waktu {{duration}}",
+    "cancel": "Batal",
+    "retry": "Coba Lagi",
+    "reveal": "Tampilkan di Finder",
+    "remove": "Hapus"
+  },
+  "recommend": {
+    "hardware_other": "{{chip}} · {{count}} inti · {{memory}} GB",
+    "autoHevc": "HEVC perangkat keras + analisis kualitas otomatis per video",
+    "fixedHevc": "HEVC perangkat keras (tanpa filter analisis kualitas, bitrate tetap)",
+    "fixedH264": "H.264 perangkat keras (tanpa enkoder HEVC, bitrate tetap)",
+    "softwareX265": "tanpa enkoder perangkat keras, perangkat lunak x265 2-pass (lambat)",
+    "softwareH264": "tanpa enkoder perangkat keras, perangkat lunak H.264 (lambat)",
+    "none": "tidak ada enkoder video yang dapat dipakai (lihat Pemeriksaan Sistem)"
+  },
+  "project": {
+    "notJson": "File proyek tidak dapat dibaca (bukan JSON)",
+    "notDadumi": "Bukan file proyek Dadumi",
+    "badVersion": "Versi proyek tidak didukung: {{version}}",
+    "noLists": "File proyek rusak (tidak ada daftar klip/musik)",
+    "badClip": "File proyek rusak (klip {{index}})"
+  },
+  "error": {
+    "more": "Detail",
+    "less": "Sembunyikan",
+    "close": "Tutup"
+  },
+  "enqueue": {
+    "eachTitle": "Membuat tugas terpisah untuk setiap klip (file atau klip majemuk) (⌘E)",
+    "each_other": "Tambahkan Setiap Klip ke Antrean ({{count}})",
+    "joinTitle": "Seluruh timeline sebagai satu video (⌘E)",
+    "join": "Tambahkan ke Antrean",
+    "joinAsk": "Tambahkan ke Antrean…",
+    "showQueue": "Tampilkan antrean enkode",
+    "line": {
+      "label": "Antrean: {{parts}}",
+      "analyzing": "menganalisis",
+      "progress": "{{percent}}% selesai",
+      "waiting": "menunggu",
+      "waitingCount_other": "{{count}} menunggu",
+      "left": "sekitar {{duration}} lagi",
+      "pauseAfter": "berhenti setelah tugas ini",
+      "startWaiting": "belum dimulai — mulai di tab Antrean Enkode",
+      "done_other": "{{count}} selesai",
+      "failed_other": "{{count}} gagal",
+      "empty": "kosong"
+    },
+    "progress": {
+      "busy": "Menambahkan ke antrean…",
+      "cancel": "Batal",
+      "cancelling": "Membatalkan…",
+      "cancelTitle": "Hentikan pengukuran dan jangan tambahkan ke antrean",
+      "title": "Menambahkan ke antrean · {{elapsed}}",
+      "cancellingTitle": "Membatalkan · {{elapsed}}",
+      "doneTitle": "✓ Ditambahkan ke antrean · {{elapsed}}",
+      "cancelledTitle": "Dibatalkan — tidak ditambahkan ke antrean",
+      "failedTitle": "Tidak dapat menambahkan ke antrean",
+      "close": "Tutup",
+      "secs": "{{s}} dtk",
+      "left": "sekitar {{d}} lagi",
+      "usually": "biasanya {{d}}",
+      "benchStep": "{{step}} ({{i}}/{{n}})",
+      "probeHint": "Encode uji tidak disimpan, dan file asli hanya dibaca",
+      "colorHint": "Analisis warna berjalan bersamaan, jadi mungkin sedikit lebih lambat",
+      "steps": {
+        "target": "Menentukan file keluaran",
+        "waitBench": "Menunggu uji performa Mac ini",
+        "waitOther": "Menunggu pengukuran lain",
+        "probeSingle": "Mengukur kecepatan encode (sekaligus)",
+        "probeSplit": "Mengukur kecepatan encode ({{n}} bagian bersamaan)",
+        "decodeCheck": "Memeriksa kecepatan decode file asli",
+        "readCheck": "Memeriksa kecepatan baca file asli",
+        "writeCheck": "Memeriksa kecepatan tulis folder keluaran",
+        "choose": "Memilih cara",
+        "add": "Menambahkan ke antrean"
+      }
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Berbeda dari file (perubahan disimpan otomatis)",
+      "saved": "Tersimpan ke file",
+      "autosaved": "Disimpan otomatis · belum disimpan ke file"
+    },
+    "name": "Nama proyek",
+    "unsaved": "Proyek belum disimpan",
+    "undo": "Kembalikan",
+    "redo": "Ulangi",
+    "new": "Proyek Baru",
+    "openTitle": "Buka Proyek",
+    "open": "Buka…",
+    "recent": "Proyek terbaru",
+    "recentPlaceholder": "Terbaru…",
+    "saveTitle": "Simpan Proyek",
+    "save": "Simpan"
+  },
+  "language": {
+    "label": "Bahasa",
+    "auto": "Otomatis (bahasa sistem)"
+  }
+}
