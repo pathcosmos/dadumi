@@ -75,6 +75,7 @@ export function parseProject(text: string): ProjectDoc {
       path: m.path as string,
       name: isStr(m.name) ? m.name : basename(m.path as string),
       duration: m.duration as number,
+      ...(m.first === true ? { first: true } : {}),
     }));
   const settings = { ...DEFAULT_SETTINGS, ...(typeof v.settings === "object" && v.settings ? (v.settings as Partial<UiSettings>) : {}) };
   return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings, v.mode === "each" ? "each" : "join");

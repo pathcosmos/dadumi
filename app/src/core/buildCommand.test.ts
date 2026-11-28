@@ -213,6 +213,14 @@ describe("음악 무작위 순서", () => {
     expect(inputs(proj(99))).toEqual(inputs(proj(99)));
     expect(inputs(proj()).slice(0, 4)).toEqual(["/m1.mp3", "/m2.mp3", "/m3.mp3", "/m4.mp3"]);
   });
+  it("시작곡이 있으면 첫 음악 입력이 그 곡이다 (무작위여도)", () => {
+    const p = proj(99);
+    p.music[2] = { ...p.music[2], first: true };
+    expect(inputs(p)[0]).toBe("/m3.mp3");
+    const q = proj();
+    q.music[3] = { ...q.music[3], first: true };
+    expect(inputs(q).slice(0, 4)).toEqual(["/m4.mp3", "/m1.mp3", "/m2.mp3", "/m3.mp3"]);
+  });
   it("설정에서 무작위를 켰을 때만 출력에 seed가 들어간다", () => {
     const clips = E.addClip([], { path: "/a.mp4", duration: 10 }, "a");
     expect(E.resolveOutput({ ...E.DEFAULT_SETTINGS, musicSeed: 5 }, clips, "/o.mp4").musicShuffle).toBeUndefined();

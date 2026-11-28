@@ -34,3 +34,10 @@ describe("음악 무작위 순서 안내", () => {
     expect(musicFit(m(60, 40), 230, true, 3, 5).text).toContain("바퀴마다 곡을 새로 섞어");
   });
 });
+
+describe("시작곡 안내", () => {
+  it("목록 순서여도 시작곡이 있으면 재생 순서를 보여 준다", () => {
+    const l = m(100, 100, 100).map((x, i) => (i === 2 ? { ...x, first: true } : x));
+    expect(musicFit(l, 250, true, 3).order).toBe("재생 순서: 3 → 1 → 2");
+  });
+});

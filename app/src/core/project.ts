@@ -29,6 +29,8 @@ export interface MusicRef {
   duration: number;
   /** 곡 전체의 소리 크기(통합 라우드니스, LUFS). 음악 크기 맞추기에 쓴다 */
   loudness?: number;
+  /** 시작곡: 영상 맨 처음에 이 곡이 나온다 (목록에서 하나만) */
+  first?: boolean;
 }
 
 export type VideoCodec = "h264_videotoolbox" | "hevc_videotoolbox" | "libx264" | "libx265";

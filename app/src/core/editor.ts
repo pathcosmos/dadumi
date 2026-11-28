@@ -181,7 +181,13 @@ export interface MusicItem {
   path: string;
   name: string;
   duration: number;
+  /** 시작곡: 영상 맨 처음에 이 곡이 나온다 (목록에서 하나만) */
+  first?: boolean;
 }
+
+/** 시작곡 정하기 (id가 null이면 해제). 하나만 남긴다 */
+export const setFirstMusic = (l: MusicItem[], id: string | null): MusicItem[] =>
+  l.map(({ first: _f, ...m }) => (m.id === id ? { ...m, first: true } : m));
 
 export function addMusic(list: MusicItem[], info: { path: string; duration: number }, id: string): MusicItem[] {
   return [...list, { id, name: basename(info.path), ...info }]; // 같은 곡을 반복해서 쓸 수 있으므로 중복 허용
@@ -335,5 +341,10 @@ export function suggestName(clips: Clips, projectName?: string): string {
 
 /** loudness: 곡 경로 → 잰 소리 크기(LUFS). 음악 크기 맞추기에 쓴다 */
 export function toMusicRefs(l: MusicItem[], loudness?: Record<string, number>): MusicRef[] {
-  return l.map((m) => ({ path: m.path, duration: m.duration, ...(loudness?.[m.path] !== undefined ? { loudness: loudness[m.path] } : {}) }));
+  return l.map((m) => ({
+    path: m.path,
+    duration: m.duration,
+    ...(loudness?.[m.path] !== undefined ? { loudness: loudness[m.path] } : {}),
+    ...(m.first ? { first: true } : {}),
+  }));
 }

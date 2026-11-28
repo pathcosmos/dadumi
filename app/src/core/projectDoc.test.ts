@@ -24,6 +24,10 @@ describe("프로젝트 파일", () => {
     expect(parseProject(old).mode).toBe("join");
     expect(parseProject(JSON.stringify({ ...JSON.parse(old), mode: "bad" })).mode).toBe("join");
   });
+  it("시작곡 표시를 저장하고 읽는다", () => {
+    const d = makeDoc("x", clips(), E.setFirstMusic(music(), "m"), E.DEFAULT_SETTINGS);
+    expect(parseProject(serializeProject(d)).music[0].first).toBe(true);
+  });
   it("잘못된 구간은 버리고 나머지는 살린다", () => {
     const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [{ start: 5, end: 2 }, { start: 1, end: 3 }, { start: "x", end: 4 }] }] });
     expect(parseProject(raw).clips[0].segments).toEqual([{ start: 1, end: 3 }]);

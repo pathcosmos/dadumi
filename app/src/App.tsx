@@ -25,7 +25,7 @@ import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
 import { canCompoundAll, deletePieces, effectiveMode, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
-import { jobSeed, reshuffleSeed } from "./core/musicLayout";
+import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
 import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
@@ -1163,8 +1163,9 @@ export default function App() {
           onRepeatChange={(v) => setSettings((st) => ({ ...st, musicRepeat: v }))}
           shuffle={settings.musicShuffle ?? false}
           seed={settings.musicSeed ?? 1}
-          onShuffleChange={(v) => setSettings((st) => ({ ...st, musicShuffle: v, ...(v && !st.musicShuffle ? { musicSeed: reshuffleSeed(st.musicSeed ?? 1, music.length) } : {}) }))}
-          onReshuffle={() => setSettings((st) => ({ ...st, musicSeed: reshuffleSeed(st.musicSeed ?? 1, music.length) }))}
+          onShuffleChange={(v) => setSettings((st) => ({ ...st, musicShuffle: v, ...(v && !st.musicShuffle ? { musicSeed: reshuffleSeed(st.musicSeed ?? 1, playOrder(music.map((m) => m.duration), videoTotal, st.musicRepeat ?? true, firstSong(music))) } : {}) }))}
+          onReshuffle={() => setSettings((st) => ({ ...st, musicSeed: reshuffleSeed(st.musicSeed ?? 1, playOrder(music.map((m) => m.duration), videoTotal, st.musicRepeat ?? true, firstSong(music))) }))}
+          onFirst={(id) => setMusic((m) => E.setFirstMusic(m, id))}
           fadeOut={settings.musicFadeOutSec}
           audio={{ originalAudio: settings.originalAudio ?? "drop", originalVolume: settings.originalVolume ?? 1, musicVolume: settings.musicVolume ?? 1, musicNormalize: settings.musicNormalize ?? false }}
           loudness={loudness}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { jobSeed, layoutMusic, reshuffleSeed } from "./musicLayout";
+import { jobSeed, layoutMusic, playOrder, reshuffleSeed } from "./musicLayout";
 
 describe("음악 자동 채우기", () => {
   it("음악이 충분하면 순서대로 깔고 마지막 곡은 영상 끝에서 자른다", () => {
@@ -69,8 +69,46 @@ describe("음악 무작위 순서", () => {
     for (let old = 1; old <= 30; old++) {
       const before = idx(layoutMusic([60, 70, 80], 210, false, old)).join();
       let k = 1000;
-      const next = reshuffleSeed(old, 3, () => k++);
+      const next = reshuffleSeed(old, playOrder([60, 70, 80], 210, false), () => k++);
       expect(idx(layoutMusic([60, 70, 80], 210, false, next)).join()).not.toBe(before);
+    }
+  });
+});
+
+describe("시작곡", () => {
+  const idx = (l: ReturnType<typeof layoutMusic>) => l.placements.map((p) => p.index);
+  it("목록 순서: 시작곡 다음에 나머지를 목록 순서로, 다음 바퀴부터는 목록 순서", () => {
+    expect(idx(layoutMusic([10, 10, 10], 60, true, undefined, 2))).toEqual([2, 0, 1, 0, 1, 2]);
+  });
+  it("목록 순서에서도 같은 곡이 바로 이어지지 않는다", () => {
+    // [A, B]에서 B가 시작곡: B A 다음 바퀴가 A로 시작하면 이어지므로 밀어 둔다
+    expect(idx(layoutMusic([10, 10], 60, true, undefined, 1))).toEqual([1, 0, 1, 0, 1, 0]);
+  });
+  it("무작위: 늘 시작곡으로 시작하고, 같은 곡이 바로 이어지지 않는다", () => {
+    for (const n of [2, 3, 5]) {
+      for (let f = 0; f < n; f++) {
+        for (let seed = 1; seed <= 100; seed++) {
+          const seq = idx(layoutMusic(Array.from({ length: n }, () => 20), 20 * n * 4, true, seed, f));
+          expect(seq[0]).toBe(f);
+          expect([...seq.slice(0, n)].sort()).toEqual(Array.from({ length: n }, (_, i) => i));
+          for (let k = 1; k < seq.length; k++) expect(seq[k]).not.toBe(seq[k - 1]);
+        }
+      }
+    }
+  });
+  it("반복을 꺼도 시작곡이 맨 처음", () => {
+    expect(idx(layoutMusic([10, 10, 10], 30, false, 3, 1))[0]).toBe(1);
+  });
+});
+
+describe("시작곡이 있을 때 다시 섞기", () => {
+  it("시작곡은 그대로 두고 재생 순서가 바뀐다", () => {
+    for (let old = 1; old <= 30; old++) {
+      const order = playOrder([60, 70, 80], 210, false, 2);
+      let k = 5000;
+      const next = reshuffleSeed(old, order, () => k++);
+      expect(order(next)).not.toBe(order(old));
+      expect(order(next).startsWith("2,")).toBe(true);
     }
   });
 });
