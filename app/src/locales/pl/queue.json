@@ -1,0 +1,218 @@
+{
+  "modeProblem": {
+    "fix": "możesz to zmienić w ustawieniach wyjścia: „Ten Mac” > „Zastosuj zalecane ustawienia”",
+    "autoNeedsHevc": "Jakość automatyczna wymaga sprzętowego kodera HEVC, który nie działa na tym Macu",
+    "autoNeedsVmaf": "Jakość automatyczna wymaga analizy jakości (VMAF), która nie działa z tym ffmpeg",
+    "softwareNeedsX265": "Programowy 2-pass wymaga x265, którego nie ma w ffmpeg tej aplikacji",
+    "codecUnavailable": "Wybranego kodeka ({{codec}}) nie można użyć na tym Macu"
+  },
+  "check": {
+    "unknown": "Nieznany",
+    "works": "Działa",
+    "cannotRun": "Nie można uruchomić",
+    "unavailable": "Niedostępny",
+    "ffmpeg": {
+      "title": "ffmpeg (przetwarzanie wideo)",
+      "bundled": "Dołączony do aplikacji · {{version}}",
+      "system": "Używana instalacja systemowa · {{version}}",
+      "systemHint": "Brak ffmpeg dołączonego do aplikacji, więc używany jest zainstalowany przez Homebrew lub podobne narzędzie. Funkcje mogą się różnić; zalecana jest ponowna instalacja aplikacji.",
+      "oldMacos": "ffmpeg dołączony do tej aplikacji wymaga systemu macOS {{version}} lub nowszego. Uaktualnij macOS lub pobierz wersję przeznaczoną dla tej wersji macOS.",
+      "damaged": "Składnik jest uszkodzony. Zainstaluj aplikację ponownie."
+    },
+    "ffprobe": {
+      "title": "ffprobe (odczyt informacji o plikach)",
+      "hint": "Nie można dodawać plików wideo. Zainstaluj aplikację ponownie."
+    },
+    "hevc": {
+      "title": "Sprzętowe kodowanie H.265",
+      "works": "Działa (metoda domyślna)",
+      "useH264": "Zamiast tego używane jest sprzętowe kodowanie H.264 (większe pliki przy tej samej jakości).",
+      "softwareOnly": "Możliwe jest tylko kodowanie programowe (bardzo wolne).",
+      "none": "Ten Mac nie może kodować wideo."
+    },
+    "h264": {
+      "title": "Sprzętowe kodowanie H.264"
+    },
+    "sw": {
+      "title": "Kodery programowe (x265 · x264)",
+      "both": "Oba dostępne",
+      "x265Only": "Tylko x265",
+      "x264Only": "Tylko x264",
+      "none": "Niedołączone",
+      "hint": "Metoda „Programowy 2-pass” jest ukryta. Nie wpływa to na kodowanie sprzętowe."
+    },
+    "vmaf": {
+      "title": "Analiza jakości (VMAF)",
+      "works": "Działa · wynik testu {{score}}",
+      "badScore": "Nieprawidłowy wynik ({{score}})",
+      "hint": "Zamiast „Jakości automatycznej” używana jest stała przepływność."
+    },
+    "aac": {
+      "title": "Koder audio AAC",
+      "missing": "Brak",
+      "hint": "Nie można tworzyć wideo z muzyką. Zainstaluj aplikację ponownie."
+    },
+    "out": {
+      "title": "Folder wyjściowy",
+      "askEachTime": "Za każdym razem pyta o miejsce zachowania",
+      "errorHint": "Wybierz inny folder w ustawieniach Wyjście > Zachowywanie.",
+      "writable": "Zapisywalny",
+      "writableFree": "Zapisywalny · wolne: {{free}}",
+      "lowHint": "Przy długich wideo może zabraknąć miejsca. Zwolnij miejsce lub wybierz inny folder."
+    },
+    "notify": {
+      "title": "Powiadomienia o zakończeniu",
+      "allowed": "Dozwolone",
+      "off": "Wyłączone",
+      "hint": "Aby otrzymywać powiadomienie po zakończeniu kodowania, zezwól na nie w Ustawieniach systemowych > Powiadomienia > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Sprawdzanie systemu",
+    "running": "Sprawdzanie…",
+    "close": "Zamknij",
+    "rerun": "Sprawdź ponownie",
+    "applyRecommend": "Zastosuj zalecane ustawienia",
+    "head": {
+      "ok": "Wszystkie składniki działają",
+      "info": "Gotowe do użycia (niektóre funkcje są wyłączone na tym Macu)",
+      "warn": "Gotowe do użycia, ale niektóre rzeczy wymagają uwagi",
+      "fail": "W obecnym stanie kodowanie nie jest możliwe"
+    },
+    "perf": {
+      "title": "Wydajność kodowania",
+      "measuring": "Pomiar (ok. 20 s) — {{step}}",
+      "splitFaster_one": "Ten Mac koduje szybciej, dzieląc wideo na {{count}} część i kodując jednocześnie. Przy dodawaniu do kolejki Dadumi wybiera metodę automatycznie, zależnie od źródła.",
+      "splitFaster_few": "Ten Mac koduje szybciej, dzieląc wideo na {{count}} części i kodując je jednocześnie. Przy dodawaniu do kolejki Dadumi wybiera metodę automatycznie, zależnie od źródła.",
+      "splitFaster_many": "Ten Mac koduje szybciej, dzieląc wideo na {{count}} części i kodując je jednocześnie. Przy dodawaniu do kolejki Dadumi wybiera metodę automatycznie, zależnie od źródła.",
+      "splitFaster_other": "Ten Mac koduje szybciej, dzieląc wideo na {{count}} części i kodując je jednocześnie. Przy dodawaniu do kolejki Dadumi wybiera metodę automatycznie, zależnie od źródła.",
+      "wholeFaster": "Ten Mac koduje szybciej w całości, bez dzielenia."
+    }
+  },
+  "origin": {
+    "join": "Połączone w jedno",
+    "each": "Po jednym na klip",
+    "eachNumbered": "Po jednym na klip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Oczekuje",
+    "running": "W toku",
+    "done": "Gotowe",
+    "failed": "Błąd",
+    "cancelled": "Anulowano",
+    "analyzing": "Analiza jakości"
+  },
+  "panel": {
+    "title": "Kolejka kodowania",
+    "start": "Rozpocznij kodowanie",
+    "startTitle": "Koduje oczekujące zadania jedno po drugim, a po ukończeniu wszystkich ponownie się wstrzymuje",
+    "pause": "Wstrzymaj",
+    "pauseTitle": "Pozwala ukończyć bieżące zadanie, ale nie rozpoczyna następnego",
+    "clearFinished": "Wyczyść ukończone",
+    "summary_one": "Pozostało {{count}} zadanie · łącznie ok. {{left}}",
+    "summary_few": "Pozostały {{count}} zadania · łącznie ok. {{left}}",
+    "summary_many": "Pozostało {{count}} zadań · łącznie ok. {{left}}",
+    "summary_other": "Pozostało {{count}} zadania · łącznie ok. {{left}}",
+    "summaryWaiting": " (oczekuje na rozpoczęcie)",
+    "speed": "szybkość ok. {{speed}}×",
+    "startBanner_one": "{{count}} zadanie oczekuje — kliknij <b>{{start}}</b>, aby rozpocząć",
+    "startBanner_few": "{{count}} zadania oczekują — kliknij <b>{{start}}</b>, aby rozpocząć",
+    "startBanner_many": "{{count}} zadań oczekuje — kliknij <b>{{start}}</b>, aby rozpocząć",
+    "startBanner_other": "{{count}} zadania oczekuje — kliknij <b>{{start}}</b>, aby rozpocząć",
+    "pausingAfterCurrent": "Wstrzyma się po ukończeniu bieżącego zadania (następne nie zostanie rozpoczęte)",
+    "empty": "Pusto. Dodaj zadania przyciskiem „Dodaj do kolejki”, a następnie kliknij „Rozpocznij kodowanie”, aby zakodować je po kolei."
+  },
+  "job": {
+    "unknownError": "Nieznany błąd",
+    "interrupted": "Zatrzymano, ponieważ aplikacja została zamknięta",
+    "video": "Wideo {{duration}}",
+    "left": "pozostało ok. {{duration}}",
+    "size": "szac. {{size}}",
+    "sizeUpTo": "szac. do {{size}}",
+    "parallel": "podzielone na dwie części, kodowane jednocześnie",
+    "took": "Trwało {{duration}}",
+    "cancel": "Anuluj",
+    "retry": "Ponów",
+    "reveal": "Pokaż w Finderze",
+    "remove": "Usuń"
+  },
+  "recommend": {
+    "hardware_one": "{{chip}} · {{count}} rdzeń · {{memory}} GB",
+    "hardware_few": "{{chip}} · {{count}} rdzenie · {{memory}} GB",
+    "hardware_many": "{{chip}} · {{count}} rdzeni · {{memory}} GB",
+    "hardware_other": "{{chip}} · {{count}} rdzenia · {{memory}} GB",
+    "autoHevc": "sprzętowy HEVC + automatyczna analiza jakości dla każdego wideo",
+    "fixedHevc": "sprzętowy HEVC (bez filtra analizy jakości, stała przepływność)",
+    "fixedH264": "sprzętowy H.264 (brak kodera HEVC, stała przepływność)",
+    "softwareX265": "brak kodera sprzętowego, programowy x265 2-pass (wolno)",
+    "softwareH264": "brak kodera sprzętowego, programowy H.264 (wolno)",
+    "none": "brak użytecznego kodera wideo (zobacz Sprawdzanie systemu)"
+  },
+  "project": {
+    "notJson": "Nie można odczytać pliku projektu (to nie JSON)",
+    "notDadumi": "To nie jest plik projektu Dadumi",
+    "badVersion": "Nieobsługiwana wersja projektu: {{version}}",
+    "noLists": "Plik projektu jest uszkodzony (brak listy klipów/muzyki)",
+    "badClip": "Plik projektu jest uszkodzony (klip {{index}})"
+  },
+  "error": {
+    "more": "Szczegóły",
+    "less": "Ukryj",
+    "close": "Zamknij"
+  },
+  "enqueue": {
+    "eachTitle": "Tworzy osobne zadanie dla każdego klipu (pliku lub klipu złożonego) (⌘E)",
+    "each_one": "Dodaj każdy klip do kolejki ({{count}})",
+    "each_few": "Dodaj każdy klip do kolejki ({{count}})",
+    "each_many": "Dodaj każdy klip do kolejki ({{count}})",
+    "each_other": "Dodaj każdy klip do kolejki ({{count}})",
+    "joinTitle": "Cała oś czasu jako jedno wideo (⌘E)",
+    "join": "Dodaj do kolejki",
+    "joinAsk": "Dodaj do kolejki…",
+    "showQueue": "Pokaż kolejkę kodowania",
+    "line": {
+      "label": "Kolejka: {{parts}}",
+      "analyzing": "analizowanie",
+      "progress": "ukończono {{percent}}%",
+      "waiting": "oczekuje",
+      "waitingCount_one": "oczekujące: {{count}}",
+      "waitingCount_few": "oczekujące: {{count}}",
+      "waitingCount_many": "oczekujące: {{count}}",
+      "waitingCount_other": "oczekujące: {{count}}",
+      "left": "pozostało ok. {{duration}}",
+      "pauseAfter": "wstrzymanie po tym zadaniu",
+      "startWaiting": "nie rozpoczęto — rozpocznij na karcie Kolejka kodowania",
+      "done_one": "ukończone: {{count}}",
+      "done_few": "ukończone: {{count}}",
+      "done_many": "ukończone: {{count}}",
+      "done_other": "ukończone: {{count}}",
+      "failed_one": "nieudane: {{count}}",
+      "failed_few": "nieudane: {{count}}",
+      "failed_many": "nieudane: {{count}}",
+      "failed_other": "nieudane: {{count}}",
+      "empty": "pusto"
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Różni się od pliku (zmiany są przechowywane automatycznie)",
+      "saved": "Zachowano w pliku",
+      "autosaved": "Przechowano automatycznie · jeszcze nie zachowano w pliku"
+    },
+    "name": "Nazwa projektu",
+    "unsaved": "Niezachowany projekt",
+    "undo": "Cofnij",
+    "redo": "Przywróć",
+    "new": "Nowy projekt",
+    "openTitle": "Otwórz projekt",
+    "open": "Otwórz…",
+    "recent": "Ostatnie projekty",
+    "recentPlaceholder": "Ostatnie…",
+    "saveTitle": "Zachowaj projekt",
+    "save": "Zachowaj"
+  },
+  "language": {
+    "label": "Język",
+    "auto": "Automatycznie (systemowy)"
+  }
+}

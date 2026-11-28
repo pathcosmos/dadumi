@@ -1,5 +1,8 @@
 import { timeline, type Block, type Clips, type EditorClip, type OutputMode } from "./editor";
 import type { Segment } from "./project";
+import { nsT } from "../i18n";
+
+const tr = nsT("editor");
 
 /**
  * 타임라인 편집: 여러 파일을 이어 붙인 하나의 타임라인(현재 남아 있는 구간들의 연결) 위에서
@@ -222,7 +225,7 @@ export function units(clips: Clips): Unit[] {
 /** 클립이 하나뿐이면 합치기와 따로가 같으므로 합치기로 본다 */
 export const effectiveMode = (clips: Clips, mode: OutputMode): OutputMode => (mode === "each" && units(clips).length > 1 ? "each" : "join");
 
-export const unitName = (clips: Clips, u: Unit) => (u.compound ? `컴파운드 ${u.n}` : clips[u.first].name);
+export const unitName = (clips: Clips, u: Unit) => (u.compound ? tr("compound.name", { n: u.n }) : clips[u.first].name);
 /** 항목이 속한 단위 */
 export const unitOf = (clips: Clips, clipId: string) => {
   const i = clips.findIndex((c) => c.id === clipId);
@@ -282,7 +285,7 @@ export function makeCompound(clips: Clips, keys: PieceKey[], newId: () => string
   blocks.forEach((b, i) => touched.has(compOf(b)) && pick.add(i));
   const lo = Math.min(...pick);
   const hi = Math.max(...pick);
-  if (hi - lo + 1 !== pick.size) return "떨어져 있는 조각은 하나의 컴파운드로 묶을 수 없습니다. 이어진 조각을 고르세요.";
+  if (hi - lo + 1 !== pick.size) return tr("compound.notContiguous");
   const cid = [...touched][0] ?? newId();
 
   const out: Clips = [];

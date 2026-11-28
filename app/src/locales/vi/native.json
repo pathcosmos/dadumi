@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Giới thiệu về Dadumi",
+      "services": "Dịch vụ",
+      "hide": "Ẩn Dadumi",
+      "hideOthers": "Ẩn các ứng dụng khác",
+      "showAll": "Hiển thị tất cả",
+      "quit": "Thoát Dadumi"
+    },
+    "file": {
+      "title": "Tệp",
+      "new": "Dự án mới",
+      "open": "Mở dự án…",
+      "save": "Lưu",
+      "saveAs": "Lưu thành…",
+      "addVideo": "Thêm tệp video…",
+      "addMusic": "Thêm tệp nhạc…",
+      "closeWindow": "Đóng cửa sổ"
+    },
+    "edit": {
+      "title": "Sửa",
+      "undo": "Hoàn tác",
+      "redo": "Làm lại",
+      "cut": "Cắt",
+      "copy": "Sao chép",
+      "paste": "Dán",
+      "selectAll": "Chọn tất cả (ô nhập)",
+      "split": "Tách tại đầu phát",
+      "deletePieces": "Xóa các đoạn đã chọn",
+      "mergeSelected": "Tạo clip phức hợp từ các đoạn đã chọn",
+      "mergeAll": "Gộp tất cả thành clip phức hợp",
+      "selectPieces": "Chọn tất cả đoạn",
+      "clearSelection": "Bỏ chọn"
+    },
+    "playback": {
+      "title": "Phát",
+      "play": "Phát / Tạm dừng",
+      "goStart": "Về đầu",
+      "goEnd": "Đến cuối",
+      "markIn": "Đặt điểm đầu khoảng",
+      "markOut": "Đặt điểm cuối khoảng",
+      "cutRange": "Cắt bỏ khoảng"
+    },
+    "encode": {
+      "title": "Mã hóa",
+      "enqueue": "Thêm vào hàng đợi",
+      "queuePause": "Bắt đầu / Tạm dừng mã hóa",
+      "clearFinished": "Dọn tác vụ đã xong",
+      "recommend": "Áp dụng thiết lập đề xuất cho máy Mac này"
+    },
+    "view": {
+      "title": "Xem",
+      "fullscreen": "Vào chế độ toàn màn hình",
+      "language": "Ngôn ngữ (Language)",
+      "languageAuto": "Tự động (ngôn ngữ hệ thống)"
+    },
+    "window": {
+      "title": "Cửa sổ",
+      "minimize": "Thu nhỏ",
+      "zoom": "Thu/Phóng"
+    },
+    "help": {
+      "title": "Trợ giúp",
+      "shortcuts": "Phím tắt và cách dùng",
+      "selfCheck": "Kiểm tra hệ thống…"
+    }
+  },
+  "error": {
+    "notPartFile": "Không phải tệp .part",
+    "outsideTemp": "Đường dẫn nằm ngoài thư mục tạm",
+    "parallelMismatch": "Số lần chạy không khớp với số phần trong bước mã hóa chia nhỏ",
+    "speedUnmeasurable": "Không đo được tốc độ (không có thông tin tiến trình)",
+    "noFolder": "Thư mục không tồn tại",
+    "readThread": "Lỗi luồng đọc",
+    "loudnessUnmeasurable": "Không đo được độ to",
+    "audioUnreadable": "Không đọc được âm thanh",
+    "noPasses": "Không có lượt nào để chạy",
+    "badTempOutput": "Đường dẫn xuất tạm không hợp lệ",
+    "badParallel": "Thiết lập mã hóa song song không hợp lệ",
+    "renameFailed": "Không đổi tên được tệp xuất: {{error}}",
+    "notWritable": "Không ghi được: {{error}}",
+    "noEncoder": "Không có bộ mã hóa",
+    "ffmpegUnrunnable": "Không chạy được ffmpeg",
+    "notProjectFile": "Không phải tệp dự án (.dadumi)",
+    "openProject": "Không mở được dự án: {{error}}",
+    "saveProject": "Không lưu được dự án: {{error}}",
+    "outDirPlace": "Thư mục xuất phải nằm trong thư mục người dùng hoặc trên ổ đĩa ngoài",
+    "outDirCreate": "Không tạo được thư mục xuất: {{error}}",
+    "fileMissing": "Không tìm thấy tệp (đã bị di chuyển hoặc xóa)",
+    "colorFrame": "Phân tích màu thất bại: không đọc được khung hình",
+    "badName": "Tên không hợp lệ",
+    "frameRender": "Không kết xuất được khung hình: {{error}}",
+    "badLanguage": "Ngôn ngữ không được hỗ trợ: {{pref}}"
+  }
+}

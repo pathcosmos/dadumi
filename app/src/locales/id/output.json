@@ -1,0 +1,193 @@
+{
+  "panel": {
+    "notAvailable": " — tidak tersedia di Mac ini",
+    "none": "Tidak ada",
+    "method": "Metode",
+    "groups": {
+      "encode": "Enkode",
+      "video": "Video · Musik",
+      "color": "Koreksi warna",
+      "save": "Simpan",
+      "presets": "Preset",
+      "system": "Mac Ini"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (perangkat keras, cepat)",
+      "h264Hw": "H.264 (perangkat keras, cepat)",
+      "x265": "H.265 (perangkat lunak, lambat)",
+      "x264": "H.264 (perangkat lunak, lambat)"
+    },
+    "modes": {
+      "auto": "Kualitas otomatis",
+      "fixed": "Bitrate tetap",
+      "software": "Perangkat lunak 2-pass"
+    },
+    "summary": {
+      "sourceRes": "Resolusi sumber",
+      "sourceFps": "fps sumber",
+      "fade": "fade-in {{fadeIn}} dtk · fade-out {{fadeOut}} dtk"
+    },
+    "encode": {
+      "optAuto": "Kualitas otomatis (perangkat keras, disarankan)",
+      "optSoftware": "Perangkat lunak 2-pass (paling efisien, sangat lambat)",
+      "quality": "Tingkat kualitas",
+      "autoHelp": "Saat tugas dimulai, beberapa bagian video dienkode uji (1–2 menit) untuk mencapai kualitas target (VMAF {{vmaf}}). Batas rata-rata {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Bitrate video (Mbps)",
+      "softwareWarn": "Sekitar 12× lebih lama daripada perangkat keras (berjam-jam untuk video 1 jam)."
+    },
+    "video": {
+      "resolution": "Resolusi",
+      "sourceFirst": "Sumber (file pertama)",
+      "res4k": "4K (sisi pendek 2160)",
+      "fps": "Laju bingkai",
+      "fadeIn": "Fade-in musik (dtk)",
+      "fadeInTitle": "Lama musik naik dari hening saat video dimulai (0 = langsung mulai dengan volume penuh)",
+      "fadeOut": "Fade-out musik (dtk)",
+      "fadeOutTitle": "Lama musik memudar saat video berakhir (0 = berhenti mendadak)"
+    },
+    "color": {
+      "optAuto": "Otomatis (koreksi tetap yang dianalisis per klip)",
+      "optLut": "File LUT (.cube)",
+      "style": "Gaya",
+      "compare": "Bandingkan gaya…",
+      "compareTitle": "Render bingkai saat ini dengan setiap gaya dan bandingkan",
+      "strength": "Kekuatan {{pct}}%",
+      "autoHelp": "Mengukur rentang kecerahan, rata-rata, dan saturasi setiap file lalu mengoreksinya dengan nilai tetap (kontras, kecerahan, saturasi, dengan batas agar tidak berlebihan). Klip majemuk memakai satu nilai yang mencerminkan semua file-nya. Daftar di sebelah kiri menampilkan koreksi setiap klip, dan \"Pratinjau koreksi\" di pemutar memberi gambaran kasar.",
+      "noLut": "Tidak ada file LUT",
+      "pickLut": "Pilih LUT…",
+      "lutHelp": "Menerapkan 3D LUT (.cube) yang diekspor dari aplikasi edit atau grading lain ke setiap klip apa adanya. Tidak ada pratinjau, jadi periksa hasil enkodenya."
+    },
+    "save": {
+      "askEachTime": "Tanya setiap kali",
+      "change": "Ubah…",
+      "default": "Default",
+      "defaultTitle": "Folder default (~/Movies/Dadumi)",
+      "nameRule": "Aturan nama file",
+      "preview": "→ {{name}} (ditambah _2, _3… jika nama sudah ada)",
+      "askEachTimeCheck": "Tanyakan lokasi dan nama setiap kali"
+    },
+    "presets": {
+      "saved_other": "{{count}} tersimpan",
+      "load": "Muat preset…",
+      "deleteTitle": "Hapus preset terpilih",
+      "delete": "Hapus",
+      "namePlaceholder": "Nama preset",
+      "saveTitle": "Simpan pengaturan output dan daftar musik saat ini",
+      "save": "Simpan"
+    },
+    "system": {
+      "applyRecommend": "Terapkan pengaturan yang disarankan",
+      "applyRecommendTitle": "Kembali ke metode enkode yang cocok untuk Mac ini",
+      "ffmpegBundled": "disertakan dengan aplikasi",
+      "ffmpegSystem": "memakai instalasi sistem",
+      "check": "Pemeriksaan sistem…",
+      "checkTitle": "Uji langsung ffmpeg, enkode perangkat keras, analisis kualitas, folder output, dan notifikasi"
+    }
+  },
+  "fit": {
+    "unused": "Tidak dipakai",
+    "cutAt": "Dipotong di {{time}}",
+    "short": "Musik {{gap}} lebih pendek dari video ({{video}}), jadi bagian akhirnya hening",
+    "repeatHow": {
+      "shuffle": "diacak ulang setiap putaran",
+      "afterFirst": "sesuai urutan daftar setelah lagu awal",
+      "fromStart": "dari lagu pertama"
+    },
+    "repeatFade_other": "Musiknya pendek, jadi diulang {{count}} kali {{how}} untuk mengisi video ({{video}}), dipotong saat video berakhir, dan memudar selama {{fade}} dtk terakhir",
+    "repeatCut_other": "Musiknya pendek, jadi diulang {{count}} kali {{how}} untuk mengisi video ({{video}}) dan dipotong saat video berakhir",
+    "longIntro": "Musik (total {{total}}) {{gap}} lebih panjang dari video ({{video}}), jadi dipotong saat video berakhir.",
+    "longCutFade": "Lagu {{n}} diputar sampai {{time}} dan memudar selama {{fade}} dtk terakhir.",
+    "longCut": "Lagu {{n}} diputar sampai {{time}} lalu berhenti mendadak.",
+    "longLastFade": "Lagu terakhir diputar sampai habis dan memudar selama {{fade}} dtk terakhir.",
+    "longLast": "Lagu terakhir diputar sampai habis lalu berhenti mendadak.",
+    "longUnused": "Lagu {{list}} tidak dipakai.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "Durasi musik pas dengan video",
+    "exactFade": "Durasi musik pas dengan video (memudar selama {{fade}} dtk terakhir)",
+    "order": "Urutan putar: {{seq}}",
+    "orderMore_other": "Urutan putar: {{seq}} … (total {{count}} lagu)"
+  },
+  "music": {
+    "title": "Musik",
+    "total": "Total {{time}}",
+    "none": "Tidak ada",
+    "add": "Tambah Musik",
+    "emptyKeep": "Tanpa musik, hanya suara asli video yang dipakai. Anda juga dapat menyeret file ke sini.",
+    "emptySilent": "Tanpa musik, video akan tanpa suara. Anda juga dapat menyeret file ke sini.",
+    "missing": " (file tidak ada)",
+    "measuringOne": "Mengukur kenyaringan…",
+    "gainSame": "tidak berubah",
+    "first": "Awal",
+    "firstUnsetTitle": "Hapus lagu awal",
+    "firstSetTitle": "Jadikan lagu awal: lagu ini diputar paling awal di video, baik sesuai urutan daftar maupun diacak",
+    "firstMark": "Lagu awal",
+    "up": "Naikkan",
+    "down": "Turunkan",
+    "shuffleNoOrder": "Mode acak tidak memakai urutan daftar",
+    "remove": "Hapus musik",
+    "orderGroup": "Urutan musik",
+    "listOrder": "Urutan daftar",
+    "shuffle": "Acak",
+    "shuffleTitle": "Mengacak agar lagu yang sama tidak diputar dua kali berturut-turut. Semua lagu lain diputar sekali sebelum satu lagu kembali",
+    "reshuffle": "Acak Ulang",
+    "reshuffleTitle": "Acak lagi menjadi urutan baru",
+    "repeatShuffle": "Jika musik lebih pendek dari video, acak ulang dan ulangi untuk mengisinya",
+    "repeatFromStart": "Jika musik lebih pendek dari video, ulangi dari lagu pertama untuk mengisinya",
+    "normalize": "Samakan kenyaringan setiap lagu (semua {{lufs}} LUFS)",
+    "normalizeTitle": "Mengukur kenyaringan (loudness) setiap lagu dan menyamakan semuanya ke {{lufs}} LUFS. Puncak suara keras pada lagu yang dikeraskan dibatasi agar tidak pecah",
+    "keepOriginal": "Pertahankan suara asli video",
+    "keepOriginalMix": "Pertahankan suara asli video (campur dengan musik)",
+    "keepOriginalTitle": "Menyertakan suara yang terekam di video asli ke hasil. Jika ada musik, keduanya dicampur",
+    "originalVolume": "Suara asli",
+    "originalVolumeTitle": "Volume suara yang terekam di video asli (100% = tidak berubah)",
+    "musicVolume": "Musik",
+    "resetVolumeTitle": "Klik dua kali untuk 100%",
+    "previewHint": "Pemutaran pratinjau hanya memutar suara asli (musik hanya ada di hasil enkode)",
+    "makingPeaks_other": "Membuat gelombang musik… ({{count}} lagu)",
+    "measuring_other": "Mengukur kenyaringan musik… ({{count}} lagu, beberapa detik untuk lagu panjang)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Disarankan (otomatis)",
+        "desc": "Dipilih otomatis per klip: Malam jika gelap, Hari Cerah jika langit biru terlihat, selain itu Standar"
+      },
+      "natural": {
+        "label": "Alami",
+        "desc": "Mempertahankan nuansa asli dengan sentuhan ringan"
+      },
+      "standard": {
+        "label": "Standar",
+        "desc": "Menghidupkan kontras dan saturasi pada rekaman yang datar"
+      },
+      "vivid": {
+        "label": "Semarak",
+        "desc": "Kontras dan saturasi lebih kuat (langit dan hutan lebih pekat)"
+      },
+      "clear": {
+        "label": "Hari Cerah",
+        "desc": "Langit biru lebih dalam dan pekat, warna lain lebih hidup (untuk rekaman siang yang cerah)"
+      },
+      "night": {
+        "label": "Malam",
+        "desc": "Tidak menaikkan kecerahan agar noise tetap rendah; hanya sedikit kontras dan saturasi"
+      }
+    },
+    "nearIdentity": "Hampir tanpa koreksi",
+    "describe": "Kontras {{contrast}} · Kecerahan {{brightness}} · Saturasi {{saturation}}"
+  },
+  "naming": {
+    "name": "Nama proyek, atau nama file video pertama jika tidak ada",
+    "project": "Nama proyek",
+    "file": "Nama file video pertama (tanpa ekstensi)",
+    "date": "Tanggal rekam (dari nama file seperti VID_20261004_…), atau hari ini",
+    "today": "Tanggal hari ini"
+  },
+  "presets": {
+    "emptyName": "Nama preset kosong"
+  }
+}

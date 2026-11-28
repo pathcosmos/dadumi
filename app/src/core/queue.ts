@@ -1,5 +1,8 @@
 import { buildCommand } from "./buildCommand";
 import type { Project } from "./project";
+import { nsT } from "../i18n";
+
+const t = nsT("queue");
 
 export type JobStatus = "queued" | "running" | "done" | "failed" | "cancelled";
 
@@ -20,9 +23,9 @@ export interface JobOrigin {
 /** 큐 화면에 보여 줄 출처 한 줄 */
 export function originLabel(o: JobOrigin | undefined): string | null {
   if (!o) return null;
-  const proj = o.project ? `${o.project} · ` : "";
-  if (o.kind === "join") return o.project ? `${o.project} · 하나로 합치기` : null;
-  return `${proj}클립마다 따로${o.index && o.count ? ` ${o.index}/${o.count}` : ""}${o.unit ? ` · ${o.unit}` : ""}`;
+  if (o.kind === "join") return o.project ? `${o.project} · ${t("origin.join")}` : null;
+  const each = o.index && o.count ? t("origin.eachNumbered", { index: o.index, count: o.count }) : t("origin.each");
+  return [o.project, each, o.unit].filter(Boolean).join(" · ");
 }
 
 export interface Job {
@@ -84,7 +87,7 @@ export function applyProgress(
     if (j.status === "cancelled") return { ...j, finishedAt: now }; // 취소 요청 후 종료됨
     return e.ok
       ? { ...j, status: "done", ratio: 1, finishedAt: now }
-      : { ...j, status: "failed", error: e.error ?? "알 수 없는 오류", finishedAt: now };
+      : { ...j, status: "failed", error: e.error ?? t("job.unknownError"), finishedAt: now };
   });
 }
 
@@ -119,10 +122,11 @@ export const recover = (q: Queue, now: number): Queue =>
       ? {
           ...j,
           status: "failed",
-          error: "앱이 종료되어 중단됨",
+          error: t("job.interrupted"),
           finishedAt: now,
-          // "화질 분석 중…" 같은 진행 메모는 지운다 (분석 결과 메모는 유지)
-          note: j.note?.startsWith("화질 분석") ? undefined : j.note,
+          // "화질 분석 중…" 같은 진행 메모는 지운다 (분석 결과 메모는 유지).
+          // 분석 중(phase)이면 메모는 진행 메모다. phase가 없는 예전 큐는 한국어 문구로 알아본다
+          note: j.phase === "analyzing" || j.note?.startsWith("화질 분석") ? undefined : j.note,
         }
       : j,
   );

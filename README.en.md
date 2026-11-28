@@ -1,0 +1,264 @@
+<p align="center"><img src="docs/images/logo.png" width="128" alt="Dadumi icon"></p>
+
+# Dadumi (다듬이)
+
+[한국어](README.md) · **English**
+
+> **Cut. Refine. Create.** — a lightweight macOS video editor for cutting, refining and finishing · by pathcosmos
+
+**Join several videos, cut out what you don't need, lay music over them instead of the original sound, match colors automatically and encode — all on one screen, in a lightweight macOS video editor.**
+
+Dadumi was made for the repetitive job of turning "many recorded files → one video ready to upload", such as travel or driving footage. The steps you would repeat every time in a heavy editor — making a compound clip, cutting, deleting the voice track, joining music and fitting it to the video's length, auto color correction, adding to the render queue — come down to a few clicks.
+
+![Dadumi main window](docs/images/main.jpg)
+
+> Left: output mode, clip list (including compounds) and music list · Center: color-corrected preview and a single timeline (video and music tracks) · Right: output settings and encoding queue
+>
+> The screenshots show the Korean UI. The app can be shown in 16 languages — see [Language](#language).
+
+---
+
+## At a glance
+
+| What you used to do (in a typical editor) | In Dadumi |
+|---|---|
+| Put files on the timeline and group them into a compound clip | Drop files in and they're joined in order; "Compound Everything" makes them one clip |
+| Cut with the blade, delete, then close the gap | Cut with `B` and press `Delete` — the following piece moves up automatically |
+| Group into a compound again | Run "Make Compound" again and split pieces are joined |
+| Delete the original voice track | By default the original sound is removed and only music is used. You can also keep the original sound and mix it with the music (with volume control) |
+| Join songs and trim them to the video's length | Music fills the video in list order or shuffled (repeating if needed) and is cut at the end of the video; pick a start song; fade in and out |
+| Click the "Auto" color correction button | One fixed correction per clip (file or compound), 6 styles |
+| Export each file separately | Output mode "One per clip" — one video per clip with the same music and settings |
+| Add to the render queue and encode | Add to Queue → hardware encoding, quality tuned automatically for each video |
+
+---
+
+## Features
+
+### 1. Editing — a single timeline
+
+- Video files you add are joined in order into one timeline. Change the clip order with ↑ ↓ in the list.
+- **Blade (`B`)**: splits the piece at the playhead.
+- **Ripple delete (`Delete`)**: deleting the selected piece pulls the following pieces forward so they play right after.
+- **Cut a range (`I` / `O`)**: mark a start and an end and delete just that range in one go.
+- **Trim pieces**: drag either end of a piece to change its length.
+- **Compound clip**: groups the chosen pieces (even across several files) or the whole timeline into one clip. It shows as one row in the list on the left and is moved, removed and color-corrected as one unit. Splitting and deleting inside it still work, and running "Make Compound" again joins split pieces. It's a final merge for encoding, so it **can't be ungrouped** (only a compound you just made can be undone); Dadumi explains what will change and asks you to confirm first.
+- **Output mode**: with two or more clips, choose above the list on the left between **Join into one** (the whole timeline as one video) and **One per clip** (one video per clip with the same music and settings). It's saved in the project file, and "Add to Queue" creates jobs this way. Each queue job shows which project it came from and how (for One per clip, which clip it is).
+- Click a piece to select it, `Shift`/`⌘`-click to select several, right-click for a menu.
+- Undo / Redo (`⌘Z` / `⇧⌘Z`).
+
+### 2. Music — replace or mix the original sound, fitted to length
+
+![Music panel and timeline](docs/images/music.jpg)
+
+> Shuffle with a start song (song 2), the actual play order, repeat information, and the music track with waveforms on the timeline
+
+- By default the video's original sound is removed and only music is added. Turn on **Keep original video sound** to keep the original sound and mix it with the music; set the volume of each from 0–200% (double-click a slider for 100%). You can also keep only the original sound without music. Parts from source files without sound are filled with silence.
+- Songs are joined in list order, and if the music is shorter than the video it **repeats from the first song to fill it** (can be turned off).
+- **Shuffle**: with two or more songs, choose "List order / Shuffle". Shuffle mixes all songs once per round, so every other song plays once before a song comes back, and the same song never plays twice in a row (with one song, that song repeats). The shuffled order is saved in the project, so the timeline, the information and the encoded result agree, and the music panel shows the actual play order. "Reshuffle" makes a new order. With the output mode "One per clip", each video gets a different order. Cutting to the video's length works the same way as list order.
+- **Start song**: the "Start" button on each song picks the song that plays at the very beginning. Whether in list order or shuffled, the video starts with that song and the rest of the first round is filled with the other songs (the start song doesn't come back right away). From the next round on, the start song repeats like any other.
+- Music is cut where the video ends. The start gets a **fade-in** and the end a **fade-out**, each with its own length in seconds (default fade-in 0 s · fade-out 3 s). Fade ranges are shown darker on the timeline's music track.
+- Turn on **Match loudness of each song** to measure each song's loudness and bring them all to -16 LUFS. The list shows how much each song is raised or lowered, and loud peaks in raised songs are limited so they don't clip (up to +15 dB).
+- If the music is longer than the video, the music panel tells you **which song is cut at what time** and which songs aren't used (each song is marked "Cut at …" or "Not used"). If it's shorter, it tells you how many rounds it repeats, or, with repeat turned off, how many seconds of silence are left at the end.
+- The music track below the timeline shows how far each song runs and its **waveform (loudness)**. A song that gets cut has an orange line at its right end. Waveforms take a few seconds to make the first time and are then saved.
+- Preview playback plays only the original video sound. Check the mix with music in the encoded result.
+
+### 3. Color — automatic correction analyzed per clip
+
+![Color style comparison](docs/images/color-compare.jpg)
+
+> A blue-sky scene compared between the original and the 6 styles, rendered with the exact encoding filters. "Suggested" picked Clear Day for this file. Since the output mode is "One per clip", you can choose what it applies to (this file only / everything)
+
+- When you add a file, Dadumi measures the brightness range, average brightness and saturation at several points and builds a **fixed correction** (contrast, brightness, saturation) for that file. It doesn't flicker from scene to scene, and it has limits against over-correction. **A compound clip uses one correction that weighs its files' measurements by how long each is used.**
+- **6 styles**: Suggested (auto) · Natural · Standard · Vivid · Clear Day · Night. "Suggested" picks Night for dark clips (it doesn't raise brightness, which keeps noise down), Clear Day when blue sky is clearly visible in the upper part of the frame, and Standard for the rest.
+- **Clear Day**: raises the saturation of blues and sky blues and darkens slightly, making the sky deep and rich and other colors a little livelier. It processes only the chroma planes, so it's almost as fast as Standard.
+- **Compare Color Styles window**: renders the current frame in each style with the same filters as the encoder and shows them side by side. With "One per clip" you choose what it applies to: this file (compound) only / the clips of the selected pieces / everything. With "Join into one" it applies to everything (the project setting).
+- **Per-clip styles**: when the output mode is "One per clip", you can set a style for each clip (file or compound) in the list on the left or use the suggestion. With "Join into one", one style is used so the result's look doesn't mix, and per clip you can only choose "No correction" (styles set per clip earlier are shown in the list and can be cleared).
+- Strength (0–100%), "Preview correction" in the player, and external 3D LUTs (`.cube`) are also supported.
+
+### 4. Encoding — hardware acceleration and automatic quality
+
+![Encoding queue](docs/images/queue.jpg)
+
+> Three jobs added with "One per clip": each job shows where it came from (project · One per clip n/3 · clip), progress, time left, estimated size and the auto quality result
+
+- **By default the output has the same resolution and frame rate as the source** (fractional rates such as 60000/1001 are kept as is). You can change to 4K, 1080p, 720p or another frame rate if needed.
+- **Auto quality (default)**: uses the Apple Silicon hardware HEVC (10-bit) encoder. When a job starts, Dadumi test-encodes a few parts of the video and finds settings that reach the target quality using the **VMAF quality score**. Quality levels: Balanced (VMAF 93, average cap 60 Mbps) / High quality (VMAF 96, cap 90 Mbps).
+- Other modes: **Fixed bitrate** (H.265/H.264, hardware/software) and **Software 2-pass (x265)**.
+- **Encoding queue**: stack up several jobs and they're processed in turn **once you press "Start Encoding"** (adding a job doesn't start it, and the queue stops again when everything is done). When jobs are waiting to start, the tab shows "N waiting". Progress, time left, estimated file size, pause, cancel, a notification when done, Show in Finder. The queue is restored when you reopen the app.
+- **Hardware acceleration**: source decoding also runs in hardware (VideoToolbox), and the hardware encoder runs in its speed-priority mode (measured on M4 Max 4K60: 1.85× → 2.33×, VMAF -0.2).
+- **Keeps encoding while you're away**: the Mac doesn't go to sleep while encoding (the display may turn off), and the queue moves on to the next job even with the display off.
+- **Automatic speed choice**: during the system check, Dadumi measures this Mac's hardware decoder and encoder throughput (about 20 s) and saves it as a device profile. When you add a job, the profile plus a short look at the source (about 2 s) decide how many parts (1–3) the timeline is split into for parallel encoding, and the actual speed of finished jobs is remembered for next time. For jobs of 5 minutes or longer, Dadumi measures the speed of split encoding on the actual source instead of predicting it (about 8 s). Methods with the same quality are used automatically when they are at least 15% faster; methods that change the result (auto quality → fixed bitrate) are offered in a choice dialog when they are noticeably faster.
+- **File name rule**: `{name}`, `{project}`, `{file}`, `{date}` (recording date from a file name such as `VID_20261004_…`), `{today}`. If the name is taken, `_2`, `_3`… is added.
+- Dadumi looks at this Mac's chip, cores, memory and available encoders and applies **recommended settings** automatically.
+
+![Speed choice dialog](docs/images/speed-plan.jpg)
+
+> When adding to the queue, the estimated time of each method is shown from measurements on this Mac. The fastest method with the same quality is the default, and methods that change the result are marked
+
+### 5. Projects and safeguards
+
+- **Project files (`.dadumi`)**: save the editing state, music and output settings and open them again. Recent projects list. `.minicut` files from the earlier name (MiniCut) still open.
+- **Autosave**: even without saving, the last editing state is kept, so you can continue when you reopen the app.
+- **Missing sources**: if a source file is gone because an external drive was unplugged or the file was moved, it's marked and "Relink…" lets you point to its new location.
+- **Presets**: save output settings and the music list under a name.
+- **Output file protection**: while encoding, Dadumi writes to a temporary file (`.part`) and renames it to the final name only on success. Even if the app is force-quit, leftover ffmpeg processes and temporary files are cleaned up. Quitting while encoding asks for confirmation.
+
+### 6. System check
+
+![System check](docs/images/self-check.jpg)
+
+> The screen of a local development build (Homebrew ffmpeg 9.1). In the LGPL distribution build the software encoders (x265 · x264) show as unavailable
+
+On first launch (and any time from Help > System Check…), the app actually tests the components it uses: running ffmpeg and ffprobe, hardware H.265/H.264 test encodes, quality analysis (VMAF), writing to the output folder and free space, notification permission, and encoding performance (hardware decoder and encoder throughput). Encoding methods that can't be used on this Mac are blocked in the options, and the recommended settings are adjusted to match.
+
+---
+
+## Language
+
+The UI is available in 16 languages: 한국어 (default) · English · 日本語 · 简体中文 · 繁體中文 · Español · Français · Deutsch · Português (Brasil) · Italiano · Русский · Polski · Nederlands · Tiếng Việt · ไทย · Bahasa Indonesia.
+
+- At first Dadumi follows the **macOS language** (the first language in System Settings > General > Language & Region). If that language isn't supported, it uses English.
+- To change it, pick a language from the **language menu in the top bar**, or from **View > Language** in the menu bar. It changes right away (including the app menus) and is remembered for next time. Choose **Auto (System Language)** to follow the macOS language again.
+- Parts drawn by macOS itself, such as the buttons in Open and Save panels, follow the macOS language.
+- Notes and error messages of jobs that were already in the queue stay in the language they were created in.
+- The translations are in `app/src/locales/<language>/*.json`; Korean (`ko`) is the source. Translations other than Korean haven't been reviewed by native speakers yet. When you change wording, every language must have the same keys; the catalog test in `npx vitest run` catches missing keys and placeholders.
+
+---
+
+## Keyboard shortcuts
+
+| Key | Action |
+|---|---|
+| `Space` | Play / Pause (also the ⏮ ▶ ⏭ buttons below the preview) |
+| Press and drag left/right on the timeline | Move the playhead (anywhere on the time ruler, video or music track) |
+| `←` / `→` | Move one frame (with `Shift`: 5 seconds) |
+| `Home` / `End` | Go to start / end |
+| `B` | Split at the playhead |
+| `Delete` | Delete the selected pieces (what follows moves up) |
+| `I` / `O` | Range start / end |
+| `Esc` | Deselect |
+| `⌘Z` / `⇧⌘Z` | Undo / Redo |
+| `⌘N` / `⌘O` / `⌘S` / `⇧⌘S` | New project / Open / Save / Save As |
+| `⇧⌘I` / `⇧⌘M` | Add video / Add music |
+| `⌘E` | Add to queue (using the output mode) |
+| `⌘/` | Keyboard shortcuts and usage |
+
+Shortcuts also work with a Korean (or other) input source active, because they follow the physical keys.
+
+---
+
+## Workflow
+
+1. **Add files** or drag video files onto the window → they're joined in order on the timeline
+2. Cut unwanted parts with `B` and press `Delete` (or mark a range with `I`/`O` and cut the range)
+3. With several clips, choose the **output mode** — Join into one (one video) / One per clip (one video per clip)
+4. **Add music** → it automatically fills the video's length and is cut at the end (shuffle or pick a start song if you like)
+5. Check the color style — pick one in **Compare Color Styles…** and apply it to everything (with One per clip, you can also set it per clip)
+6. **Add to Queue** (`⌘E`) → press **Start Encoding** in the encoding queue, watch the progress, get a notification when it's done
+
+Accepted formats: video `mp4 mov m4v mkv avi mts m2ts`, music `mp3 wav m4a aac flac ogg aif aiff`.
+
+---
+
+## Requirements
+
+- **Apple Silicon Mac** (arm64)
+- **macOS 13 (Ventura) or later** — for builds that include the LGPL ffmpeg for distribution ([docs/runtime-deps.md](docs/runtime-deps.md)). A local development build (which copies Homebrew ffmpeg) only runs on the macOS version of the Mac it was built on or later.
+- Nothing else to install. ffmpeg and ffprobe are included in the app.
+
+## Building
+
+Development tools: Node.js + pnpm, Rust, Python 3. A local development build also needs Homebrew `ffmpeg`.
+
+```bash
+cd app
+pnpm install
+```
+
+```bash
+pnpm build:app
+```
+
+`build:app` copies Homebrew ffmpeg and the libraries it needs into `src-tauri/resources` with `scripts/bundle-ffmpeg.py`, then builds the app (local development, GPL). Result: `app/src-tauri/target/release/bundle/macos/Dadumi.app`.
+
+**Distribution build (macOS 13 or later, LGPL ffmpeg)**: add the `dadumi-ffmpeg-<version>-lgpl-arm64.tar.gz` made by the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`) and build the app. The checked file is in the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1); verify it with the `.sha256` next to the archive.
+
+```bash
+gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi
+```
+
+```bash
+python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
+```
+
+```bash
+pnpm tauri build --bundles app
+```
+
+The LGPL build has no x264 or x265, so the "Software 2-pass" mode is hidden. The default mode (hardware HEVC auto quality) is not affected.
+
+Run in development mode:
+
+```bash
+pnpm tauri dev
+```
+
+## Tests
+
+```bash
+cd app && npx vitest run
+```
+
+```bash
+cd app/src-tauri && cargo test
+```
+
+Tests that encode real video (`src/core/e2e*.test.ts`) only run when you give a sample video path in an environment variable.
+
+## Structure
+
+```
+app/
+  src/core/         core logic: editing, music layout, color correction, command building, queue, quality tuning (with tests)
+  src/components/   UI components (timeline editor, output settings, queue, color compare, system check)
+  src/i18n/         i18next setup, language selection and the catalog test
+  src/locales/      UI text per language (ko = source; native.json is used by the Rust side)
+  src-tauri/        Rust backend (running ffmpeg and progress, files, menus, quit handling)
+  scripts/          ffmpeg bundling scripts
+docs/               design and improvement plans, distribution and publishing checks, runtime dependencies (in Korean)
+```
+
+Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite and [i18next](https://www.i18next.com); video processing by [FFmpeg](https://ffmpeg.org).
+
+## Documents (in Korean)
+
+- [docs/dev-setup.md](docs/dev-setup.md) — continuing development on another Mac: tools, building, tests, measurement and test modes
+- [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — encoding performance measurements and results, goal text for the next work (section 15)
+- [docs/improvement-plan.md](docs/improvement-plan.md) — improvement plan and results
+- [docs/distribution.md](docs/distribution.md) — GitHub releases and App Store distribution
+- [docs/runtime-deps.md](docs/runtime-deps.md) — components needed at runtime and how ffmpeg is provided
+- [docs/publish-check.md](docs/publish-check.md) — checks before going public, name and trademark research
+
+## Changes
+
+User-visible features by date (newest first). The full history is in the [Korean README](README.md#변경-이력).
+
+### 2026-11-29
+- **Languages**: the UI is available in 16 languages, follows the macOS language by default, and can be switched in the top bar or under View > Language.
+- **Output mode**: each project chooses "Join into one / One per clip", and "Add to Queue" follows it.
+- **Color styles**: per-clip styles are chosen only with "One per clip". Join into one uses one style, with only "No correction" per clip.
+- **Queue job origin**: each job shows which project and mode it came from, and for One per clip, which clip it is.
+- **Shuffled music**: songs are shuffled so the same song never plays twice in a row; "Reshuffle" makes a new order. With One per clip, each video gets a different order.
+- **Start song**: pick the song that plays at the very beginning, in list order or shuffled.
+- **Speed choice for long jobs**: jobs of 5 minutes or longer measure split-encoding speed on the actual source (estimate within ±5% for a 30-minute job on a Mac mini M6).
+
+## License and notices
+
+- The license for Dadumi's code hasn't been decided yet.
+- The FFmpeg included with the app runs as a separate program. Distribution builds use **LGPL** ffmpeg and include the license text and build information (`Contents/Resources/licenses/`). The Homebrew ffmpeg in local development builds is **GPLv3** with x264 and x265, so it isn't used for distribution.
+- Dadumi is not affiliated with Blackmagic Design or DaVinci Resolve.
+
+## Name
+
+"Dadumi" (다듬이) is a traditional Korean tool for beating cloth smooth, and the word comes from "다듬다" (to trim, to refine). The app is named after what it does: cutting and joining recorded videos and refining them into one. Its early development name was MiniCut (changed because apps and projects with that name exist; see [docs/publish-check.md](docs/publish-check.md) section 6).

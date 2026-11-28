@@ -3,6 +3,10 @@
  * 프레임마다 바뀌는 normalize와 달리 깜빡임이 없고, 강도로 효과를 조절한다.
  * 통계는 출력과 같은 리미티드 레인지로 측정하고 0~1로 정규화한 값이다.
  */
+import { nsT } from "../i18n";
+
+const t = nsT("output");
+
 export interface ColorStats {
   /** 밝기 하위 10% 지점 (0~1) */
   lo: number;
@@ -102,14 +106,13 @@ export const STYLE_OPTS: Record<ConcreteStyle, StyleOpts> = {
   night: { contrast: [0.95, 1.15], brightness: [-0.05, 0], saturation: [0.95, 1.1], satTarget: 1 },
 };
 
-export const COLOR_STYLES: { id: ColorStyle; label: string; desc: string }[] = [
-  { id: "auto", label: "추천 (자동)", desc: "클립마다 자동으로 고릅니다: 어두우면 야간, 파란 하늘이 보이면 맑은 날, 나머지는 표준" },
-  { id: "natural", label: "자연스럽게", desc: "원본 느낌을 살리고 조금만 다듬기" },
-  { id: "standard", label: "표준", desc: "밋밋한 영상의 대비·채도를 적당히 살리기" },
-  { id: "vivid", label: "선명하게", desc: "대비와 채도를 더 강하게 (하늘·숲이 진해짐)" },
-  { id: "clear", label: "맑은 날", desc: "파란 하늘을 더 깊고 진하게, 다른 색도 생기 있게 (맑은 낮 영상용)" },
-  { id: "night", label: "야간", desc: "밝기를 올리지 않아 노이즈를 억제, 대비·채도만 살짝" },
-];
+const STYLE_IDS: ColorStyle[] = ["auto", "natural", "standard", "vivid", "clear", "night"];
+/** 스타일 목록. 이름·설명은 읽을 때마다 현재 언어로 번역한다 (getter) */
+export const COLOR_STYLES: { id: ColorStyle; readonly label: string; readonly desc: string }[] = STYLE_IDS.map((id) => ({
+  id,
+  get label() { return t(`color.styles.${id}.label`); },
+  get desc() { return t(`color.styles.${id}.desc`); },
+}));
 
 /** 평균 밝기가 이 값보다 낮으면 야간으로 본다 (리미티드 레인지 값/255) */
 export const NIGHT_AVG = 0.24;
@@ -238,7 +241,7 @@ export function escapeFilterPath(p: string): string {
 
 /** 화면 표시용 요약: "대비 +12% · 밝기 +2 · 채도 +8%" */
 export function describe(p: ColorParams): string {
-  if (isIdentity(p)) return "보정 거의 없음";
+  if (isIdentity(p)) return t("color.nearIdentity");
   const pct = (x: number) => `${x >= 1 ? "+" : ""}${Math.round((x - 1) * 100)}%`;
-  return `대비 ${pct(p.contrast)} · 밝기 ${p.brightness >= 0 ? "+" : ""}${Math.round(p.brightness * 100)} · 채도 ${pct(p.saturation)}`;
+  return t("color.describe", { contrast: pct(p.contrast), brightness: `${p.brightness >= 0 ? "+" : ""}${Math.round(p.brightness * 100)}`, saturation: pct(p.saturation) });
 }

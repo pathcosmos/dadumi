@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Tentang Dadumi",
+      "services": "Layanan",
+      "hide": "Sembunyikan Dadumi",
+      "hideOthers": "Sembunyikan Lainnya",
+      "showAll": "Tampilkan Semua",
+      "quit": "Keluar dari Dadumi"
+    },
+    "file": {
+      "title": "File",
+      "new": "Proyek Baru",
+      "open": "Buka Proyek…",
+      "save": "Simpan",
+      "saveAs": "Simpan Sebagai…",
+      "addVideo": "Tambah File Video…",
+      "addMusic": "Tambah File Musik…",
+      "closeWindow": "Tutup Jendela"
+    },
+    "edit": {
+      "title": "Edit",
+      "undo": "Kembalikan",
+      "redo": "Ulangi",
+      "cut": "Potong",
+      "copy": "Salin",
+      "paste": "Tempel",
+      "selectAll": "Pilih Semua (Bidang Teks)",
+      "split": "Pisahkan di Playhead",
+      "deletePieces": "Hapus Potongan Terpilih",
+      "mergeSelected": "Buat Klip Majemuk dari Potongan Terpilih",
+      "mergeAll": "Jadikan Semua Klip Majemuk",
+      "selectPieces": "Pilih Semua Potongan",
+      "clearSelection": "Batalkan Pilihan"
+    },
+    "playback": {
+      "title": "Pemutaran",
+      "play": "Putar / Jeda",
+      "goStart": "Ke Awal",
+      "goEnd": "Ke Akhir",
+      "markIn": "Tandai Awal Rentang",
+      "markOut": "Tandai Akhir Rentang",
+      "cutRange": "Potong Rentang"
+    },
+    "encode": {
+      "title": "Enkode",
+      "enqueue": "Tambahkan ke Antrean",
+      "queuePause": "Mulai / Jeda Enkode",
+      "clearFinished": "Bersihkan Tugas yang Selesai",
+      "recommend": "Terapkan Pengaturan yang Disarankan untuk Mac Ini"
+    },
+    "view": {
+      "title": "Tampilan",
+      "fullscreen": "Masuk Layar Penuh",
+      "language": "Bahasa (Language)",
+      "languageAuto": "Otomatis (Bahasa Sistem)"
+    },
+    "window": {
+      "title": "Jendela",
+      "minimize": "Minimalkan",
+      "zoom": "Perbesar/Perkecil"
+    },
+    "help": {
+      "title": "Bantuan",
+      "shortcuts": "Pintasan dan Cara Penggunaan",
+      "selfCheck": "Pemeriksaan Sistem…"
+    }
+  },
+  "error": {
+    "notPartFile": "Bukan file .part",
+    "outsideTemp": "Jalur berada di luar folder sementara",
+    "parallelMismatch": "Jumlah proses tidak sesuai dengan jumlah bagian dalam langkah enkode terbagi",
+    "speedUnmeasurable": "Kecepatan tidak dapat diukur (tidak ada info kemajuan)",
+    "noFolder": "Folder tidak ada",
+    "readThread": "Kesalahan thread pembaca",
+    "loudnessUnmeasurable": "Kenyaringan tidak dapat diukur",
+    "audioUnreadable": "Audio tidak dapat dibaca",
+    "noPasses": "Tidak ada pass untuk dijalankan",
+    "badTempOutput": "Jalur output sementara tidak valid",
+    "badParallel": "Pengaturan enkode paralel tidak valid",
+    "renameFailed": "File output tidak dapat diganti namanya: {{error}}",
+    "notWritable": "Tidak dapat menulis: {{error}}",
+    "noEncoder": "Enkoder tidak tersedia",
+    "ffmpegUnrunnable": "ffmpeg tidak dapat dijalankan",
+    "notProjectFile": "Bukan file proyek (.dadumi)",
+    "openProject": "Proyek tidak dapat dibuka: {{error}}",
+    "saveProject": "Proyek tidak dapat disimpan: {{error}}",
+    "outDirPlace": "Folder output harus berada di folder Rumah atau di drive eksternal",
+    "outDirCreate": "Folder output tidak dapat dibuat: {{error}}",
+    "fileMissing": "File tidak ditemukan (dipindahkan atau dihapus)",
+    "colorFrame": "Analisis warna gagal: bingkai tidak dapat dibaca",
+    "badName": "Nama tidak valid",
+    "frameRender": "Bingkai tidak dapat dirender: {{error}}",
+    "badLanguage": "Bahasa tidak didukung: {{pref}}"
+  }
+}

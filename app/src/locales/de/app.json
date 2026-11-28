@@ -1,0 +1,130 @@
+{
+  "untitled": "Ohne Titel",
+  "cancel": "Abbrechen",
+  "noCorrection": "Keine Korrektur",
+  "thisCompound": "dieser zusammengesetzte Clip",
+  "thisFile": "diese Datei",
+  "filter": {
+    "project": "Dadumi-Projekt",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "Die Änderungen am aktuellen Projekt wurden nicht in einer Datei gesichert. Trotzdem ein anderes Projekt öffnen?",
+      "ok": "Öffnen"
+    },
+    "new": {
+      "message": "Die Änderungen am aktuellen Projekt wurden nicht in einer Datei gesichert. Trotzdem ein neues Projekt beginnen?",
+      "ok": "Neu beginnen"
+    }
+  },
+  "project": {
+    "opened": "Projekt geöffnet: {{name}}",
+    "saved": "Projekt gesichert: {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} Datei",
+    "files_other": "{{count}} Dateien",
+    "pieces_one": "{{count}} Segment",
+    "pieces_other": "{{count}} Segmente",
+    "summary": "{{name}}: {{files}} · {{pieces}} · Länge {{length}}",
+    "styleInherit": "Der für die enthaltenen Dateien festgelegte Farbstil ({{style}}) wird übernommen.",
+    "styleDropped": "Die enthaltenen Dateien hatten jeweils unterschiedliche eigene Farbstile; diese entfallen, und die Projekteinstellung gilt.",
+    "styleProject": "Der Farbstil folgt der Projekteinstellung.",
+    "bulletUnit": "• Er erscheint als ein Clip in der Liste links; Reihenfolge, Entfernen und Farbkorrektur behandeln ihn als eine Einheit.",
+    "bulletColor": "• Die Farbkorrektur verwendet einen einzigen Wert, der über alle enthaltenen Dateien hinweg analysiert wird. {{styleNote}}",
+    "bulletEdit": "• Innerhalb des zusammengesetzten Clips können Sie weiterhin teilen, löschen und trimmen.",
+    "bulletFinal": "• Ein zusammengesetzter Clip kann nicht wieder in einzelne Dateien aufgelöst werden. Nur den gerade erstellten können Sie mit „Widerrufen“ (⌘Z) rückgängig machen – und auch das nicht mehr, sobald das Projekt geschlossen und erneut geöffnet wurde.",
+    "title": "Zusammengesetzten Clip erstellen",
+    "ok": "Zusammensetzen",
+    "made": "{{name}} erstellt – eine Zeile in der Liste links, mit einem Farbkorrekturwert"
+  },
+  "shortcuts": {
+    "title": "Dadumi – Kurzbefehle und Tipps",
+    "body": "Bearbeiten (Timeline)\n  B  An der Abspielposition teilen (Klinge)\n  Segment klicken  Auswählen · Shift/⌘-Klick  Mehrere auswählen · Rechtsklick  Menü\n  Delete  Ausgewählte Segmente löschen (Nachfolgendes rückt auf)\n  Ein Ende eines Segments ziehen  Trimmen\n  I / O  Bereichsanfang/-ende → Bereich ausschneiden\n  Esc  Auswahl aufheben · ⌘Z / ⇧⌘Z  Widerrufen / Wiederholen\n\nWiedergabe\n  Space  Wiedergabe/Pause · ←/→  Ein Bild · Shift+←/→  5 Sekunden · Home/End  Anfang/Ende\n\nDateien und Codierung\n  ⌘N Neues Projekt · ⌘O Öffnen · ⌘S Sichern · ⇧⌘I Video hinzufügen · ⇧⌘M Musik hinzufügen · ⌘E Zur Warteschlange hinzufügen\n\nZusammengesetzter Clip: fasst die gewählten Segmente (auch aus mehreren Dateien) zu einem Clip zusammen. Er erscheint als eine Zeile in der Liste links und hat einen Farbkorrekturwert.\n  Teilen und Löschen sind darin weiterhin möglich; erneutes „Zusammensetzen“ fügt geteilte Segmente wieder zusammen.\n  Es ist eine endgültige Zusammenführung für die Codierung und kann später nicht rückgängig gemacht werden (Sie werden vorher um Bestätigung gebeten)."
+  },
+  "color": {
+    "none": "Farbe: keine Korrektur ({{scope}})",
+    "lut": "Farbe: LUT {{file}}",
+    "lutMissing": "Farbe: LUT-Datei auswählen",
+    "analyzing": "Farbe: wird analysiert …",
+    "failed": "Farbe: Analyse fehlgeschlagen (Codierung ohne Korrektur)",
+    "waiting": "Farbe: wartet auf Analyse",
+    "summary": "Farbe ({{style}}): {{desc}}",
+    "summaryScoped": "Farbe ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · Himmel verstärkt",
+    "waitingCount_one": " ({{count}} wartet auf Analyse)",
+    "waitingCount_other": " ({{count}} warten auf Analyse)"
+  },
+  "error": {
+    "nothingToCompare": "Es gibt kein Video zum Vergleichen",
+    "colorNotReady": "Die Farbanalyse für diese Datei ist noch nicht abgeschlossen. Versuchen Sie es gleich noch einmal",
+    "missingFiles_one": "{{count}} Quelldatei nicht gefunden: {{files}} – schließen Sie das Laufwerk an oder ersetzen Sie sie mit „Neu verbinden“",
+    "missingFiles_other": "{{count}} Quelldateien nicht gefunden: {{files}} – schließen Sie das Laufwerk an oder ersetzen Sie sie mit „Neu verbinden“",
+    "benchFailed": "Messung der Codierleistung fehlgeschlagen: {{error}}",
+    "checkFailed": "Systemprüfung fehlgeschlagen: {{error}}",
+    "noOutputDir": "Wählen Sie einen Ausgabeordner",
+    "sameAsSource": "Die Ausgabedatei hat denselben Pfad wie ein Quellvideo",
+    "alreadyQueued": "Ein Auftrag mit demselben Ausgabepfad ist bereits in der Warteschlange",
+    "stoppedAfter_one": "Nach dem Hinzufügen von {{count}} Auftrag abgebrochen: {{error}}",
+    "stoppedAfter_other": "Nach dem Hinzufügen von {{count}} Aufträgen abgebrochen: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Die Codierleistung wird gemessen. Die Codierung beginnt, sobald dies abgeschlossen ist (unter 20 Sekunden)",
+    "probing": "Codiergeschwindigkeit auf diesem Mac wird gemessen … (10–20 Sekunden, es bleiben keine Testdateien zurück)",
+    "decodeCheck": "Lese- und Decodiergeschwindigkeit der Quelle wird geprüft … (2–3 Sekunden)",
+    "notQueued": "Nicht zur Warteschlange hinzugefügt",
+    "queued": "Zur Warteschlange hinzugefügt: {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "{{count}} Auftrag zur Warteschlange hinzugefügt{{note}}{{hint}}",
+    "queuedMany_other": "{{count}} Aufträge zur Warteschlange hinzugefügt{{note}}{{hint}}",
+    "pressStart": " – klicken Sie im Tab „Codierwarteschlange“ auf „Codierung starten“",
+    "presetSaved": "Voreinstellung gesichert: {{name}}",
+    "followProject": "{{name}}: folgt der Projekteinstellung",
+    "styleSelection_one": "{{count}} Clip in der Auswahl: {{label}}",
+    "styleSelection_other": "{{count}} Clips in der Auswahl: {{label}}",
+    "styleClip": "{{name}}: {{label}} (nur {{scope}})",
+    "styleAll": "Farbstil (alle): {{label}}"
+  },
+  "speed": {
+    "why": {
+      "probe": "direkt gemessen",
+      "profileProbe": "Geräteprofil + Quellprüfung",
+      "profile": "Geräteprofil",
+      "history": "tatsächliche Geschwindigkeit früherer Aufträge"
+    },
+    "probeFailed": " · Geschwindigkeitsmessung fehlgeschlagen ({{error}}), Codierung in einem Durchgang",
+    "busyNoRecord": " · eine Codierung läuft und für diese Einstellungen liegen keine Daten vor, daher Codierung in einem Durchgang",
+    "internalDisk": "internes Laufwerk",
+    "where": "Quelle {{src}} → Ausgabe {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · dieser Mac: Decoder {{dec}}×, Encoder {{enc}}× (4K60)",
+    "parallelNote": " · in {{split}} Teile aufgeteilt und gleichzeitig codiert (laut {{why}} etwa {{pct}} % schneller, gleiche Qualität)",
+    "otherNote": " · {{label}} (etwa {{pct}} % schneller)"
+  },
+  "enqueueEach": {
+    "message_one": "{{count}} Auftrag zur Warteschlange hinzufügen, damit {{count}} Clip (Datei oder zusammengesetzter Clip) separat codiert wird?\n(Gleiche Musik und Ausgabeeinstellungen; in der Dateinamensregel wird {name} zum Namen der ersten Datei des jeweiligen Clips)",
+    "message_other": "{{count}} Aufträge zur Warteschlange hinzufügen, damit {{count}} Clips (Dateien oder zusammengesetzte Clips) jeweils separat codiert werden?\n(Gleiche Musik und Ausgabeeinstellungen; in der Dateinamensregel wird {name} zum Namen der ersten Datei des jeweiligen Clips)",
+    "title": "Jeden Clip einzeln zur Warteschlange hinzufügen",
+    "ok": "Hinzufügen"
+  },
+  "exit": {
+    "message": "Ein Auftrag wird noch codiert. Wenn Sie jetzt beenden, werden laufende Aufträge abgebrochen und unfertige Dateien gelöscht.",
+    "title": "Dadumi beenden",
+    "ok": "Beenden",
+    "cancel": "Weiter codieren"
+  },
+  "notify": {
+    "done": "Codierung abgeschlossen",
+    "failed": "Codierung fehlgeschlagen",
+    "allDone": "Alle Aufträge in der Warteschlange sind abgeschlossen"
+  },
+  "tabs": {
+    "settings": "Ausgabe",
+    "queue": "Codierwarteschlange",
+    "waiting_one": "{{count}} wartet",
+    "waiting_other": "{{count}} warten",
+    "waitingTitle": "Klicken Sie auf „Codierung starten“, um zu beginnen"
+  }
+}

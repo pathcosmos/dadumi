@@ -1,0 +1,79 @@
+{
+  "duration": {
+    "sec": "{{s}} sec",
+    "min": "{{m}} min",
+    "hourMin": "{{h}} uur {{m}} min"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Ongeldig bereik: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Bereik valt buiten de lengte van de bron: {{path}} {{start}}-{{end}} (lengte {{duration}})"
+  },
+  "build": {
+    "noClips": "Er zijn geen clips",
+    "noAudioInMerged": "Aan een samengevoegde opdracht kan geen audio worden toegevoegd",
+    "cannotMerge": "Deze opdrachten kunnen niet worden samengevoegd (hun begin verschilt)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Hardware-encoders ondersteunen geen multipass, dus er wordt in 1 pass geëncodeerd",
+    "colorPending_one": "Van {{count}} bestand is de kleuranalyse niet klaar; het wordt zonder correctie geëncodeerd",
+    "colorPending_other": "Van {{count}} bestanden is de kleuranalyse niet klaar; ze worden zonder correctie geëncodeerd",
+    "noLut": "Er is geen LUT-bestand ingesteld, dus er wordt zonder kleurcorrectie geëncodeerd",
+    "musicShort": "De muziek is {{silence}} s korter dan de video ({{total}} s), dus het einde is stil (schakel herhalen in om het te vullen)",
+    "noMusic": "Er is geen muziek, dus de video is stil (schakel 'Behoud origineel videogeluid' in het muziekpaneel in om het originele geluid te gebruiken)",
+    "loudnessUnknown_one": "Van {{count}} nummer is de luidheid nog niet gemeten; het wordt zonder aanpassing toegevoegd",
+    "loudnessUnknown_other": "Van {{count}} nummers is de luidheid nog niet gemeten; ze worden zonder aanpassing toegevoegd",
+    "keepNoAudio": "Origineel geluid behouden is ingeschakeld, maar geen van de bronclips heeft geluid"
+  },
+  "auto": {
+    "preparing": "Kwaliteitsanalyse voorbereiden…",
+    "progress": "Kwaliteit analyseren… poging {{tried}} (q {{q}}) · monster {{i}}/{{n}}",
+    "floor": "Automatische kwaliteit: zelfs de laagste kwaliteit (q {{q}}) kan het maximum van {{cap}} Mbps overschrijden",
+    "resultCap": "Automatische kwaliteit: q {{q}} · ongeveer {{mbps}} Mbps · VMAF {{vmaf}} (begrensd door het maximum van {{cap}} Mbps)",
+    "resultTarget": "Automatische kwaliteit: q {{q}} · ongeveer {{mbps}} Mbps · VMAF {{vmaf}} (doel bereikt)",
+    "noSamples": "Er is geen bereik dat voor kwaliteitsanalyse kan worden gebruikt",
+    "cancelled": "Geannuleerd",
+    "sampleEncodeFailed": "Encoderen van monster mislukt: {{output}}",
+    "vmafFailed": "Kwaliteitsmeting (VMAF) mislukt: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Testvideo maken",
+    "makeFailed": "Kan de testvideo niet maken: {{output}}",
+    "encoders_one": "{{count}} encoder tegelijk",
+    "encoders_other": "{{count}} encoders tegelijk",
+    "decoders_one": "{{count}} decoder tegelijk",
+    "decoders_other": "{{count}} decoders tegelijk",
+    "profile": "Decoder {{dec1}} (2 tegelijk {{dec2}}) · Encoder {{enc1}} (2 tegelijk {{enc2}}, 3 tegelijk {{enc3}}) — voor 4K 60 fps"
+  },
+  "plan": {
+    "noLongSegment": "Er is geen bereik dat lang genoeg is om te meten",
+    "single": "Huidige instellingen · in één keer encoderen",
+    "singleDetail": "Van begin tot eind zonder opsplitsen",
+    "parallel_one": "Huidige instellingen · opsplitsen in {{count}} deel en tegelijk encoderen",
+    "parallel_other": "Huidige instellingen · opsplitsen in {{count}} delen en tegelijk encoderen",
+    "parallelDetail": "Gebruikt de hardware-encoders samen om de delen te encoderen en voegt ze daarna samen. Zelfde instellingen, zelfde kwaliteit",
+    "fixed": "Vaste bitsnelheid {{mbps}} Mbps in plaats van automatische kwaliteit",
+    "fixedDetail": "Slaat de proefencodering (kwaliteitsanalyse) aan het begin over. De kwaliteit past zich niet aan elke scène aan"
+  },
+  "speedDialog": {
+    "aria": "Kies encodeersnelheid",
+    "title": "Dit kan sneller worden geëncodeerd",
+    "close": "Sluit",
+    "default": "Standaard",
+    "faster": "{{d}} sneller",
+    "slower": "{{d}} trager",
+    "changesLook": "Verandert het resultaat",
+    "sameQuality": "Zelfde kwaliteit",
+    "about": "Ongeveer {{d}}",
+    "speedX": "{{n}}× snelheid",
+    "foot": "Berekend op basis van wat zojuist op deze Mac is gemeten (inclusief analyse- en samenvoegtijd). De standaardoptie is de snelste met dezelfde kwaliteit.",
+    "cancel": "Annuleer",
+    "add": "Voeg toe aan wachtrij"
+  }
+}

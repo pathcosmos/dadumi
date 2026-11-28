@@ -1,0 +1,84 @@
+{
+  "duration": {
+    "sec": "{{s}} s",
+    "min": "{{m}} min",
+    "hourMin": "{{h}} h {{m}} min"
+  },
+  "bytes": {
+    "gb": "{{n}} Go",
+    "mb": "{{n}} Mo"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Plage non valide : {{path}} {{start}}-{{end}}",
+    "outOfRange": "La plage dépasse la durée de la source : {{path}} {{start}}-{{end}} (durée {{duration}})"
+  },
+  "build": {
+    "noClips": "Aucun clip",
+    "noAudioInMerged": "Impossible d'ajouter de l'audio à une commande fusionnée",
+    "cannotMerge": "Ces commandes ne peuvent pas être fusionnées (leurs débuts diffèrent)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Les encodeurs matériels ne prennent pas en charge le multipasse : l'encodage se fera en 1 passe",
+    "colorPending_one": "L'analyse colorimétrique de {{count}} fichier n'est pas terminée : il sera encodé sans correction",
+    "colorPending_many": "L'analyse colorimétrique de {{count}} fichiers n'est pas terminée : ils seront encodés sans correction",
+    "colorPending_other": "L'analyse colorimétrique de {{count}} fichiers n'est pas terminée : ils seront encodés sans correction",
+    "noLut": "Aucun fichier LUT n'est défini : l'encodage se fera sans correction colorimétrique",
+    "musicShort": "La musique est plus courte de {{silence}} s que la vidéo ({{total}} s) : la fin sera silencieuse (activez la répétition pour la couvrir)",
+    "noMusic": "Il n'y a pas de musique : la vidéo sera muette (pour utiliser le son original, activez « Conserver le son original de la vidéo » dans le panneau Musique)",
+    "loudnessUnknown_one": "La sonie de {{count}} morceau n'a pas encore été mesurée : il sera ajouté sans égalisation",
+    "loudnessUnknown_many": "La sonie de {{count}} morceaux n'a pas encore été mesurée : ils seront ajoutés sans égalisation",
+    "loudnessUnknown_other": "La sonie de {{count}} morceaux n'a pas encore été mesurée : ils seront ajoutés sans égalisation",
+    "keepNoAudio": "Le son original doit être conservé, mais aucun des clips sources n'a de son"
+  },
+  "auto": {
+    "preparing": "Préparation de l'analyse de qualité…",
+    "progress": "Analyse de la qualité… essai {{tried}} (q {{q}}) · échantillon {{i}}/{{n}}",
+    "floor": "Qualité auto : même la qualité la plus basse (q {{q}}) risque de dépasser le plafond de {{cap}} Mbps",
+    "resultCap": "Qualité auto : q {{q}} · environ {{mbps}} Mbps · VMAF {{vmaf}} (limité par le plafond de {{cap}} Mbps)",
+    "resultTarget": "Qualité auto : q {{q}} · environ {{mbps}} Mbps · VMAF {{vmaf}} (cible atteinte)",
+    "noSamples": "Aucune plage utilisable pour l'analyse de qualité",
+    "cancelled": "Annulé",
+    "sampleEncodeFailed": "Échec de l'encodage de l'échantillon : {{output}}",
+    "vmafFailed": "Échec de la mesure de qualité (VMAF) : {{output}}"
+  },
+  "bench": {
+    "makingClip": "Création d'une vidéo de test",
+    "makeFailed": "Impossible de créer la vidéo de test : {{output}}",
+    "encoders_one": "{{count}} encodeur à la fois",
+    "encoders_many": "{{count}} encodeurs à la fois",
+    "encoders_other": "{{count}} encodeurs à la fois",
+    "decoders_one": "{{count}} décodeur à la fois",
+    "decoders_many": "{{count}} décodeurs à la fois",
+    "decoders_other": "{{count}} décodeurs à la fois",
+    "profile": "Décodeur {{dec1}} (2 à la fois {{dec2}}) · Encodeur {{enc1}} (2 à la fois {{enc2}}, 3 à la fois {{enc3}}) — en 4K 60 fps"
+  },
+  "plan": {
+    "noLongSegment": "Aucune plage assez longue pour être mesurée",
+    "single": "Réglages actuels · encodage d'un seul tenant",
+    "singleDetail": "Du début à la fin, sans division",
+    "parallel_one": "Réglages actuels · division en {{count}} partie encodée simultanément",
+    "parallel_many": "Réglages actuels · division en {{count}} parties encodées simultanément",
+    "parallel_other": "Réglages actuels · division en {{count}} parties encodées simultanément",
+    "parallelDetail": "Utilise les encodeurs matériels ensemble pour encoder les parties, puis les assemble. Mêmes réglages, même qualité",
+    "fixed": "Débit fixe de {{mbps}} Mbps au lieu de la qualité auto",
+    "fixedDetail": "Ignore l'encodage d'essai (analyse de qualité) au début. La qualité ne s'adaptera pas à chaque scène"
+  },
+  "speedDialog": {
+    "aria": "Choisir la vitesse d'encodage",
+    "title": "L'encodage peut être plus rapide",
+    "close": "Fermer",
+    "default": "Par défaut",
+    "faster": "{{d}} plus rapide",
+    "slower": "{{d}} plus lent",
+    "changesLook": "Modifie le résultat",
+    "sameQuality": "Même qualité",
+    "about": "Environ {{d}}",
+    "speedX": "vitesse {{n}}×",
+    "foot": "Calculé d'après les mesures qui viennent d'être effectuées sur ce Mac (temps d'analyse et d'assemblage compris). L'option par défaut est la plus rapide à qualité égale.",
+    "cancel": "Annuler",
+    "add": "Ajouter à la file"
+  }
+}

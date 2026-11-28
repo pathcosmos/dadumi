@@ -1,0 +1,205 @@
+{
+  "panel": {
+    "notAvailable": " — indisponível neste Mac",
+    "none": "Nenhum",
+    "method": "Método",
+    "groups": {
+      "encode": "Codificação",
+      "video": "Vídeo · Música",
+      "color": "Correção de cor",
+      "save": "Salvar",
+      "presets": "Predefinições",
+      "system": "Este Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (hardware, rápido)",
+      "h264Hw": "H.264 (hardware, rápido)",
+      "x265": "H.265 (software, lento)",
+      "x264": "H.264 (software, lento)"
+    },
+    "modes": {
+      "auto": "Qualidade automática",
+      "fixed": "Taxa de bits fixa",
+      "software": "Software em 2 passagens"
+    },
+    "summary": {
+      "sourceRes": "Resolução original",
+      "sourceFps": "fps original",
+      "fade": "fade-in {{fadeIn}} s · fade-out {{fadeOut}} s"
+    },
+    "encode": {
+      "optAuto": "Qualidade automática (hardware, recomendado)",
+      "optSoftware": "Software em 2 passagens (mais eficiente, muito lento)",
+      "quality": "Nível de qualidade",
+      "autoHelp": "Quando a tarefa começa, algumas partes do vídeo são codificadas como teste (1–2 min) para atingir a qualidade-alvo (VMAF {{vmaf}}). Limite médio de {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Taxa de bits do vídeo (Mbps)",
+      "softwareWarn": "Leva cerca de 12× mais tempo que o hardware (horas para um vídeo de 1 hora)."
+    },
+    "video": {
+      "resolution": "Resolução",
+      "sourceFirst": "Original (primeiro arquivo)",
+      "res4k": "4K (lado menor 2160)",
+      "fps": "Taxa de quadros",
+      "fadeIn": "Fade-in da música (s)",
+      "fadeInTitle": "Quanto tempo a música leva para subir do silêncio quando o vídeo começa (0 = começa no volume total)",
+      "fadeOut": "Fade-out da música (s)",
+      "fadeOutTitle": "Quanto tempo a música leva para sumir quando o vídeo termina (0 = para de repente)"
+    },
+    "color": {
+      "optAuto": "Automática (correção fixa analisada por clipe)",
+      "optLut": "Arquivo LUT (.cube)",
+      "style": "Estilo",
+      "compare": "Comparar estilos…",
+      "compareTitle": "Renderizar o quadro atual em cada estilo e compará-los",
+      "strength": "Intensidade {{pct}}%",
+      "autoHelp": "Mede a faixa de brilho, a média e a saturação de cada arquivo e os corrige com valores fixos (contraste, brilho, saturação, com limites contra correção excessiva). Um clipe composto usa um único valor que reflete todos os seus arquivos. A lista à esquerda mostra a correção de cada clipe, e \"Pré-visualizar correção\" no player dá uma ideia aproximada.",
+      "noLut": "Nenhum arquivo LUT",
+      "pickLut": "Escolher LUT…",
+      "lutHelp": "Aplica a todos os clipes, sem alterações, uma LUT 3D (.cube) exportada de outro app de edição ou correção de cor. Não há pré-visualização, então confira o resultado codificado."
+    },
+    "save": {
+      "askEachTime": "Perguntar sempre",
+      "change": "Alterar…",
+      "default": "Padrão",
+      "defaultTitle": "Pasta padrão (~/Movies/Dadumi)",
+      "nameRule": "Regra de nome de arquivo",
+      "preview": "→ {{name}} (_2, _3… é adicionado se o nome já existir)",
+      "askEachTimeCheck": "Perguntar o local e o nome sempre"
+    },
+    "presets": {
+      "saved_one": "{{count}} salva",
+      "saved_many": "{{count}} salvas",
+      "saved_other": "{{count}} salvas",
+      "load": "Carregar predefinição…",
+      "deleteTitle": "Apagar a predefinição selecionada",
+      "delete": "Apagar",
+      "namePlaceholder": "Nome da predefinição",
+      "saveTitle": "Salvar os ajustes de saída atuais e a lista de músicas",
+      "save": "Salvar"
+    },
+    "system": {
+      "applyRecommend": "Aplicar ajustes recomendados",
+      "applyRecommendTitle": "Voltar ao método de codificação adequado a este Mac",
+      "ffmpegBundled": "incluído no app",
+      "ffmpegSystem": "usando a instalação do sistema",
+      "check": "Verificação do sistema…",
+      "checkTitle": "Testar de fato o ffmpeg, a codificação por hardware, a análise de qualidade, a pasta de saída e as notificações"
+    }
+  },
+  "fit": {
+    "unused": "Não usada",
+    "cutAt": "Cortada em {{time}}",
+    "short": "A música é {{gap}} mais curta que o vídeo ({{video}}), então o final fica em silêncio",
+    "repeatHow": {
+      "shuffle": "embaralhada de novo a cada volta",
+      "afterFirst": "na ordem da lista após a música inicial",
+      "fromStart": "a partir da primeira música"
+    },
+    "repeatFade_one": "A música é curta, então se repete {{count}} vez {{how}} para preencher o vídeo ({{video}}), é cortada onde o vídeo termina e tem fade-out nos últimos {{fade}} s",
+    "repeatFade_many": "A música é curta, então se repete {{count}} vezes {{how}} para preencher o vídeo ({{video}}), é cortada onde o vídeo termina e tem fade-out nos últimos {{fade}} s",
+    "repeatFade_other": "A música é curta, então se repete {{count}} vezes {{how}} para preencher o vídeo ({{video}}), é cortada onde o vídeo termina e tem fade-out nos últimos {{fade}} s",
+    "repeatCut_one": "A música é curta, então se repete {{count}} vez {{how}} para preencher o vídeo ({{video}}) e é cortada onde o vídeo termina",
+    "repeatCut_many": "A música é curta, então se repete {{count}} vezes {{how}} para preencher o vídeo ({{video}}) e é cortada onde o vídeo termina",
+    "repeatCut_other": "A música é curta, então se repete {{count}} vezes {{how}} para preencher o vídeo ({{video}}) e é cortada onde o vídeo termina",
+    "longIntro": "A música (total {{total}}) é {{gap}} mais longa que o vídeo ({{video}}), então é cortada onde o vídeo termina.",
+    "longCutFade": "A faixa {{n}} toca até {{time}} e tem fade-out nos últimos {{fade}} s.",
+    "longCut": "A faixa {{n}} toca até {{time}} e para de repente.",
+    "longLastFade": "A última faixa toca até o fim e tem fade-out nos últimos {{fade}} s.",
+    "longLast": "A última faixa toca até o fim e para de repente.",
+    "longUnused": "As faixas {{list}} não são usadas.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "A duração da música coincide com a do vídeo",
+    "exactFade": "A duração da música coincide com a do vídeo (fade-out nos últimos {{fade}} s)",
+    "order": "Ordem de reprodução: {{seq}}",
+    "orderMore_one": "Ordem de reprodução: {{seq}} … ({{count}} faixa no total)",
+    "orderMore_many": "Ordem de reprodução: {{seq}} … ({{count}} faixas no total)",
+    "orderMore_other": "Ordem de reprodução: {{seq}} … ({{count}} faixas no total)"
+  },
+  "music": {
+    "title": "Música",
+    "total": "Total {{time}}",
+    "none": "Nenhuma",
+    "add": "Adicionar Música",
+    "emptyKeep": "Sem música, só o som original do vídeo é usado. Você também pode arrastar arquivos para cá.",
+    "emptySilent": "Sem música, o vídeo ficará sem som. Você também pode arrastar arquivos para cá.",
+    "missing": " (arquivo ausente)",
+    "measuringOne": "Medindo o volume…",
+    "gainSame": "inalterado",
+    "first": "Início",
+    "firstUnsetTitle": "Remover a música inicial",
+    "firstSetTitle": "Definir como música inicial: ela toca logo no começo do vídeo, na ordem da lista ou aleatória",
+    "firstMark": "Música inicial",
+    "up": "Subir",
+    "down": "Descer",
+    "shuffleNoOrder": "O modo aleatório não usa a ordem da lista",
+    "remove": "Remover música",
+    "orderGroup": "Ordem das músicas",
+    "listOrder": "Ordem da lista",
+    "shuffle": "Aleatória",
+    "shuffleTitle": "Embaralha para que a mesma música nunca toque duas vezes seguidas. Todas as outras tocam uma vez antes de uma música voltar",
+    "reshuffle": "Embaralhar de Novo",
+    "reshuffleTitle": "Embaralhar de novo em outra ordem",
+    "repeatShuffle": "Se a música for mais curta que o vídeo, embaralhar de novo e repetir para preenchê-lo",
+    "repeatFromStart": "Se a música for mais curta que o vídeo, repetir a partir da primeira música para preenchê-lo",
+    "normalize": "Igualar o volume de cada música (todas a {{lufs}} LUFS)",
+    "normalizeTitle": "Mede o volume (loudness) de cada música e leva todas a {{lufs}} LUFS. Picos altos nas músicas amplificadas são limitados para não distorcer",
+    "keepOriginal": "Manter som original do vídeo",
+    "keepOriginalMix": "Manter som original do vídeo (mixar com a música)",
+    "keepOriginalTitle": "Inclui o som gravado no vídeo original. Se houver música, os dois são mixados",
+    "originalVolume": "Som original",
+    "originalVolumeTitle": "Volume do som gravado no vídeo original (100% = inalterado)",
+    "musicVolume": "Música",
+    "resetVolumeTitle": "Clique duas vezes para 100%",
+    "previewHint": "A pré-visualização toca só o som original (a música só está no resultado codificado)",
+    "makingPeaks_one": "Criando as formas de onda da música… ({{count}} música)",
+    "makingPeaks_many": "Criando as formas de onda da música… ({{count}} músicas)",
+    "makingPeaks_other": "Criando as formas de onda da música… ({{count}} músicas)",
+    "measuring_one": "Medindo o volume da música… ({{count}} música, alguns segundos se for longa)",
+    "measuring_many": "Medindo o volume das músicas… ({{count}} músicas, alguns segundos para as longas)",
+    "measuring_other": "Medindo o volume das músicas… ({{count}} músicas, alguns segundos para as longas)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Sugerido (automático)",
+        "desc": "Escolhido automaticamente por clipe: Noite se estiver escuro, Dia Claro se houver céu azul, senão Padrão"
+      },
+      "natural": {
+        "label": "Natural",
+        "desc": "Mantém o aspecto original com um toque leve"
+      },
+      "standard": {
+        "label": "Padrão",
+        "desc": "Realça o contraste e a saturação de imagens sem vida"
+      },
+      "vivid": {
+        "label": "Vívido",
+        "desc": "Contraste e saturação mais fortes (céus e florestas mais intensos)"
+      },
+      "clear": {
+        "label": "Dia Claro",
+        "desc": "Céus azuis mais profundos e intensos e cores mais vivas (para imagens de dias claros)"
+      },
+      "night": {
+        "label": "Noite",
+        "desc": "Não aumenta o brilho, para conter o ruído; só um pouco de contraste e saturação"
+      }
+    },
+    "nearIdentity": "Quase nenhuma correção",
+    "describe": "Contraste {{contrast}} · Brilho {{brightness}} · Saturação {{saturation}}"
+  },
+  "naming": {
+    "name": "Nome do projeto ou, se não houver, nome do primeiro arquivo de vídeo",
+    "project": "Nome do projeto",
+    "file": "Nome do primeiro arquivo de vídeo (sem extensão)",
+    "date": "Data da gravação (de um nome de arquivo como VID_20261004_…) ou hoje",
+    "today": "Data de hoje"
+  },
+  "presets": {
+    "emptyName": "O nome da predefinição está vazio"
+  }
+}

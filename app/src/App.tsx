@@ -34,6 +34,8 @@ import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
+import { useTranslation } from "react-i18next";
+import { i18n, SUPPORTED } from "./i18n";
 import "./styles.css";
 
 const VIDEO_EXT = /\.(mp4|mov|m4v|mkv|avi|mts|m2ts)$/i;
@@ -43,7 +45,14 @@ interface MediaInfo { duration: number; width?: number; height?: number; fps?: n
 
 /** 실행 취소 대상: 편집 내용(클립·구간·음악). 출력 설정은 대상이 아니다. */
 type EditDoc = { clips: E.Clips; music: E.MusicItem[] };
+/**
+ * 제목 없는 프로젝트의 이름. 화면 언어와 상관없이 이 값을 그대로 저장한다 (예전 프로젝트·자동 보관과 같은 값).
+ * 화면에는 번역한 "제목 없음"을 보여 준다.
+ */
 const UNTITLED = "제목 없음";
+/** 제목 없는 프로젝트인지: 비었거나, 저장값이거나, 어떤 언어로든 "제목 없음" 번역과 같으면 */
+const isUntitled = (name: string) =>
+  !name.trim() || name === UNTITLED || SUPPORTED.some((l) => i18n.getFixedT(l, "app")("untitled") === name);
 const RECENT_MAX = 8;
 
 const load = <T,>(key: string, fallback: T): T => {
@@ -59,6 +68,7 @@ const load = <T,>(key: string, fallback: T): T => {
 type SpeedChoice = { option: SpeedOption | null; speed?: number; key?: string; note: string; plan?: Plan; why?: string } | null;
 
 export default function App() {
+  const { t } = useTranslation("app");
   const runner = useMemo(() => new QueueRunner(tauriBackend), []);
   const [queue, setQueue] = useState<Queue>([]);
   // 편집 상태와 실행 취소 이력
@@ -339,10 +349,10 @@ export default function App() {
   }, [currentDoc, projectPath, savedJson]);
 
   /** 저장하지 않은 변경을 버려도 되는지 묻는다 */
-  const confirmDiscard = async (action: string) => {
+  const confirmDiscard = async (action: "open" | "new") => {
     if (!dirty || (!clips.length && !projectPath)) return true;
-    return ask(`현재 프로젝트의 변경 내용이 파일로 저장되지 않았습니다. 그래도 ${action}할까요?`, {
-      title: "Dadumi", kind: "warning", okLabel: action, cancelLabel: "취소",
+    return ask(t(`confirmDiscard.${action}.message`), {
+      title: "Dadumi", kind: "warning", okLabel: t(`confirmDiscard.${action}.ok`), cancelLabel: t("cancel"),
     });
   };
 
@@ -352,7 +362,7 @@ export default function App() {
       applyDoc(doc, p, serializeProject(doc));
       addRecent(p);
       setError(null);
-      setNotice(`프로젝트 열림: ${projectNameFromPath(p)}`);
+      setNotice(t("project.opened", { name: projectNameFromPath(p) }));
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
       setRecent((r) => r.filter((x) => x !== p));
@@ -360,13 +370,13 @@ export default function App() {
   };
 
   const openProject = async (p?: string) => {
-    if (!(await confirmDiscard("열기"))) return;
-    const path = p ?? (await open({ multiple: false, filters: [{ name: "Dadumi 프로젝트", extensions: PROJECT_EXTS }] }));
+    if (!(await confirmDiscard("open"))) return;
+    const path = p ?? (await open({ multiple: false, filters: [{ name: t("filter.project"), extensions: PROJECT_EXTS }] }));
     if (typeof path === "string") await openPath(path);
   };
 
   const newProject = async () => {
-    if (!(await confirmDiscard("새로 시작"))) return;
+    if (!(await confirmDiscard("new"))) return;
     // 음악과 출력 설정은 보통 다음 영상에도 그대로 쓰므로 유지
     applyDoc(makeDoc(UNTITLED, [], music, settings), null, null);
   };
@@ -376,14 +386,14 @@ export default function App() {
     if (!p || as) {
       const dir = localStorage.getItem("lastProjectDir");
       const r = await save({
-        defaultPath: `${dir ? dir + "/" : ""}${projectName || UNTITLED}.${PROJECT_EXT}`,
-        filters: [{ name: "Dadumi 프로젝트", extensions: [PROJECT_EXT] }],
+        defaultPath: `${dir ? dir + "/" : ""}${isUntitled(projectName) ? t("untitled") : projectName}.${PROJECT_EXT}`,
+        filters: [{ name: t("filter.project"), extensions: [PROJECT_EXT] }],
       });
       if (!r) return;
       p = withProjectExt(r);
       localStorage.setItem("lastProjectDir", p.slice(0, p.lastIndexOf("/")));
     }
-    const name = projectName === UNTITLED || !projectName.trim() ? projectNameFromPath(p) : projectName;
+    const name = isUntitled(projectName) ? projectNameFromPath(p) : projectName;
     const json = serializeProject(makeDoc(name, clips, music, settings, outputMode));
     try {
       await invoke("write_project_file", { path: p, json });
@@ -391,7 +401,7 @@ export default function App() {
       setProjectPath(p);
       setSavedJson(json);
       addRecent(p);
-      setNotice(`프로젝트 저장됨: ${projectNameFromPath(p)}`);
+      setNotice(t("project.saved", { name: projectNameFromPath(p) }));
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
     }
@@ -431,30 +441,35 @@ export default function App() {
       const style = members[0].colorStyle;
       const ownBefore = clips.some((c) => c.colorStyle && members.some((m) => m.path === c.path));
       const styleNote = style
-        ? `색 스타일은 구성 파일의 지정(${style === "none" ? "보정 없음" : COLOR_STYLES.find((x) => x.id === style)?.label})을 이어받습니다.`
+        ? t("compound.styleInherit", { style: style === "none" ? t("noCorrection") : COLOR_STYLES.find((x) => x.id === style)?.label })
         : ownBefore
-          ? "구성 파일마다 따로 정한 색 스타일은 서로 달라 없어지고, 프로젝트 설정을 따릅니다."
-          : "색 스타일은 프로젝트 설정을 따릅니다.";
+          ? t("compound.styleDropped")
+          : t("compound.styleProject");
       const ok = await ask(
         [
-          `${name}: 파일 ${new Set(members.map((m) => m.path)).size}개 · 조각 ${nPieces}개 · 길이 ${E.formatTime(len)}`,
+          t("compound.summary", {
+            name,
+            files: t("compound.files", { count: new Set(members.map((m) => m.path)).size }),
+            pieces: t("compound.pieces", { count: nPieces }),
+            length: E.formatTime(len),
+          }),
           "",
-          "• 왼쪽 목록에 클립 하나로 나오고, 순서·빼기·색 보정을 한 단위로 다룹니다.",
-          `• 색 보정은 구성 파일을 함께 분석한 값 하나로 통일됩니다. ${styleNote}`,
-          "• 컴파운드 안에서도 자르기·삭제·다듬기는 그대로 할 수 있습니다.",
-          "• 컴파운드는 다시 파일별로 풀 수 없습니다. 방금 만든 것은 실행 취소(⌘Z)로만 되돌릴 수 있고, 프로젝트를 닫았다 다시 열면 그것도 안 됩니다.",
+          t("compound.bulletUnit"),
+          t("compound.bulletColor", { styleNote }),
+          t("compound.bulletEdit"),
+          t("compound.bulletFinal"),
         ].join("\n"),
-        { title: "컴파운드 클립 만들기", kind: "warning", okLabel: "컴파운드 만들기", cancelLabel: "취소" },
+        { title: t("compound.title"), kind: "warning", okLabel: t("compound.ok"), cancelLabel: t("cancel") },
       );
       if (!ok) return;
     }
     setClips((cs) => (cs === clips ? r : cs));
-    setNotice(`${name} 만들어짐 — 왼쪽 목록에 한 줄로, 색 보정 값도 하나로 다룹니다`);
+    setNotice(t("compound.made", { name }));
   };
   const compoundEverything = () => void makeCompoundFrom(E.timeline(clips).blocks.map(pieceKey));
 
   const relink = async (id: string) => {
-    const r = await open({ multiple: false, filters: [{ name: "Video", extensions: ["mp4", "mov", "m4v", "mkv", "avi", "mts", "m2ts"] }] });
+    const r = await open({ multiple: false, filters: [{ name: t("filter.video"), extensions: ["mp4", "mov", "m4v", "mkv", "avi", "mts", "m2ts"] }] });
     if (typeof r !== "string") return;
     try {
       const info = await invoke<MediaInfo>("probe", { path: r });
@@ -464,29 +479,7 @@ export default function App() {
     }
   };
 
-  const showShortcuts = () =>
-    void message(
-      [
-        "편집 (타임라인)",
-        "  B  재생 위치에서 자르기 (가위)",
-        "  조각 클릭  선택 · Shift/⌘ 클릭  여러 개 선택 · 우클릭  메뉴",
-        "  Delete  선택한 조각 삭제 (뒤가 앞으로 당겨짐)",
-        "  조각 양 끝 드래그  다듬기",
-        "  I / O  범위 시작·끝 → 범위 잘라내기",
-        "  Esc  선택 해제 · ⌘Z / ⇧⌘Z  실행 취소 / 다시 실행",
-        "",
-        "재생",
-        "  Space  재생/일시정지 · ←/→  한 프레임 · Shift+←/→  5초 · Home/End  처음/끝",
-        "",
-        "파일과 인코딩",
-        "  ⌘N 새 프로젝트 · ⌘O 열기 · ⌘S 저장 · ⇧⌘I 영상 추가 · ⇧⌘M 음악 추가 · ⌘E 큐에 추가",
-        "",
-        "컴파운드: 고른 조각(여러 파일도)을 하나의 클립으로 묶습니다. 왼쪽 목록에 한 줄로 나오고 색 보정 값도 하나입니다.",
-        "  안에서 자르기·삭제는 그대로 되고, 다시 '컴파운드 만들기'를 하면 나뉜 조각이 붙습니다.",
-        "  인코딩을 위해 하나로 확정하는 것이라 풀 수 없습니다 (만들기 전에 확인을 받습니다).",
-      ].join("\n"),
-      { title: "Dadumi 단축키와 사용법" },
-    );
+  const showShortcuts = () => void message(t("shortcuts.body"), { title: t("shortcuts.title") });
 
   // 메뉴 명령 → 최신 상태의 처리기를 부른다
   const handlers = useRef({ newProject, openProject, saveProject, doUndo, doRedo });
@@ -539,11 +532,13 @@ export default function App() {
   // 인코딩 중 창 닫기/Cmd+Q: 앱이 종료를 막고 이 확인을 요청한다
   useEffect(() => {
     const un = listen("exit-requested", async () => {
-      const yes = await ask("인코딩 중인 작업이 있습니다. 지금 종료하면 진행 중인 작업이 중단되고 미완성 파일은 삭제됩니다.", {
-        title: "Dadumi 종료",
+      // 이 처리기는 한 번만 등록되므로 그때의 t가 아니라 지금 언어로 번역한다
+      const tt = i18n.getFixedT(null, "app");
+      const yes = await ask(tt("exit.message"), {
+        title: tt("exit.title"),
         kind: "warning",
-        okLabel: "종료",
-        cancelLabel: "계속 인코딩",
+        okLabel: tt("exit.ok"),
+        cancelLabel: tt("exit.cancel"),
       });
       if (yes) await invoke("quit_now");
     });
@@ -586,7 +581,7 @@ export default function App() {
 
   const pick = async (kind: "video" | "audio") => {
     const exts = kind === "video" ? ["mp4", "mov", "m4v", "mkv", "avi", "mts", "m2ts"] : ["mp3", "wav", "m4a", "aac", "flac", "ogg", "aif", "aiff"];
-    const r = await open({ multiple: true, filters: [{ name: kind === "video" ? "Video" : "Audio", extensions: exts }] });
+    const r = await open({ multiple: true, filters: [{ name: kind === "video" ? t("filter.video") : t("filter.audio"), extensions: exts }] });
     if (r) await addPaths(Array.isArray(r) ? r : [r]);
   };
 
@@ -595,18 +590,20 @@ export default function App() {
   /** 목록 한 줄(파일 또는 컴파운드)의 색 보정 요약 */
   const colorInfo = (c: E.EditorClip): string | null => {
     if (settings.color === "none") return null;
-    const mine = c.compound ? "이 컴파운드" : "이 파일";
-    if (c.colorStyle === "none") return `색: 보정 없음 (${mine})`;
-    if (settings.color === "lut") return settings.lutPath ? `색: LUT ${E.basename(settings.lutPath)}` : "색: LUT 파일을 지정하세요";
+    const mine = c.compound ? t("thisCompound") : t("thisFile");
+    if (c.colorStyle === "none") return t("color.none", { scope: mine });
+    if (settings.color === "lut") return settings.lutPath ? t("color.lut", { file: E.basename(settings.lutPath) }) : t("color.lutMissing");
     const members = c.compound ? clips.filter((x) => x.compound === c.compound) : [c];
-    if (members.some((x) => analyzing === x.path)) return "색: 분석 중…";
+    if (members.some((x) => analyzing === x.path)) return t("color.analyzing");
     const st = statsFor(c);
-    if (!st) return members.some((x) => colorFailed.current.has(x.path)) ? "색: 분석 실패 (보정 없이 인코딩)" : "색: 분석 대기";
+    if (!st) return members.some((x) => colorFailed.current.has(x.path)) ? t("color.failed") : t("color.waiting");
     const waiting = members.filter((x) => !(x.colorStats ?? colorCache[x.path])).length;
     const chosen = c.colorStyle ?? settings.colorStyle ?? "auto";
     const style = COLOR_STYLES.find((x) => x.id === resolveStyle(chosen, st))?.label;
-    const sky = resolveStyle(chosen, st) === "clear" ? " · 하늘 강조" : "";
-    return `색(${style}${c.colorStyle ? `·${mine}` : ""}): ${describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen))}${sky}${waiting ? ` (분석 대기 ${waiting}개)` : ""}`;
+    const sky = resolveStyle(chosen, st) === "clear" ? t("color.sky") : "";
+    const desc = describeColor(colorParams(st, settings.colorStrength ?? 0.7, chosen));
+    const head = c.colorStyle ? t("color.summaryScoped", { style, scope: mine, desc }) : t("color.summary", { style, desc });
+    return `${head}${sky}${waiting ? t("color.waitingCount", { count: waiting }) : ""}`;
   };
   const previewFilters = useMemo(() => {
     if (settings.color !== "auto") return {};
@@ -630,9 +627,9 @@ export default function App() {
       const seg = f.segments[0];
       cur = { clipId: f.id, source: seg ? (seg.start + seg.end) / 2 : f.duration / 2 };
     }
-    if (!cur) return setError("비교할 영상이 없습니다");
+    if (!cur) return setError(t("error.nothingToCompare"));
     const c = clips.find((x) => x.id === cur!.clipId);
-    if (!c || !statsFor(c)) return setError("이 파일의 색 분석이 아직 끝나지 않았습니다. 잠시 후 다시 눌러 주세요");
+    if (!c || !statsFor(c)) return setError(t("error.colorNotReady"));
     setCompare({ ...cur, selection });
   };
 
@@ -651,17 +648,18 @@ export default function App() {
     if (modeErr) return { errors: [modeErr], warnings: [] };
     const miss = [...missing].filter((p) => clips.some((c) => c.path === p) || music.some((m) => m.path === p));
     if (miss.length)
-      return { errors: [`원본을 찾을 수 없는 파일 ${miss.length}개: ${miss.map(E.basename).join(", ")} — 드라이브를 연결하거나 "다시 연결"로 바꿔 주세요`], warnings: [] };
+      return { errors: [t("error.missingFiles", { count: miss.length, files: miss.map(E.basename).join(", ") })], warnings: [] };
     try {
       const p = E.toProject(withColor(clips), E.toMusicRefs(music, loudness), E.resolveOutput(settings, clips, "/x.mp4"));
       return { errors: [], warnings: buildCommand(p).warnings };
     } catch (e) {
       return { errors: [String(e instanceof Error ? e.message : e)], warnings: [] };
     }
-  }, [clips, music, settings, missing, withColor, caps, loudness]);
+    // t: 언어를 바꾸면 경고·오류 문구도 다시 만든다
+  }, [clips, music, settings, missing, withColor, caps, loudness, t]);
 
   const togglePause = () => {
-    if (runner.isPaused && runner.isMeasuring) setNotice("인코딩 성능을 재는 중입니다. 끝나면 바로 인코딩을 시작합니다 (20초 안쪽)");
+    if (runner.isPaused && runner.isMeasuring) setNotice(t("notice.measuringWait"));
     void runner.setPaused(!runner.isPaused);
   };
 
@@ -855,17 +853,17 @@ export default function App() {
           localStorage.setItem("deviceProfile", JSON.stringify(p));
           setProfile(p);
         } catch (e) {
-          setNotice(`인코딩 성능 측정 실패: ${String(e instanceof Error ? e.message : e).slice(0, 120)}`);
+          setNotice(t("error.benchFailed", { error: String(e instanceof Error ? e.message : e).slice(0, 120) }));
         } finally {
           setBenchStep(null);
         }
       }
     } catch (e) {
-      setError(`환경 점검 실패: ${String(e).slice(0, 200)}`);
+      setError(t("error.checkFailed", { error: String(e).slice(0, 200) }));
     } finally {
       setCheckRunning(false);
     }
-  }, [settings.askEachTime, outDir, runner]);
+  }, [settings.askEachTime, outDir, runner, t]);
   const checkStarted = useRef(false);
   useEffect(() => {
     // 기본 출력 폴더를 알게 된 뒤 한 번 점검
@@ -874,14 +872,14 @@ export default function App() {
     void runCheck(false);
   }, [defaultDir, runCheck]);
   const problem = caps ? modeProblem(settings, caps) : null;
-  const projectLabel = projectName === UNTITLED ? "" : projectName;
+  const projectLabel = isUntitled(projectName) ? "" : projectName;
   const namePreview = useMemo(
     () => `${outDir}/${fileNameFromRule(settings.nameRule, { project: projectLabel, firstPath: clips[0]?.path ?? "", today: new Date() })}`,
     [outDir, settings.nameRule, projectLabel, clips],
   );
 
   const pickLut = async () => {
-    const r = await open({ multiple: false, filters: [{ name: "LUT", extensions: ["cube"] }] });
+    const r = await open({ multiple: false, filters: [{ name: t("filter.lut"), extensions: ["cube"] }] });
     if (typeof r === "string") setSettings((st) => ({ ...st, color: "lut", lutPath: r }));
   };
 
@@ -894,13 +892,13 @@ export default function App() {
   const resolveTarget = async (project: string, firstPath: string, reserved: Set<string>): Promise<string | null> => {
     if (settings.askEachTime) {
       const name = fileNameFromRule(settings.nameRule, { project, firstPath, today: new Date() });
-      const path = await save({ defaultPath: `${lastDir.current ?? outDir}/${name}`, filters: [{ name: "MP4", extensions: ["mp4"] }] });
+      const path = await save({ defaultPath: `${lastDir.current ?? outDir}/${name}`, filters: [{ name: t("filter.mp4"), extensions: ["mp4"] }] });
       if (!path) return null;
       lastDir.current = path.slice(0, path.lastIndexOf("/"));
       localStorage.setItem("lastDir", lastDir.current);
       return path;
     }
-    if (!outDir) throw new Error("출력 폴더를 정해 주세요");
+    if (!outDir) throw new Error(t("error.noOutputDir"));
     await invoke("ensure_dir", { path: outDir });
     const name = fileNameFromRule(settings.nameRule, { project, firstPath, today: new Date() });
     const taken = new Set([...reserved, ...queue.filter((j) => j.status === "queued" || j.status === "running").map((j) => j.project.output.path)]);
@@ -913,9 +911,9 @@ export default function App() {
   };
 
   const makeProject = (jobClips: E.Clips, path: string): Project => {
-    if (jobClips.some((c) => c.path === path)) throw new Error("출력 파일이 원본 영상과 같은 경로입니다");
+    if (jobClips.some((c) => c.path === path)) throw new Error(t("error.sameAsSource"));
     if (queue.some((j) => (j.status === "queued" || j.status === "running") && j.project.output.path === path))
-      throw new Error("같은 출력 경로의 작업이 이미 큐에 있습니다");
+      throw new Error(t("error.alreadyQueued"));
     return E.toProject(withColor(jobClips), E.toMusicRefs(music, loudness), E.resolveOutput(settings, jobClips, path));
   };
 
@@ -956,21 +954,21 @@ export default function App() {
     try {
       if (source === "probe") {
         // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐거나, 나눠 인코딩의 실제 값이 없는 긴 작업일 때
-        setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
+        setNotice(t("notice.probing"));
         const counts = splittable ? [prof ? Math.max(2, suggestedSplit(prof)) : 2] : [];
         const got = await runner.whileMeasuring(() => measure(project, measurer, now, counts));
         Object.assign(speeds, mergeProbe(speeds, got));
         localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: mergeProbe(freshEntries(book[key], now), got) }));
         const { [key]: _done, ...rest } = reprobe;
         localStorage.setItem("speedReprobe", JSON.stringify(rest));
-        why = "직접 잰 값";
+        why = t("speed.why.probe");
       } else if (source === "model" && prof) {
         // 기기 프로필로 계산. 인코딩이 돌고 있지 않으면 이 원본의 디코딩·읽기 속도를 짧게 확인해 반영한다
         const cond: Parameters<typeof modelSpeeds>[1] = { outPx: o.width * o.height * fpsOf(o) };
         const at = probeAt(project, 0.5, 4);
         const dp = !busy && at !== null ? decodeProbeArgs(project, at, 4) : null;
         if (dp) {
-          setNotice("원본 읽기·디코딩 속도 확인 중… (2~3초)");
+          setNotice(t("notice.decodeCheck"));
           await runner.whileMeasuring(async () => {
             cond.decode = await measurer.speed([dp.args]).catch(() => undefined);
             if (splittable) {
@@ -982,12 +980,12 @@ export default function App() {
         }
         const model = modelSpeeds(prof, cond);
         for (const [n, v] of Object.entries(model)) if (!speeds[Number(n)] && (Number(n) === 1 || splittable)) speeds[Number(n)] = { speed: v, at: now, from: "model" };
-        why = dp ? "기기 프로필 + 원본 확인" : "기기 프로필";
-      } else if (speeds[1]) why = "지난 작업의 실제 속도";
+        why = dp ? t("speed.why.profileProbe") : t("speed.why.profile");
+      } else if (speeds[1]) why = t("speed.why.history");
     } catch (e) {
-      if (!speeds[1]) return { option: null, note: ` · 속도 측정 실패(${String(e instanceof Error ? e.message : e).slice(0, 80)}), 한 번에 인코딩합니다` };
+      if (!speeds[1]) return { option: null, note: t("speed.probeFailed", { error: String(e instanceof Error ? e.message : e).slice(0, 80) }) };
     }
-    if (!speeds[1]) return { option: null, note: busy ? " · 인코딩 중이고 이 조건의 기록이 없어 한 번에 인코딩합니다" : "" };
+    if (!speeds[1]) return { option: null, note: busy ? t("speed.busyNoRecord") : "" };
     const needJoin = Object.entries(speeds).some(([n, e]) => Number(n) >= 2 && !e.inclJoin);
     const write = needJoin ? await measurer.writeSpeed(dirOf(o.path)).catch(() => undefined) : undefined;
     const freeTemp = await invoke<number | null>("free_space", { dir: await invoke<string>("temp_dir") }).catch(() => null);
@@ -997,8 +995,9 @@ export default function App() {
     const single = plan.options[0];
     let pick: SpeedOption | null = best;
     if (plan.ask && !noAsk) {
-      const src = project.clips[0].path.startsWith("/Volumes/") ? project.clips[0].path.split("/")[2] : "내장 디스크";
-      const where = `원본 ${src} → 출력 ${dirOf(o.path)} · ${why}${prof ? ` · 이 Mac: 디코더 ${prof.dec[0].toFixed(1)}배, 인코더 ${Math.max(...prof.enc).toFixed(1)}배(4K60)` : ""}`;
+      const src = project.clips[0].path.startsWith("/Volumes/") ? project.clips[0].path.split("/")[2] : t("speed.internalDisk");
+      const mac = prof ? t("speed.whereMac", { dec: prof.dec[0].toFixed(1), enc: Math.max(...prof.enc).toFixed(1) }) : "";
+      const where = t("speed.where", { src, dir: dirOf(o.path), why, mac });
       setNotice(null);
       pick = await new Promise<SpeedOption | null>((resolve) => setSpeedAsk({ plan, where, resolve }));
       setSpeedAsk(null);
@@ -1009,7 +1008,7 @@ export default function App() {
     const speed = dur / Math.max(1, encodeSec);
     const pct = Math.round((1 - pick.estSec / single.estSec) * 100);
     const note =
-      pick.id === "single" ? "" : pick.id === "parallel" ? ` · ${plan.split}개로 나눠 동시에 인코딩 (${why} 기준 약 ${pct}% 빠름, 화질 동일)` : ` · ${pick.label} (약 ${pct}% 빠름)`;
+      pick.id === "single" ? "" : pick.id === "parallel" ? t("speed.parallelNote", { split: plan.split, why, pct }) : t("speed.otherNote", { label: pick.label, pct });
     return { option: pick, speed, key, note, plan, why };
   };
   smokeLive.current = { chooseSpeed, makeProject, queue, profileOk: () => !!currentProfile(Date.now()) };
@@ -1025,7 +1024,7 @@ export default function App() {
       if (!path) return;
       const project = makeProject(clips, path);
       const choice = await chooseSpeed(project);
-      if (!choice) return setNotice("큐에 추가하지 않았습니다");
+      if (!choice) return setNotice(t("notice.notQueued"));
       await runner.add(
         choice.option ? applyOption(project, choice.option) : project,
         projectLabel ? `${projectLabel} → ${E.basename(path)}` : E.basename(path),
@@ -1033,7 +1032,7 @@ export default function App() {
         choice.key,
         { kind: "join", project: projectLabel },
       );
-      setNotice(`큐에 추가됨: ${E.basename(path)}${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
+      setNotice(t("notice.queued", { file: E.basename(path), note: choice.note, hint: runner.isPaused ? t("notice.pressStart") : "" }));
       setError(null);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
@@ -1045,8 +1044,8 @@ export default function App() {
     setNotice(null);
     const us = units(clips);
     if (us.length < 2 || issues.errors.length) return;
-    const ok = await ask(`클립 ${us.length}개(파일 또는 컴파운드)를 각각 따로 인코딩하도록 큐에 ${us.length}개 작업을 추가할까요?\n(같은 음악과 출력 설정, 파일 이름은 규칙에서 {name}이 각 클립의 첫 파일 이름이 됩니다)`, {
-      title: "클립마다 따로 큐에 추가", okLabel: "추가", cancelLabel: "취소",
+    const ok = await ask(t("enqueueEach.message", { count: us.length }), {
+      title: t("enqueueEach.title"), okLabel: t("enqueueEach.ok"), cancelLabel: t("cancel"),
     });
     if (!ok) return;
     const reserved = new Set<string>();
@@ -1064,7 +1063,7 @@ export default function App() {
       if (!jobs.length) return;
       const longest = jobs.reduce((a, b) => (projectDuration(b.project) > projectDuration(a.project) ? b : a));
       const choice = await chooseSpeed(longest.project);
-      if (!choice) return setNotice("큐에 추가하지 않았습니다");
+      if (!choice) return setNotice(t("notice.notQueued"));
       const batch = `b${Date.now()}`;
       for (const [i, j] of jobs.entries()) {
         let project = choice.option ? applyOption(j.project, choice.option) : j.project;
@@ -1077,10 +1076,10 @@ export default function App() {
         });
         n++;
       }
-      setNotice(`큐에 ${n}개 작업 추가됨${choice.note}${runner.isPaused ? " — 인코딩 큐 탭에서 '인코딩 시작'을 누르세요" : ""}`);
+      setNotice(t("notice.queuedMany", { count: n, note: choice.note, hint: runner.isPaused ? t("notice.pressStart") : "" }));
       setError(null);
     } catch (e) {
-      setError(`${n}개 추가 후 중단: ${String(e instanceof Error ? e.message : e)}`);
+      setError(t("error.stoppedAfter", { count: n, error: String(e instanceof Error ? e.message : e) }));
     }
   };
 
@@ -1102,21 +1101,22 @@ export default function App() {
     }
     localStorage.setItem("speedBook", JSON.stringify(book));
     localStorage.setItem("speedReprobe", JSON.stringify(reprobe));
+    const tt = i18n.getFixedT(null, "app");
     void (async () => {
       let granted = await isPermissionGranted();
       if (!granted) granted = (await requestPermission()) === "granted";
       if (!granted) return;
       for (const j of changed)
-        sendNotification({ title: j.status === "done" ? "인코딩 완료" : "인코딩 실패", body: j.status === "done" ? j.name : `${j.name}: ${(j.error ?? "").slice(0, 80)}` });
+        sendNotification({ title: j.status === "done" ? tt("notify.done") : tt("notify.failed"), body: j.status === "done" ? j.name : `${j.name}: ${(j.error ?? "").slice(0, 80)}` });
       if (!queue.some((j) => j.status === "queued" || j.status === "running"))
-        sendNotification({ title: "Dadumi", body: "큐의 모든 작업이 끝났습니다" });
+        sendNotification({ title: "Dadumi", body: tt("notify.allDone") });
     })().catch(() => undefined);
   }, [queue]);
 
   return (
     <div className="root">
     <ProjectBar
-      name={projectName}
+      name={isUntitled(projectName) ? t("untitled") : projectName}
       path={projectPath}
       dirty={dirty}
       autosaved={autosaved}
@@ -1201,11 +1201,11 @@ export default function App() {
       </main>
       <div className="right">
         <div className="rtabs" role="tablist">
-          <button role="tab" aria-selected={rightTab === "settings"} className={rightTab === "settings" ? "on" : ""} onClick={() => setRightTab("settings")}>출력 설정</button>
+          <button role="tab" aria-selected={rightTab === "settings"} className={rightTab === "settings" ? "on" : ""} onClick={() => setRightTab("settings")}>{t("tabs.settings")}</button>
           <button role="tab" aria-selected={rightTab === "queue"} className={rightTab === "queue" ? "on" : ""} onClick={() => setRightTab("queue")}>
-            인코딩 큐
+            {t("tabs.queue")}
             {paused && waitingJobs > 0 ? (
-              <span className="badge wait" title="'인코딩 시작'을 눌러야 시작합니다">{waitingJobs} 대기</span>
+              <span className="badge wait" title={t("tabs.waitingTitle")}>{t("tabs.waiting", { count: waitingJobs })}</span>
             ) : (
               activeJobs > 0 && <span className="badge">{activeJobs}</span>
             )}
@@ -1227,7 +1227,7 @@ export default function App() {
               onOpenCheck={() => void runCheck(true)}
               sysSummary={rec?.summary ?? null}
               onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
-              onSavePreset={(name) => { setPresets((l) => savePreset(l, { name, settings, music })); setNotice(`프리셋 저장됨: ${name.trim()}`); }}
+              onSavePreset={(name) => { setPresets((l) => savePreset(l, { name, settings, music })); setNotice(t("notice.presetSaved", { name: name.trim() })); }}
               onLoadPreset={(name) => {
                 const p = presets.find((x) => x.name === name);
                 if (p) { setSettings({ ...E.DEFAULT_SETTINGS, ...p.settings }); setMusic(p.music); }
@@ -1288,23 +1288,23 @@ export default function App() {
           selectionCount={new Set(compare.selection.map((id) => unitOf(clips, id)?.key)).size}
           onClearOverride={() => {
             setClips((cs) => E.setClipStyle(cs, c.id, undefined));
-            setNotice(`${name}: 프로젝트 설정을 따름`);
+            setNotice(t("notice.followProject", { name }));
             setCompare(null);
           }}
           onPick={(choice, target) => {
-            const label = choice === "none" ? "보정 없음" : COLOR_STYLES.find((x) => x.id === choice)?.label;
+            const label = choice === "none" ? t("noCorrection") : COLOR_STYLES.find((x) => x.id === choice)?.label;
             if (target === "selection") {
               const ids = compare.selection;
               setClips((cs) => ids.reduce((acc, id) => E.setClipStyle(acc, id, choice), cs));
               if (choice !== "none" && settings.color !== "auto") setSettings((x) => ({ ...x, color: "auto" }));
-              setNotice(`선택한 조각의 클립 ${new Set(ids.map((id) => unitOf(clips, id)?.key)).size}개: ${label}`);
+              setNotice(t("notice.styleSelection", { count: new Set(ids.map((id) => unitOf(clips, id)?.key)).size, label }));
             } else if (target === "clip") {
               setClips((cs) => E.setClipStyle(cs, c.id, choice));
               if (choice !== "none" && settings.color !== "auto") setSettings((x) => ({ ...x, color: "auto" }));
-              setNotice(`${name}: ${label} (${u.compound ? "이 컴파운드" : "이 파일"}만)`);
+              setNotice(t("notice.styleClip", { name, label, scope: u.compound ? t("thisCompound") : t("thisFile") }));
             } else {
               setSettings((x) => (choice === "none" ? { ...x, color: "none" } : { ...x, color: "auto", colorStyle: choice }));
-              setNotice(`색 스타일(전체): ${label}`);
+              setNotice(t("notice.styleAll", { label }));
             }
             setCompare(null);
           }}

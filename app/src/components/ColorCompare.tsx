@@ -4,6 +4,7 @@ import { COLOR_STYLES, colorParams, describe, resolveStyle, styleFilter, type Co
 
 export type CompareTarget = "clip" | "selection" | "project";
 import { formatTime } from "../core/editor";
+import { useTranslation } from "react-i18next";
 
 type Choice = ColorStyle | "none";
 
@@ -33,8 +34,10 @@ export function ColorCompare({
   perClip: boolean;
   onClose: () => void;
 }) {
+  const { t } = useTranslation("editor");
   const [imgs, setImgs] = useState<Record<string, string>>({});
-  const unit = isCompound ? "이 컴파운드" : "이 파일";
+  /** 대상 이름이 들어간 문구는 파일/컴파운드 두 벌 (조사·어순이 언어마다 다르다) */
+  const U = isCompound ? "compound" : "file";
   // 여러 클립의 조각을 선택하고 열었다면 그 선택 모두에 적용하는 것을 기본으로
   const [picked, setTarget] = useState<CompareTarget>(() =>
     selectionCount > 1 ? "selection" : localStorage.getItem("compareTarget") === "project" ? "project" : "clip",
@@ -44,7 +47,7 @@ export function ColorCompare({
   useEffect(() => { if (perClip && picked !== "selection") localStorage.setItem("compareTarget", picked); }, [picked, perClip]);
   const selected = target === "clip" ? clipOverride ?? current : current;
   const [err, setErr] = useState<string | null>(null);
-  const options: { id: Choice; label: string; desc: string }[] = [{ id: "none", label: "원본", desc: "보정 없음" }, ...COLOR_STYLES];
+  const options: { id: Choice; label: string; desc: string }[] = [{ id: "none", label: t("compare.original"), desc: t("compare.noCorrection") }, ...COLOR_STYLES];
 
   useEffect(() => {
     let alive = true;
@@ -72,33 +75,33 @@ export function ColorCompare({
 
   return (
     <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal" role="dialog" aria-label="색 스타일 비교" onMouseDown={(e) => e.stopPropagation()}>
+      <div className="modal" role="dialog" aria-label={t("compare.title")} onMouseDown={(e) => e.stopPropagation()}>
         <div className="panel-head">
-          <b>색 스타일 비교</b>
-          <span className="small dim">{clipName} · 원본 {formatTime(time)} · 강도 {Math.round(strength * 100)}% · 실제 인코딩과 같은 필터로 렌더</span>
-          <button onClick={onClose} aria-label="닫기">×</button>
+          <b>{t("compare.title")}</b>
+          <span className="small dim">{t("compare.subtitle", { name: clipName, time: formatTime(time), strength: Math.round(strength * 100) })}</span>
+          <button onClick={onClose} aria-label={t("compare.close")}>×</button>
         </div>
         {!perClip ? (
           <div className="cmptarget">
-            <span className="small dim">적용 대상: 전체 (프로젝트 설정) — 영상 1편에는 색 스타일 하나를 씁니다. 클립별 스타일은 결과 방식이 '클립마다 따로'일 때 고를 수 있습니다</span>
+            <span className="small dim">{t("compare.joinTarget")}</span>
             {clipOverride && clipOverride !== "none" && (
-              <button onClick={onClearOverride} title={`예전에 ${unit}에 따로 정한 스타일을 지우고 프로젝트 설정을 따릅니다`}>{unit}의 예전 지정 해제</button>
+              <button onClick={onClearOverride} title={t(`compare.${U}.clearLegacyTip`)}>{t(`compare.${U}.clearLegacy`)}</button>
             )}
           </div>
         ) : (
         <div className="cmptarget">
-          <span className="small dim">적용 대상</span>
-          <button className={target === "clip" ? "on" : ""} onClick={() => setTarget("clip")}>{unit}만</button>
+          <span className="small dim">{t("compare.target")}</span>
+          <button className={target === "clip" ? "on" : ""} onClick={() => setTarget("clip")}>{t(`compare.${U}.only`)}</button>
           {selectionCount > 1 && (
-            <button className={target === "selection" ? "on" : ""} onClick={() => setTarget("selection")} title="타임라인에서 선택한 조각들이 속한 파일·컴파운드 모두">
-              선택한 조각 ({selectionCount}개 클립)
+            <button className={target === "selection" ? "on" : ""} onClick={() => setTarget("selection")} title={t("compare.selectionTip")}>
+              {t("compare.selection", { count: selectionCount })}
             </button>
           )}
-          <button className={target === "project" ? "on" : ""} onClick={() => setTarget("project")}>전체 (프로젝트 설정)</button>
+          <button className={target === "project" ? "on" : ""} onClick={() => setTarget("project")}>{t("compare.project")}</button>
           {target === "clip" && clipOverride && (
-            <button onClick={onClearOverride} title={`${unit}의 개별 지정을 지우고 프로젝트 설정을 따릅니다`}>{unit} 지정 해제</button>
+            <button onClick={onClearOverride} title={t(`compare.${U}.clearTip`)}>{t(`compare.${U}.clear`)}</button>
           )}
-          <span className="small dim">{clipOverride ? `${unit}는 개별 지정됨` : `${unit}는 프로젝트 설정을 따름`}</span>
+          <span className="small dim">{clipOverride ? t(`compare.${U}.overridden`) : t(`compare.${U}.followsProject`)}</span>
         </div>
         )}
         {err && <div className="small err-text" style={{ padding: "0 10px" }}>{err}</div>}
@@ -108,10 +111,10 @@ export function ColorCompare({
             const resolved = o.id === "auto" ? COLOR_STYLES.find((x) => x.id === resolveStyle("auto", stats))?.label : null;
             return (
               <button key={o.id} className={`cmpcard ${selected === o.id ? "on" : ""}`} onClick={() => onPick(o.id, target)} title={o.desc}>
-                {imgs[o.id] ? <img src={imgs[o.id]} alt={o.label} /> : <div className="cmpwait">만드는 중…</div>}
+                {imgs[o.id] ? <img src={imgs[o.id]} alt={o.label} /> : <div className="cmpwait">{t("compare.rendering")}</div>}
                 <div className="cmpinfo">
-                  <b>{o.label}</b>{resolved ? <span className="dim small"> → {unit}는 {resolved}</span> : null}
-                  <div className="small dim">{p ? describe(p) : "보정 없음"}{o.id !== "none" && resolveStyle(o.id, stats) === "clear" ? " · 하늘 강조" : ""}</div>
+                  <b>{o.label}</b>{resolved ? <span className="dim small"> → {t(`compare.${U}.resolved`, { style: resolved })}</span> : null}
+                  <div className="small dim">{p ? describe(p) : t("compare.noCorrection")}{o.id !== "none" && resolveStyle(o.id, stats) === "clear" ? ` · ${t("compare.skyBoost")}` : ""}</div>
                   <div className="small dim">{o.desc}</div>
                 </div>
               </button>
@@ -119,7 +122,7 @@ export function ColorCompare({
           })}
         </div>
         <div className="small dim" style={{ padding: "0 12px 12px" }}>
-          "{unit}만"은 {unit}에만, "선택한 조각"은 타임라인에서 고른 조각이 속한 파일·컴파운드 모두에, "전체"는 개별 지정이 없는 클립 모두에 적용합니다. 값은 파일마다 따로 계산하고, 컴파운드는 구성 파일을 함께 분석한 값 하나를 씁니다. "추천"은 어두운 클립에 야간, 파란 하늘이 뚜렷한 클립에 맑은 날, 나머지에 표준을 씁니다.
+          {t(`compare.${U}.help`)}
         </div>
       </div>
     </div>

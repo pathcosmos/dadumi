@@ -5,6 +5,9 @@ use std::sync::{Arc, Mutex};
 use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod i18n;
+use i18n::tr;
+
 fn bundled(name: &str) -> Option<std::path::PathBuf> {
     std::env::current_exe()
         .ok()
@@ -206,7 +209,7 @@ fn remove_part_sidecar(part: &str) {
 #[tauri::command]
 fn remove_part(path: String) -> Result<(), String> {
     if final_of_part(&path).is_none() {
-        return Err(".part 파일이 아닙니다".into());
+        return Err(tr("error.notPartFile", &[]));
     }
     let p = std::path::Path::new(&path);
     if p.is_file() {
@@ -262,7 +265,7 @@ fn in_work_dir(path: &str) -> Result<std::path::PathBuf, String> {
     if p.starts_with(work_dir()) && !p.components().any(|c| c.as_os_str() == "..") {
         Ok(p)
     } else {
-        Err("임시 폴더 밖의 경로입니다".into())
+        Err(tr("error.outsideTemp", &[]))
     }
 }
 
@@ -460,7 +463,7 @@ fn stage_parts(ps: &ParallelStage) -> Result<Vec<Vec<String>>, String> {
     } else if ps.runs.len() == 1 {
         Ok(vec![ps.temps.clone()])
     } else {
-        Err("나눠 인코딩 단계의 실행 수와 조각 수가 맞지 않습니다".into())
+        Err(tr("error.parallelMismatch", &[]))
     }
 }
 
@@ -475,7 +478,7 @@ async fn measure_speed(app: AppHandle, runs: Vec<Vec<String>>, warmup: f64) -> R
         let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| s2.lock().unwrap()[i].push((start.elapsed().as_secs_f64(), t)));
         run_many(&app, "speed-probe", &runs, None, cb)?;
         let all = samples.lock().unwrap();
-        overlap_rate(&all, warmup).ok_or_else(|| "속도를 잴 수 없습니다 (진행 정보 없음)".to_string())
+        overlap_rate(&all, warmup).ok_or_else(|| tr("error.speedUnmeasurable", &[]))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -534,7 +537,7 @@ fn flush_to_disk(f: &std::fs::File) -> std::io::Result<()> {
 fn measure_write(dir: &std::path::Path) -> Result<f64, String> {
     use std::io::Write;
     if !dir.is_dir() {
-        return Err("폴더가 없습니다".to_string());
+        return Err(tr("error.noFolder", &[]));
     }
     let name = format!(".dadumi-speedtest-{}", std::process::id());
     let sub = dir.join(&name);
@@ -645,7 +648,7 @@ async fn read_speed(path: String, streams: u32) -> Result<ReadSpeed, String> {
             .collect();
         let mut total = 0u64;
         for h in handles {
-            total += h.join().map_err(|_| "읽기 스레드 오류".to_string())?.map_err(|e| e.to_string())?;
+            total += h.join().map_err(|_| tr("error.readThread", &[]))?.map_err(|e| e.to_string())?;
         }
         Ok(ReadSpeed { mbps: total as f64 / 1e6 / start.elapsed().as_secs_f64().max(1e-3), size })
     })
@@ -663,7 +666,7 @@ async fn audio_loudness(path: String) -> Result<f64, String> {
             .stderr(Stdio::piped())
             .output()
             .map_err(|e| e.to_string())?;
-        parse_integrated_lufs(&String::from_utf8_lossy(&out.stderr)).ok_or_else(|| "소리 크기를 잴 수 없습니다".to_string())
+        parse_integrated_lufs(&String::from_utf8_lossy(&out.stderr)).ok_or_else(|| tr("error.loudnessUnmeasurable", &[]))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -729,7 +732,7 @@ async fn audio_peaks(path: String, duration: f64, buckets: u32) -> Result<Vec<u8
         }
         let ok = child.wait().map(|s| s.success()).unwrap_or(false);
         if !ok && i == 0 {
-            return Err("소리를 읽을 수 없습니다".to_string());
+            return Err(tr("error.audioUnreadable", &[]));
         }
         Ok(sum.iter().zip(&cnt).map(|(s, &c)| loudness_level(if c == 0 { 0.0 } else { (s / c as f64).sqrt() })).collect())
     })
@@ -751,14 +754,14 @@ fn render(
     parallel: Option<ParallelStage>,
 ) -> Result<(), String> {
     if passes.is_empty() {
-        return Err("실행할 패스가 없습니다".into());
+        return Err(tr("error.noPasses", &[]));
     }
     if final_of_part(&output_part).as_deref() != Some(output_final.as_str()) {
-        return Err("임시 출력 경로가 올바르지 않습니다".into());
+        return Err(tr("error.badTempOutput", &[]));
     }
     if let Some(ps) = &parallel {
         if !stage_ok(ps) {
-            return Err("동시 인코딩 설정이 올바르지 않습니다".into());
+            return Err(tr("error.badParallel", &[]));
         }
         for t in ps.temps.iter().chain(std::iter::once(&ps.list_file)) {
             in_work_dir(t)?;
@@ -864,7 +867,7 @@ fn render(
         if ok {
             if let Err(e) = std::fs::rename(&output_part, &output_final) {
                 ok = false;
-                error = Some(format!("출력 파일 이름 변경 실패: {e}"));
+                error = Some(tr("error.renameFailed", &[("error", &e.to_string())]));
                 let _ = std::fs::remove_file(&output_part);
             }
         } else {
@@ -987,7 +990,7 @@ fn check_out_dir(dir: &str) -> (Option<String>, Option<u64>) {
     }
     let probe = std::path::Path::new(dir).join(format!(".dadumi-check-{}", std::process::id()));
     if let Err(e) = std::fs::write(&probe, b"ok") {
-        return (Some(format!("쓸 수 없습니다: {e}")), None);
+        return (Some(tr("error.notWritable", &[("error", &e.to_string())])), None);
     }
     let _ = std::fs::remove_file(&probe);
     (None, free_bytes(dir))
@@ -1022,7 +1025,7 @@ async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
         let list = if ok { ffmpeg_list("-encoders") } else { String::new() };
         let encoders: Vec<String> = CHECK_ENCODERS.iter().filter(|e| list.contains(&format!(" {e} "))).map(|e| e.to_string()).collect();
         let has = |e: &str| encoders.iter().any(|x| x == e);
-        let skip = || Some("인코더가 없습니다".to_string());
+        let skip = || Some(tr("error.noEncoder", &[]));
         let hevc_error = if has("hevc_videotoolbox") {
             try_encode("p010le", &["-c:v", "hevc_videotoolbox", "-q:v", "60", "-profile:v", "main10"])
         } else {
@@ -1030,7 +1033,7 @@ async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
         };
         let h264_error = if has("h264_videotoolbox") { try_encode("yuv420p", &["-c:v", "h264_videotoolbox", "-b:v", "2M"]) } else { skip() };
         let (vmaf_score, vmaf_error) = if !ok {
-            (None, Some("ffmpeg를 실행할 수 없습니다".to_string()))
+            (None, Some(tr("error.ffmpegUnrunnable", &[])))
         } else {
             match ffmpeg_cmd()
                 .args(["-hide_banner", "-nostdin", "-filter_complex", "testsrc2=s=320x240:r=30:d=0.3,format=yuv420p,split[a][b];[a][b]libvmaf=n_threads=2"])
@@ -1134,7 +1137,7 @@ fn project_path_ok(path: &str) -> Result<(), String> {
     if PROJECT_EXTS.iter().any(|e| path.ends_with(e) && path.len() > e.len()) {
         Ok(())
     } else {
-        Err("프로젝트 파일(.dadumi)이 아닙니다".into())
+        Err(tr("error.notProjectFile", &[]))
     }
 }
 
@@ -1187,13 +1190,13 @@ fn write_atomic(path: &std::path::Path, text: &str) -> Result<(), String> {
 #[tauri::command]
 fn read_project_file(path: String) -> Result<String, String> {
     project_path_ok(&path)?;
-    std::fs::read_to_string(&path).map_err(|e| format!("프로젝트를 열 수 없습니다: {e}"))
+    std::fs::read_to_string(&path).map_err(|e| tr("error.openProject", &[("error", &e.to_string())]))
 }
 
 #[tauri::command]
 fn write_project_file(path: String, json: String) -> Result<(), String> {
     project_path_ok(&path)?;
-    write_atomic(std::path::Path::new(&path), &json).map_err(|e| format!("프로젝트를 저장할 수 없습니다: {e}"))
+    write_atomic(std::path::Path::new(&path), &json).map_err(|e| tr("error.saveProject", &[("error", &e.to_string())]))
 }
 
 fn current_project_file(app: &AppHandle) -> Result<std::path::PathBuf, String> {
@@ -1221,10 +1224,13 @@ fn paths_exist(paths: Vec<String>) -> Vec<bool> {
 
 /// 앱 메뉴: 카테고리별 구성. 앱 동작은 "menu-command" 이벤트로 화면에 전달한다.
 /// B·I·O·Delete 같은 한 글자 단축키는 메뉴에 걸면 입력칸 타이핑을 가로채므로 이름에 안내만 하고 실제 처리는 편집기가 한다.
-fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use tauri::menu::{AboutMetadata, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
-    let h = app.handle();
-    let item = |id: &str, label: &str, accel: Option<&str>| MenuItem::with_id(h, format!("dadumi-{id}"), label, true, accel);
+/// 문구는 지금 언어로 만든다 (언어를 바꾸면 메뉴 전체를 다시 만든다).
+fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
+    use tauri::menu::{AboutMetadata, CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
+    let t = |key: &str| tr(key, &[]);
+    let item = |id: &str, key: &str, accel: Option<&str>| MenuItem::with_id(h, format!("dadumi-{id}"), t(key), true, accel);
+    // 단축키 안내를 이름 뒤에 붙인 항목 (실제 단축키는 편집기가 처리)
+    let hinted = |id: &str, key: &str, hint: &str| MenuItem::with_id(h, format!("dadumi-{id}"), format!("{}        {hint}", t(key)), true, None::<&str>);
     let sep = || P::separator(h);
 
     let app_menu = Submenu::with_items(
@@ -1232,93 +1238,140 @@ fn build_menu(app: &tauri::App) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> 
         "Dadumi",
         true,
         &[
-            &P::about(h, Some("Dadumi 정보"), Some(AboutMetadata { name: Some("Dadumi".into()), ..Default::default() }))?,
+            &P::about(h, Some(&t("menu.app.about")), Some(AboutMetadata { name: Some("Dadumi".into()), ..Default::default() }))?,
             &sep()?,
-            &P::services(h, Some("서비스"))?,
+            &P::services(h, Some(&t("menu.app.services")))?,
             &sep()?,
-            &P::hide(h, Some("Dadumi 가리기"))?,
-            &P::hide_others(h, Some("기타 가리기"))?,
-            &P::show_all(h, Some("모두 보기"))?,
+            &P::hide(h, Some(&t("menu.app.hide")))?,
+            &P::hide_others(h, Some(&t("menu.app.hideOthers")))?,
+            &P::show_all(h, Some(&t("menu.app.showAll")))?,
             &sep()?,
             // macOS 기본 Quit은 종료 가로채기를 거치지 않으므로 일반 항목으로 (인코딩 중이면 확인)
-            &MenuItem::with_id(h, "dadumi-quit", "Dadumi 종료", true, Some("CmdOrCtrl+Q"))?,
+            &MenuItem::with_id(h, "dadumi-quit", t("menu.app.quit"), true, Some("CmdOrCtrl+Q"))?,
         ],
     )?;
     let file = Submenu::with_items(
         h,
-        "파일",
+        t("menu.file.title"),
         true,
         &[
-            &item("new", "새 프로젝트", Some("CmdOrCtrl+N"))?,
-            &item("open", "프로젝트 열기…", Some("CmdOrCtrl+O"))?,
+            &item("new", "menu.file.new", Some("CmdOrCtrl+N"))?,
+            &item("open", "menu.file.open", Some("CmdOrCtrl+O"))?,
             &sep()?,
-            &item("save", "저장", Some("CmdOrCtrl+S"))?,
-            &item("save-as", "다른 이름으로 저장…", Some("Shift+CmdOrCtrl+S"))?,
+            &item("save", "menu.file.save", Some("CmdOrCtrl+S"))?,
+            &item("save-as", "menu.file.saveAs", Some("Shift+CmdOrCtrl+S"))?,
             &sep()?,
-            &item("add-video", "영상 파일 추가…", Some("Shift+CmdOrCtrl+I"))?,
-            &item("add-music", "음악 파일 추가…", Some("Shift+CmdOrCtrl+M"))?,
+            &item("add-video", "menu.file.addVideo", Some("Shift+CmdOrCtrl+I"))?,
+            &item("add-music", "menu.file.addMusic", Some("Shift+CmdOrCtrl+M"))?,
             &sep()?,
-            &P::close_window(h, Some("창 닫기"))?,
+            &P::close_window(h, Some(&t("menu.file.closeWindow")))?,
         ],
     )?;
     let edit = Submenu::with_items(
         h,
-        "편집",
+        t("menu.edit.title"),
         true,
         &[
-            &item("undo", "실행 취소", Some("CmdOrCtrl+Z"))?,
-            &item("redo", "다시 실행", Some("Shift+CmdOrCtrl+Z"))?,
+            &item("undo", "menu.edit.undo", Some("CmdOrCtrl+Z"))?,
+            &item("redo", "menu.edit.redo", Some("Shift+CmdOrCtrl+Z"))?,
             &sep()?,
-            &P::cut(h, Some("오려두기"))?,
-            &P::copy(h, Some("복사하기"))?,
-            &P::paste(h, Some("붙여넣기"))?,
-            &P::select_all(h, Some("전체 선택 (입력칸)"))?,
+            &P::cut(h, Some(&t("menu.edit.cut")))?,
+            &P::copy(h, Some(&t("menu.edit.copy")))?,
+            &P::paste(h, Some(&t("menu.edit.paste")))?,
+            &P::select_all(h, Some(&t("menu.edit.selectAll")))?,
             &sep()?,
-            &item("split", "재생 위치에서 자르기        B", None)?,
-            &item("delete-pieces", "선택한 조각 삭제        Delete", None)?,
-            &item("merge-selected", "선택한 조각으로 컴파운드 만들기", None)?,
-            &item("merge-all", "전체를 컴파운드로", None)?,
+            &hinted("split", "menu.edit.split", "B")?,
+            &hinted("delete-pieces", "menu.edit.deletePieces", "Delete")?,
+            &item("merge-selected", "menu.edit.mergeSelected", None)?,
+            &item("merge-all", "menu.edit.mergeAll", None)?,
             &sep()?,
-            &item("select-pieces", "모든 조각 선택", None)?,
-            &item("clear-selection", "선택 해제        Esc", None)?,
+            &item("select-pieces", "menu.edit.selectPieces", None)?,
+            &hinted("clear-selection", "menu.edit.clearSelection", "Esc")?,
         ],
     )?;
     let playback = Submenu::with_items(
         h,
-        "재생",
+        t("menu.playback.title"),
         true,
         &[
-            &item("play", "재생 / 일시정지        Space", None)?,
-            &item("go-start", "처음으로        Home", None)?,
-            &item("go-end", "끝으로        End", None)?,
+            &hinted("play", "menu.playback.play", "Space")?,
+            &hinted("go-start", "menu.playback.goStart", "Home")?,
+            &hinted("go-end", "menu.playback.goEnd", "End")?,
             &sep()?,
-            &item("mark-in", "범위 시작점        I", None)?,
-            &item("mark-out", "범위 끝점        O", None)?,
-            &item("cut-range", "범위 잘라내기", None)?,
+            &hinted("mark-in", "menu.playback.markIn", "I")?,
+            &hinted("mark-out", "menu.playback.markOut", "O")?,
+            &item("cut-range", "menu.playback.cutRange", None)?,
         ],
     )?;
     let encode = Submenu::with_items(
         h,
-        "인코딩",
+        t("menu.encode.title"),
         true,
         &[
-            &item("enqueue", "큐에 추가", Some("CmdOrCtrl+E"))?,
+            &item("enqueue", "menu.encode.enqueue", Some("CmdOrCtrl+E"))?,
             &sep()?,
-            &item("queue-pause", "인코딩 시작 / 멈춤", None)?,
-            &item("clear-finished", "끝난 작업 정리", None)?,
+            &item("queue-pause", "menu.encode.queuePause", None)?,
+            &item("clear-finished", "menu.encode.clearFinished", None)?,
             &sep()?,
-            &item("recommend", "이 Mac에 맞는 추천 설정 적용", None)?,
+            &item("recommend", "menu.encode.recommend", None)?,
         ],
     )?;
-    let view = Submenu::with_items(h, "보기", true, &[&P::fullscreen(h, Some("전체 화면"))?])?;
-    let window = Submenu::with_items(h, "윈도우", true, &[&P::minimize(h, Some("최소화"))?, &P::maximize(h, Some("확대/축소"))?])?;
+    // 언어: 자동 + 언어 이름(그 언어로 쓴 이름이라 번역하지 않는다). 체크 = 지금 설정
+    let mut langs = vec![CheckMenuItem::with_id(h, format!("{LANG_MENU_PREFIX}auto"), t("menu.view.languageAuto"), true, pref == "auto", None::<&str>)?];
+    for (code, name) in i18n::LANGUAGES {
+        langs.push(CheckMenuItem::with_id(h, format!("{LANG_MENU_PREFIX}{code}"), name, true, pref == code, None::<&str>)?);
+    }
+    let lang_sep = sep()?;
+    let mut lang_items: Vec<&dyn IsMenuItem<tauri::Wry>> = vec![&langs[0], &lang_sep];
+    lang_items.extend(langs[1..].iter().map(|m| m as &dyn IsMenuItem<tauri::Wry>));
+    let language = Submenu::with_items(h, t("menu.view.language"), true, &lang_items)?;
+    let view = Submenu::with_items(h, t("menu.view.title"), true, &[&P::fullscreen(h, Some(&t("menu.view.fullscreen")))?, &sep()?, &language])?;
+    let window = Submenu::with_items(
+        h,
+        t("menu.window.title"),
+        true,
+        &[&P::minimize(h, Some(&t("menu.window.minimize")))?, &P::maximize(h, Some(&t("menu.window.zoom")))?],
+    )?;
     let help = Submenu::with_items(
         h,
-        "도움말",
+        t("menu.help.title"),
         true,
-        &[&item("shortcuts", "단축키와 사용법", Some("CmdOrCtrl+/"))?, &item("self-check", "환경 점검…", None)?],
+        &[&item("shortcuts", "menu.help.shortcuts", Some("CmdOrCtrl+/"))?, &item("self-check", "menu.help.selfCheck", None)?],
     )?;
     Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &window, &help])
+}
+
+// ───────── 언어 ─────────
+
+/// 언어 메뉴 항목 id 접두사 ("menu-command"로 화면에 보내지 않는다)
+const LANG_MENU_PREFIX: &str = "lang-";
+
+/// 언어 설정 파일: 앱 설정 폴더의 `language` ("auto" 또는 언어 코드)
+fn language_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_config_dir().ok().map(|d| d.join("language"))
+}
+
+/// 지금 언어 상태 (pref = "auto" 또는 코드, lng = 실제로 쓰는 언어, system = macOS 선호 언어)
+#[tauri::command]
+fn get_language(app: AppHandle) -> i18n::LanguageInfo {
+    let pref = language_file(&app).map(|p| i18n::read_pref(&p)).unwrap_or("auto");
+    let system = i18n::system_languages();
+    i18n::LanguageInfo { pref: pref.to_string(), lng: i18n::current().to_string(), system }
+}
+
+/// 언어 바꾸기: 저장 → 적용 → 메뉴 다시 만들기 → 화면에 "language-changed" 알림
+#[tauri::command]
+fn set_language(app: AppHandle, pref: String) -> Result<i18n::LanguageInfo, String> {
+    let Some(pref) = i18n::normalize_pref(&pref) else {
+        return Err(tr("error.badLanguage", &[("pref", &pref)]));
+    };
+    if let Some(p) = language_file(&app) {
+        i18n::write_pref(&p, pref).map_err(|e| e.to_string())?;
+    }
+    let info = i18n::apply(pref);
+    build_menu(&app, pref).and_then(|m| app.set_menu(m)).map_err(|e| e.to_string())?;
+    let _ = app.emit("language-changed", info.clone());
+    Ok(info)
 }
 
 // ───────── 출력 폴더 ─────────
@@ -1335,16 +1388,16 @@ fn ensure_dir(path: String) -> Result<(), String> {
     let home = std::env::var("HOME").unwrap_or_default();
     let ok = (!home.is_empty() && path.starts_with(&format!("{home}/"))) || path.starts_with("/Volumes/") || path.starts_with("/private/tmp/") || path.starts_with("/tmp/");
     if !ok || path.contains("/../") {
-        return Err("출력 폴더는 홈 폴더나 외장 드라이브 안이어야 합니다".into());
+        return Err(tr("error.outDirPlace", &[]));
     }
-    std::fs::create_dir_all(&path).map_err(|e| format!("출력 폴더를 만들 수 없습니다: {e}"))
+    std::fs::create_dir_all(&path).map_err(|e| tr("error.outDirCreate", &[("error", &e.to_string())]))
 }
 
 /// Finder에서 파일 위치 보기
 #[tauri::command]
 fn reveal_in_finder(path: String) -> Result<(), String> {
     if !std::path::Path::new(&path).exists() {
-        return Err("파일이 없습니다 (이동되었거나 삭제됨)".into());
+        return Err(tr("error.fileMissing", &[]));
     }
     Command::new("open").args(["-R", &path]).status().map_err(|e| e.to_string())?;
     Ok(())
@@ -1417,7 +1470,7 @@ async fn analyze_color(path: String, duration: f64, samples: u32) -> Result<Vec<
             }
         }
         if out.is_empty() {
-            Err("색 분석 실패: 프레임을 읽을 수 없습니다".to_string())
+            Err(tr("error.colorFrame", &[]))
         } else {
             Ok(out)
         }
@@ -1431,7 +1484,7 @@ async fn analyze_color(path: String, duration: f64, samples: u32) -> Result<Vec<
 #[tauri::command]
 async fn render_frame(path: String, time: f64, filter: String, name: String) -> Result<String, String> {
     if name.is_empty() || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        return Err("잘못된 이름".into());
+        return Err(tr("error.badName", &[]));
     }
     let dir = work_dir().join("frames");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
@@ -1453,7 +1506,7 @@ async fn render_frame(path: String, time: f64, filter: String, name: String) -> 
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())?;
     if !st.status.success() {
-        return Err(format!("프레임을 만들 수 없습니다: {}", String::from_utf8_lossy(&st.stderr)));
+        return Err(tr("error.frameRender", &[("error", &String::from_utf8_lossy(&st.stderr))]));
     }
     Ok(out_s)
 }
@@ -1485,7 +1538,11 @@ pub fn run() {
         .manage(QueueBusy::default())
         .manage(KeepAwake::default())
         .setup(|app| {
-            let menu = build_menu(app)?;
+            // 메뉴를 만들기 전에 언어부터 정한다 (설정 파일 → 없거나 "auto"면 macOS 언어)
+            let h = app.handle();
+            let pref = language_file(h).map(|p| i18n::read_pref(&p)).unwrap_or("auto");
+            i18n::apply(pref);
+            let menu = build_menu(h, pref)?;
             app.set_menu(menu)?;
             Ok(())
         })
@@ -1496,6 +1553,11 @@ pub fn run() {
                     let _ = app.emit("exit-requested", ());
                 } else {
                     app.exit(0);
+                }
+            } else if let Some(pref) = id.strip_prefix(LANG_MENU_PREFIX) {
+                // 언어 메뉴: 화면의 언어 선택과 같은 길
+                if let Err(e) = set_language(app.clone(), pref.to_string()) {
+                    eprintln!("set_language: {e}");
                 }
             } else if let Some(cmd) = id.strip_prefix("dadumi-") {
                 // 프로젝트/편집 명령은 화면에서 처리
@@ -1516,7 +1578,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue, get_language, set_language
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

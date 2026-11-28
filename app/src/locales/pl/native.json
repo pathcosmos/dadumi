@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Dadumi – informacje",
+      "services": "Usługi",
+      "hide": "Ukryj Dadumi",
+      "hideOthers": "Ukryj pozostałe",
+      "showAll": "Pokaż wszystkie",
+      "quit": "Zakończ Dadumi"
+    },
+    "file": {
+      "title": "Plik",
+      "new": "Nowy projekt",
+      "open": "Otwórz projekt…",
+      "save": "Zachowaj",
+      "saveAs": "Zachowaj jako…",
+      "addVideo": "Dodaj pliki wideo…",
+      "addMusic": "Dodaj pliki muzyczne…",
+      "closeWindow": "Zamknij okno"
+    },
+    "edit": {
+      "title": "Edycja",
+      "undo": "Cofnij",
+      "redo": "Przywróć",
+      "cut": "Wytnij",
+      "copy": "Kopiuj",
+      "paste": "Wklej",
+      "selectAll": "Zaznacz wszystko (pole tekstowe)",
+      "split": "Podziel w miejscu głowicy odtwarzania",
+      "deletePieces": "Usuń zaznaczone fragmenty",
+      "mergeSelected": "Utwórz klip złożony z zaznaczonych fragmentów",
+      "mergeAll": "Wszystko w klip złożony",
+      "selectPieces": "Zaznacz wszystkie fragmenty",
+      "clearSelection": "Usuń zaznaczenie"
+    },
+    "playback": {
+      "title": "Odtwarzanie",
+      "play": "Odtwarzaj / pauza",
+      "goStart": "Przejdź na początek",
+      "goEnd": "Przejdź na koniec",
+      "markIn": "Oznacz początek zakresu",
+      "markOut": "Oznacz koniec zakresu",
+      "cutRange": "Wytnij zakres"
+    },
+    "encode": {
+      "title": "Kodowanie",
+      "enqueue": "Dodaj do kolejki",
+      "queuePause": "Rozpocznij / wstrzymaj kodowanie",
+      "clearFinished": "Wyczyść ukończone zadania",
+      "recommend": "Zastosuj zalecane ustawienia dla tego Maca"
+    },
+    "view": {
+      "title": "Widok",
+      "fullscreen": "Przejdź na pełny ekran",
+      "language": "Język (Language)",
+      "languageAuto": "Automatycznie (język systemu)"
+    },
+    "window": {
+      "title": "Okno",
+      "minimize": "Minimalizuj",
+      "zoom": "Zmień rozmiar"
+    },
+    "help": {
+      "title": "Pomoc",
+      "shortcuts": "Skróty i obsługa",
+      "selfCheck": "Sprawdzanie systemu…"
+    }
+  },
+  "error": {
+    "notPartFile": "To nie jest plik .part",
+    "outsideTemp": "Ścieżka znajduje się poza folderem tymczasowym",
+    "parallelMismatch": "Liczba uruchomień nie zgadza się z liczbą części na etapie kodowania dzielonego",
+    "speedUnmeasurable": "Nie można zmierzyć szybkości (brak informacji o postępie)",
+    "noFolder": "Folder nie istnieje",
+    "readThread": "Błąd wątku odczytu",
+    "loudnessUnmeasurable": "Nie można zmierzyć głośności",
+    "audioUnreadable": "Nie można odczytać dźwięku",
+    "noPasses": "Brak przebiegów do wykonania",
+    "badTempOutput": "Tymczasowa ścieżka wyjściowa jest nieprawidłowa",
+    "badParallel": "Ustawienia kodowania równoległego są nieprawidłowe",
+    "renameFailed": "Nie można zmienić nazwy pliku wyjściowego: {{error}}",
+    "notWritable": "Nie można zapisać: {{error}}",
+    "noEncoder": "Koder niedostępny",
+    "ffmpegUnrunnable": "Nie można uruchomić ffmpeg",
+    "notProjectFile": "To nie jest plik projektu (.dadumi)",
+    "openProject": "Nie można otworzyć projektu: {{error}}",
+    "saveProject": "Nie można zachować projektu: {{error}}",
+    "outDirPlace": "Folder wyjściowy musi znajdować się w folderze domowym lub na dysku zewnętrznym",
+    "outDirCreate": "Nie można utworzyć folderu wyjściowego: {{error}}",
+    "fileMissing": "Nie znaleziono pliku (przeniesiony lub usunięty)",
+    "colorFrame": "Analiza kolorów nie powiodła się: nie można odczytać klatki",
+    "badName": "Nieprawidłowa nazwa",
+    "frameRender": "Nie można wyrenderować klatki: {{error}}",
+    "badLanguage": "Nieobsługiwany język: {{pref}}"
+  }
+}

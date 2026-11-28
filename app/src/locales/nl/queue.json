@@ -1,0 +1,202 @@
+{
+  "modeProblem": {
+    "fix": "u kunt overschakelen via uitvoerinstellingen 'Deze Mac' > 'Pas aanbevolen instellingen toe'",
+    "autoNeedsHevc": "Automatische kwaliteit vereist de hardware-HEVC-encoder, die op deze Mac niet werkt",
+    "autoNeedsVmaf": "Automatische kwaliteit vereist kwaliteitsanalyse (VMAF), die met deze ffmpeg niet werkt",
+    "softwareNeedsX265": "Software 2-pass vereist x265, dat niet in de ffmpeg van deze app zit",
+    "codecUnavailable": "De geselecteerde codec ({{codec}}) kan op deze Mac niet worden gebruikt"
+  },
+  "check": {
+    "unknown": "Onbekend",
+    "works": "Werkt",
+    "cannotRun": "Kan niet worden uitgevoerd",
+    "unavailable": "Niet beschikbaar",
+    "ffmpeg": {
+      "title": "ffmpeg (videoverwerking)",
+      "bundled": "Meegeleverd met de app · {{version}}",
+      "system": "Systeeminstallatie in gebruik · {{version}}",
+      "systemHint": "De eigen ffmpeg van de app ontbreekt, dus wordt een via Homebrew of iets vergelijkbaars geïnstalleerde versie gebruikt. Functies kunnen afwijken; het wordt aanbevolen de app opnieuw te installeren.",
+      "oldMacos": "De met deze app meegeleverde ffmpeg vereist macOS {{version}} of nieuwer. Werk macOS bij of download een build voor deze macOS-versie.",
+      "damaged": "Een onderdeel is beschadigd. Installeer de app opnieuw."
+    },
+    "ffprobe": {
+      "title": "ffprobe (bestandsinformatie lezen)",
+      "hint": "Videobestanden kunnen niet worden toegevoegd. Installeer de app opnieuw."
+    },
+    "hevc": {
+      "title": "Hardware-H.265-encodering",
+      "works": "Werkt (standaardmethode)",
+      "useH264": "In plaats daarvan wordt met hardware-H.264 geëncodeerd (grotere bestanden bij dezelfde kwaliteit).",
+      "softwareOnly": "Alleen software-encodering is mogelijk (zeer traag).",
+      "none": "Deze Mac kan geen video encoderen."
+    },
+    "h264": {
+      "title": "Hardware-H.264-encodering"
+    },
+    "sw": {
+      "title": "Software-encoders (x265 · x264)",
+      "both": "Beide beschikbaar",
+      "x265Only": "Alleen x265",
+      "x264Only": "Alleen x264",
+      "none": "Niet meegeleverd",
+      "hint": "De methode 'Software 2-pass' wordt verborgen. Hardware-encodering wordt niet beïnvloed."
+    },
+    "vmaf": {
+      "title": "Kwaliteitsanalyse (VMAF)",
+      "works": "Werkt · testscore {{score}}",
+      "badScore": "Afwijkende score ({{score}})",
+      "hint": "Encodeert met een vaste bitsnelheid in plaats van 'Automatische kwaliteit'."
+    },
+    "aac": {
+      "title": "AAC-audio-encoder",
+      "missing": "Ontbreekt",
+      "hint": "Video's met muziek kunnen niet worden gemaakt. Installeer de app opnieuw."
+    },
+    "out": {
+      "title": "Uitvoermap",
+      "askEachTime": "Vraagt elke keer waar het bestand moet worden bewaard",
+      "errorHint": "Kies een andere map in Uitvoerinstellingen > Bewaren.",
+      "writable": "Beschrijfbaar",
+      "writableFree": "Beschrijfbaar · {{free}} vrij",
+      "lowHint": "Voor lange video's kan de ruimte tekortschieten. Maak ruimte vrij of kies een andere map."
+    },
+    "notify": {
+      "title": "Meldingen bij voltooiing",
+      "allowed": "Toegestaan",
+      "off": "Uit",
+      "hint": "Om een melding te krijgen als het encoderen klaar is, sta dit toe in Systeeminstellingen > Berichtgeving > Dadumi."
+    }
+  },
+  "selfCheck": {
+    "title": "Systeemcontrole",
+    "running": "Controleren…",
+    "close": "Sluit",
+    "rerun": "Controleer opnieuw",
+    "applyRecommend": "Pas aanbevolen instellingen toe",
+    "head": {
+      "ok": "Alle onderdelen werken",
+      "info": "Klaar voor gebruik (sommige functies zijn uitgeschakeld op deze Mac)",
+      "warn": "Klaar voor gebruik, maar sommige zaken vragen aandacht",
+      "fail": "Encoderen is in deze toestand niet mogelijk"
+    },
+    "perf": {
+      "title": "Encodeerprestaties",
+      "measuring": "Meten (ongeveer 20 s) — {{step}}",
+      "splitFaster_one": "Deze Mac encodeert het snelst in {{count}} deel tegelijk. Dadumi kiest automatisch passend bij de bron wanneer u aan de wachtrij toevoegt.",
+      "splitFaster_other": "Deze Mac is sneller als de video in {{count}} delen wordt opgesplitst die tegelijk worden geëncodeerd. Dadumi kiest automatisch passend bij de bron wanneer u aan de wachtrij toevoegt.",
+      "wholeFaster": "Deze Mac is sneller als in één keer wordt geëncodeerd zonder opsplitsen."
+    }
+  },
+  "origin": {
+    "join": "Samengevoegd tot één",
+    "each": "Eén per clip",
+    "eachNumbered": "Eén per clip {{index}}/{{count}}"
+  },
+  "status": {
+    "queued": "Wachtend",
+    "running": "Bezig",
+    "done": "Klaar",
+    "failed": "Mislukt",
+    "cancelled": "Geannuleerd",
+    "analyzing": "Kwaliteit analyseren"
+  },
+  "panel": {
+    "title": "Encodeerwachtrij",
+    "start": "Start encoderen",
+    "startTitle": "Encodeert wachtende taken na elkaar en pauzeert weer als alles klaar is",
+    "pause": "Pauzeer",
+    "pauseTitle": "Laat de huidige taak afmaken, maar start de volgende niet",
+    "clearFinished": "Wis voltooide",
+    "summary_one": "{{count}} taak over · in totaal nog ongeveer {{left}}",
+    "summary_other": "{{count}} taken over · in totaal nog ongeveer {{left}}",
+    "summaryWaiting": " (wacht op start)",
+    "speed": "ongeveer {{speed}}× snelheid",
+    "startBanner_one": "{{count}} taak wacht — klik op <b>{{start}}</b> om te beginnen",
+    "startBanner_other": "{{count}} taken wachten — klik op <b>{{start}}</b> om te beginnen",
+    "pausingAfterCurrent": "Pauzeert als de huidige taak klaar is (de volgende taak start niet)",
+    "empty": "Leeg. Voeg taken toe met 'Voeg toe aan wachtrij' en klik dan op 'Start encoderen' om ze op volgorde te encoderen."
+  },
+  "job": {
+    "unknownError": "Onbekende fout",
+    "interrupted": "Gestopt omdat de app werd afgesloten",
+    "video": "Video {{duration}}",
+    "left": "nog ongeveer {{duration}}",
+    "size": "ca. {{size}}",
+    "sizeUpTo": "ca. max. {{size}}",
+    "parallel": "in tweeën gesplitst, tegelijk geëncodeerd",
+    "took": "Duurde {{duration}}",
+    "cancel": "Annuleer",
+    "retry": "Probeer opnieuw",
+    "reveal": "Toon in Finder",
+    "remove": "Verwijder"
+  },
+  "recommend": {
+    "hardware_one": "{{chip}} · {{count}} core · {{memory}} GB",
+    "hardware_other": "{{chip}} · {{count}} cores · {{memory}} GB",
+    "autoHevc": "hardware-HEVC + automatische kwaliteitsanalyse per video",
+    "fixedHevc": "hardware-HEVC (geen kwaliteitsanalysefilter, vaste bitsnelheid)",
+    "fixedH264": "hardware-H.264 (geen HEVC-encoder, vaste bitsnelheid)",
+    "softwareX265": "geen hardware-encoder, software x265 2-pass (traag)",
+    "softwareH264": "geen hardware-encoder, software H.264 (traag)",
+    "none": "geen bruikbare video-encoder (zie Systeemcontrole)"
+  },
+  "project": {
+    "notJson": "Kan het projectbestand niet lezen (geen JSON)",
+    "notDadumi": "Geen Dadumi-projectbestand",
+    "badVersion": "Niet-ondersteunde projectversie: {{version}}",
+    "noLists": "Het projectbestand is beschadigd (geen clip-/muzieklijst)",
+    "badClip": "Het projectbestand is beschadigd (clip {{index}})"
+  },
+  "error": {
+    "more": "Details",
+    "less": "Verberg",
+    "close": "Sluit"
+  },
+  "enqueue": {
+    "eachTitle": "Maakt voor elke clip (bestand of samengestelde clip) een aparte taak (⌘E)",
+    "each_one": "Voeg elke clip toe aan wachtrij ({{count}})",
+    "each_other": "Voeg elke clip toe aan wachtrij ({{count}})",
+    "joinTitle": "De hele tijdlijn als één video (⌘E)",
+    "join": "Voeg toe aan wachtrij",
+    "joinAsk": "Voeg toe aan wachtrij…",
+    "showQueue": "Toon encodeerwachtrij",
+    "line": {
+      "label": "Wachtrij: {{parts}}",
+      "analyzing": "analyseren",
+      "progress": "{{percent}}% klaar",
+      "waiting": "wachtend",
+      "waitingCount_one": "{{count}} wachtend",
+      "waitingCount_other": "{{count}} wachtend",
+      "left": "nog ongeveer {{duration}}",
+      "pauseAfter": "pauzeert na deze taak",
+      "startWaiting": "niet gestart — start in het tabblad Encodeerwachtrij",
+      "done_one": "{{count}} klaar",
+      "done_other": "{{count}} klaar",
+      "failed_one": "{{count}} mislukt",
+      "failed_other": "{{count}} mislukt",
+      "empty": "leeg"
+    }
+  },
+  "projectBar": {
+    "state": {
+      "dirty": "Wijkt af van bestand (wijzigingen worden automatisch bewaard)",
+      "saved": "In bestand bewaard",
+      "autosaved": "Automatisch bewaard · nog niet in een bestand bewaard"
+    },
+    "name": "Projectnaam",
+    "unsaved": "Niet-bewaard project",
+    "undo": "Herstel",
+    "redo": "Opnieuw",
+    "new": "Nieuw project",
+    "openTitle": "Open project",
+    "open": "Open…",
+    "recent": "Recente projecten",
+    "recentPlaceholder": "Recent…",
+    "saveTitle": "Bewaar project",
+    "save": "Bewaar"
+  },
+  "language": {
+    "label": "Taal",
+    "auto": "Automatisch (systeem)"
+  }
+}

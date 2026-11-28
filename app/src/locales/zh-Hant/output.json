@@ -1,0 +1,193 @@
+{
+  "panel": {
+    "notAvailable": " — 無法在這台 Mac 上使用",
+    "none": "無",
+    "method": "方式",
+    "groups": {
+      "encode": "編碼",
+      "video": "影片 · 音樂",
+      "color": "顏色校正",
+      "save": "儲存",
+      "presets": "預設組",
+      "system": "這台 Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265（硬體，快速）",
+      "h264Hw": "H.264（硬體，快速）",
+      "x265": "H.265（軟體，緩慢）",
+      "x264": "H.264（軟體，緩慢）"
+    },
+    "modes": {
+      "auto": "自動畫質",
+      "fixed": "固定位元速率",
+      "software": "軟體 2-pass"
+    },
+    "summary": {
+      "sourceRes": "來源解析度",
+      "sourceFps": "來源 fps",
+      "fade": "淡入 {{fadeIn}} 秒 · 淡出 {{fadeOut}} 秒"
+    },
+    "encode": {
+      "optAuto": "自動畫質（硬體，建議）",
+      "optSoftware": "軟體 2-pass（效率最高，非常緩慢）",
+      "quality": "畫質等級",
+      "autoHelp": "工作開始時會對影片中的幾處進行測試編碼（1～2 分鐘），以符合目標畫質（VMAF {{vmaf}}）。平均上限 {{cap}} Mbps。",
+      "codec": "編解碼器",
+      "bitrate": "影片位元速率（Mbps）",
+      "softwareWarn": "所需時間約為硬體的 12 倍（1 小時的影片需要數小時）。"
+    },
+    "video": {
+      "resolution": "解析度",
+      "sourceFirst": "來源（第一個檔案）",
+      "res4k": "4K（短邊 2160）",
+      "fps": "影格速率",
+      "fadeIn": "音樂淡入（秒）",
+      "fadeInTitle": "影片開始時音樂從無聲逐漸變大的時間（0 表示直接以正常音量開始）",
+      "fadeOut": "音樂淡出（秒）",
+      "fadeOutTitle": "影片結束時音樂逐漸變小的時間（0 表示立即中斷）"
+    },
+    "color": {
+      "optAuto": "自動（依片段分析的固定校正）",
+      "optLut": "LUT 檔案（.cube）",
+      "style": "風格",
+      "compare": "比較風格…",
+      "compareTitle": "將目前畫面以各種風格實際算繪並進行比較",
+      "strength": "強度 {{pct}}%",
+      "autoHelp": "逐一測量每個檔案的亮度範圍、平均值與飽和度，並以固定值校正（對比、亮度、飽和度，具有防止過度校正的上限）。複合片段使用綜合其組成檔案所得的一個值。左側列表會顯示每個片段的校正值，在播放畫面中可用「預覽校正」大略查看。",
+      "noLut": "沒有 LUT 檔案",
+      "pickLut": "選擇 LUT…",
+      "lutHelp": "將從其他剪輯或調色軟體輸出的 3D LUT（.cube）原封不動套用到所有片段。不支援預覽，請以編碼結果確認。"
+    },
+    "save": {
+      "askEachTime": "每次詢問",
+      "change": "更改…",
+      "default": "預設",
+      "defaultTitle": "預設檔案夾（~/Movies/Dadumi）",
+      "nameRule": "檔名規則",
+      "preview": "→ {{name}}（若有相同名稱則加上 _2、_3…）",
+      "askEachTimeCheck": "每次詢問儲存位置與名稱"
+    },
+    "presets": {
+      "saved_other": "已儲存 {{count}} 個",
+      "load": "載入預設組…",
+      "deleteTitle": "刪除所選預設組",
+      "delete": "刪除",
+      "namePlaceholder": "預設組名稱",
+      "saveTitle": "儲存目前的輸出設定與音樂列表",
+      "save": "儲存"
+    },
+    "system": {
+      "applyRecommend": "套用建議設定",
+      "applyRecommendTitle": "回復為適合這台 Mac 的編碼方式",
+      "ffmpegBundled": "App 內建",
+      "ffmpegSystem": "正在使用系統安裝的版本",
+      "check": "環境檢查…",
+      "checkTitle": "實際測試 ffmpeg、硬體編碼、畫質分析、輸出檔案夾與通知"
+    }
+  },
+  "fit": {
+    "unused": "未使用",
+    "cutAt": "在 {{time}} 處截斷",
+    "short": "音樂比影片（{{video}}）短 {{gap}}，結尾將無聲",
+    "repeatHow": {
+      "shuffle": "每輪重新隨機排列",
+      "afterFirst": "在開場曲之後依列表順序",
+      "fromStart": "從第一首開始"
+    },
+    "repeatFade_other": "音樂較短，將{{how}}重複 {{count}} 輪以補滿影片長度（{{video}}），並在影片結束處截斷，最後 {{fade}} 秒逐漸淡出",
+    "repeatCut_other": "音樂較短，將{{how}}重複 {{count}} 輪以補滿影片長度（{{video}}），並在影片結束處截斷",
+    "longIntro": "音樂（總計 {{total}}）比影片（{{video}}）長 {{gap}}，將在影片結束處截斷。",
+    "longCutFade": "第 {{n}} 首使用到 {{time}}，最後 {{fade}} 秒逐漸淡出。",
+    "longCut": "第 {{n}} 首使用到 {{time}}，隨即中斷。",
+    "longLastFade": "最後一首完整使用，最後 {{fade}} 秒逐漸淡出。",
+    "longLast": "最後一首完整使用，隨即中斷。",
+    "longUnused": "{{list}}不會被使用。",
+    "trackNo": "第 {{n}} 首",
+    "listSep": "、",
+    "longJoin": "{{intro}}{{end}}",
+    "longJoinUnused": "{{intro}}{{end}}{{unused}}",
+    "exact": "音樂長度與影片相符",
+    "exactFade": "音樂長度與影片相符（最後 {{fade}} 秒逐漸淡出）",
+    "order": "播放順序：{{seq}}",
+    "orderMore_other": "播放順序：{{seq}} …（共 {{count}} 首）"
+  },
+  "music": {
+    "title": "音樂",
+    "total": "總計 {{time}}",
+    "none": "無",
+    "add": "加入音樂",
+    "emptyKeep": "沒有音樂時，只會使用原始影片的聲音。也可以將檔案拖移到這裡。",
+    "emptySilent": "沒有音樂時，會製作出無聲影片。也可以將檔案拖移到這裡。",
+    "missing": "（找不到檔案）",
+    "measuringOne": "正在測量響度…",
+    "gainSame": "不變",
+    "first": "開場",
+    "firstUnsetTitle": "取消開場曲",
+    "firstSetTitle": "設為開場曲：無論依列表順序或隨機播放，影片一開始都會播放這首",
+    "firstMark": "開場曲",
+    "up": "上移",
+    "down": "下移",
+    "shuffleNoOrder": "隨機播放時不使用列表順序",
+    "remove": "刪除音樂",
+    "orderGroup": "音樂順序",
+    "listOrder": "列表順序",
+    "shuffle": "隨機",
+    "shuffleTitle": "隨機排列，避免同一首連續播放。某首歌再次出現前，其他歌曲都會各播放一次",
+    "reshuffle": "重新隨機",
+    "reshuffleTitle": "以新的順序重新隨機排列",
+    "repeatShuffle": "音樂比影片短時，重新隨機排列並重複播放以補滿",
+    "repeatFromStart": "音樂比影片短時，從第一首開始重複播放以補滿",
+    "normalize": "統一每首歌的響度（皆為 {{lufs}} LUFS）",
+    "normalizeTitle": "測量每首歌的響度，並統一調整為 {{lufs}} LUFS。音量被調高的歌曲中較大的聲音會被壓制，以免失真",
+    "keepOriginal": "保留原始影片聲音",
+    "keepOriginalMix": "保留原始影片聲音（與音樂混音）",
+    "keepOriginalTitle": "將原始影片中錄製的聲音放入結果。有音樂時會一起混音",
+    "originalVolume": "原始聲音",
+    "originalVolumeTitle": "原始影片中錄製的聲音音量（100% = 不變）",
+    "musicVolume": "音樂",
+    "resetVolumeTitle": "按兩下即恢復為 100%",
+    "previewHint": "預覽播放時只會聽到原始聲音（音樂只會出現在編碼結果中）",
+    "makingPeaks_other": "正在製作音樂波形…（{{count}} 首）",
+    "measuring_other": "正在測量音樂響度…（{{count}} 首，較長的歌曲需要幾秒）"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "建議（自動）",
+        "desc": "為每個片段自動選擇：偏暗用「夜景」，看得到藍天用「晴天」，其餘用「標準」"
+      },
+      "natural": {
+        "label": "自然",
+        "desc": "保留原始感覺，只做些微調整"
+      },
+      "standard": {
+        "label": "標準",
+        "desc": "適度提升平淡影片的對比與飽和度"
+      },
+      "vivid": {
+        "label": "鮮豔",
+        "desc": "更強的對比與飽和度（天空與森林更濃郁）"
+      },
+      "clear": {
+        "label": "晴天",
+        "desc": "讓藍天更深更濃，其他顏色也更有活力（適用於晴朗的白天影片）"
+      },
+      "night": {
+        "label": "夜景",
+        "desc": "不提高亮度以抑制雜訊，只稍微提升對比與飽和度"
+      }
+    },
+    "nearIdentity": "幾乎不校正",
+    "describe": "對比 {{contrast}} · 亮度 {{brightness}} · 飽和度 {{saturation}}"
+  },
+  "naming": {
+    "name": "專案名稱，若無則為第一個影片檔案的名稱",
+    "project": "專案名稱",
+    "file": "第一個影片檔案的名稱（不含副檔名）",
+    "date": "拍攝日期（取自 VID_20261004_… 這類檔名），若無則為今天",
+    "today": "今天的日期"
+  },
+  "presets": {
+    "emptyName": "預設組名稱是空白的"
+  }
+}

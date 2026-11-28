@@ -1,0 +1,79 @@
+{
+  "duration": {
+    "sec": "{{s}} Sek.",
+    "min": "{{m}} Min.",
+    "hourMin": "{{h}} Std. {{m}} Min."
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Ungültiger Bereich: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Bereich liegt außerhalb der Quelllänge: {{path}} {{start}}-{{end}} (Länge {{duration}})"
+  },
+  "build": {
+    "noClips": "Es gibt keine Clips",
+    "noAudioInMerged": "Einem zusammengeführten Befehl kann kein Ton hinzugefügt werden",
+    "cannotMerge": "Diese Befehle können nicht zusammengeführt werden (ihre Anfänge unterscheiden sich)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Hardware-Encoder unterstützen kein Multi-Pass, daher wird in 1 Durchgang codiert",
+    "colorPending_one": "Bei {{count}} Datei ist die Farbanalyse nicht abgeschlossen; sie wird ohne Korrektur codiert",
+    "colorPending_other": "Bei {{count}} Dateien ist die Farbanalyse nicht abgeschlossen; sie werden ohne Korrektur codiert",
+    "noLut": "Es ist keine LUT-Datei festgelegt, daher wird ohne Farbkorrektur codiert",
+    "musicShort": "Die Musik ist {{silence}} s kürzer als das Video ({{total}} s), daher ist das Ende stumm (aktivieren Sie die Wiederholung, um es zu füllen)",
+    "noMusic": "Es gibt keine Musik, daher ist das Video stumm (um den Originalton zu verwenden, aktivieren Sie „Originalton des Videos behalten“ im Bereich „Musik“)",
+    "loudnessUnknown_one": "Bei {{count}} Titel wurde die Lautheit noch nicht gemessen; er wird ohne Angleichung hinzugefügt",
+    "loudnessUnknown_other": "Bei {{count}} Titeln wurde die Lautheit noch nicht gemessen; sie werden ohne Angleichung hinzugefügt",
+    "keepNoAudio": "Der Originalton soll behalten werden, aber keiner der Quellclips hat Ton"
+  },
+  "auto": {
+    "preparing": "Qualitätsanalyse wird vorbereitet …",
+    "progress": "Qualität wird analysiert … Versuch {{tried}} (q {{q}}) · Probe {{i}}/{{n}}",
+    "floor": "Automatische Qualität: Selbst die niedrigste Qualität (q {{q}}) kann die Obergrenze von {{cap}} Mbps überschreiten",
+    "resultCap": "Automatische Qualität: q {{q}} · ca. {{mbps}} Mbps · VMAF {{vmaf}} (durch die Obergrenze von {{cap}} Mbps begrenzt)",
+    "resultTarget": "Automatische Qualität: q {{q}} · ca. {{mbps}} Mbps · VMAF {{vmaf}} (Ziel erreicht)",
+    "noSamples": "Es gibt keinen Bereich, der für die Qualitätsanalyse verwendet werden kann",
+    "cancelled": "Abgebrochen",
+    "sampleEncodeFailed": "Codierung der Probe fehlgeschlagen: {{output}}",
+    "vmafFailed": "Qualitätsmessung (VMAF) fehlgeschlagen: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Testvideo wird erstellt",
+    "makeFailed": "Testvideo konnte nicht erstellt werden: {{output}}",
+    "encoders_one": "{{count}} Encoder gleichzeitig",
+    "encoders_other": "{{count}} Encoder gleichzeitig",
+    "decoders_one": "{{count}} Decoder gleichzeitig",
+    "decoders_other": "{{count}} Decoder gleichzeitig",
+    "profile": "Decoder {{dec1}} (2 gleichzeitig {{dec2}}) · Encoder {{enc1}} (2 gleichzeitig {{enc2}}, 3 gleichzeitig {{enc3}}) – für 4K 60 fps"
+  },
+  "plan": {
+    "noLongSegment": "Es gibt keinen Bereich, der lang genug zum Messen ist",
+    "single": "Aktuelle Einstellungen · in einem Durchgang codieren",
+    "singleDetail": "Von Anfang bis Ende ohne Aufteilen",
+    "parallel_one": "Aktuelle Einstellungen · in {{count}} Teil aufteilen und gleichzeitig codieren",
+    "parallel_other": "Aktuelle Einstellungen · in {{count}} Teile aufteilen und gleichzeitig codieren",
+    "parallelDetail": "Nutzt die Hardware-Encoder gemeinsam, um die Teile zu codieren, und fügt sie dann zusammen. Gleiche Einstellungen, gleiche Qualität",
+    "fixed": "Feste Bitrate {{mbps}} Mbps statt automatischer Qualität",
+    "fixedDetail": "Überspringt die Testcodierung (Qualitätsanalyse) zu Beginn. Die Qualität passt sich nicht an jede Szene an"
+  },
+  "speedDialog": {
+    "aria": "Codiergeschwindigkeit wählen",
+    "title": "Dies lässt sich schneller codieren",
+    "close": "Schließen",
+    "default": "Standard",
+    "faster": "{{d}} schneller",
+    "slower": "{{d}} langsamer",
+    "changesLook": "Verändert das Ergebnis",
+    "sameQuality": "Gleiche Qualität",
+    "about": "Ca. {{d}}",
+    "speedX": "{{n}}× Geschwindigkeit",
+    "foot": "Berechnet aus den soeben auf diesem Mac gemessenen Werten (einschließlich Analyse- und Zusammenfügezeit). Standard ist die schnellste Option mit gleicher Qualität.",
+    "cancel": "Abbrechen",
+    "add": "Zur Warteschlange hinzufügen"
+  }
+}

@@ -1,0 +1,130 @@
+{
+  "untitled": "Untitled",
+  "cancel": "Cancel",
+  "noCorrection": "No correction",
+  "thisCompound": "this compound",
+  "thisFile": "this file",
+  "filter": {
+    "project": "Dadumi Project",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "The changes to the current project haven't been saved to a file. Open another project anyway?",
+      "ok": "Open"
+    },
+    "new": {
+      "message": "The changes to the current project haven't been saved to a file. Start a new project anyway?",
+      "ok": "Start New"
+    }
+  },
+  "project": {
+    "opened": "Opened project: {{name}}",
+    "saved": "Saved project: {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} file",
+    "files_other": "{{count}} files",
+    "pieces_one": "{{count}} piece",
+    "pieces_other": "{{count}} pieces",
+    "summary": "{{name}}: {{files}} · {{pieces}} · length {{length}}",
+    "styleInherit": "The color style set on the member files ({{style}}) carries over.",
+    "styleDropped": "The member files had different color styles of their own; those are dropped and the project setting applies.",
+    "styleProject": "The color style follows the project setting.",
+    "bulletUnit": "• It appears as one clip in the list on the left; order, removal and color correction treat it as one unit.",
+    "bulletColor": "• Color correction uses a single value analyzed across all member files. {{styleNote}}",
+    "bulletEdit": "• You can still split, delete and trim inside the compound.",
+    "bulletFinal": "• A compound can't be broken back into separate files. You can only revert the one you just made with Undo (⌘Z), and not even that once the project is closed and reopened.",
+    "title": "Make Compound Clip",
+    "ok": "Make Compound",
+    "made": "{{name}} created — it's one row in the list on the left, with one color correction value"
+  },
+  "shortcuts": {
+    "title": "Dadumi Shortcuts and Tips",
+    "body": "Editing (timeline)\n  B  Split at the playhead (blade)\n  Click a piece  Select · Shift/⌘-click  Select several · Right-click  Menu\n  Delete  Delete selected pieces (what follows moves up)\n  Drag either end of a piece  Trim\n  I / O  Range start/end → cut the range\n  Esc  Deselect · ⌘Z / ⇧⌘Z  Undo / Redo\n\nPlayback\n  Space  Play/Pause · ←/→  One frame · Shift+←/→  5 seconds · Home/End  Start/End\n\nFiles and encoding\n  ⌘N New project · ⌘O Open · ⌘S Save · ⇧⌘I Add video · ⇧⌘M Add music · ⌘E Add to queue\n\nCompound: groups the chosen pieces (even from several files) into one clip. It shows as one row in the list on the left and has one color correction value.\n  You can still split and delete inside it; running 'Make Compound' again joins split pieces.\n  It's a final merge for encoding, so it can't be undone later (you'll be asked to confirm first)."
+  },
+  "color": {
+    "none": "Color: no correction ({{scope}})",
+    "lut": "Color: LUT {{file}}",
+    "lutMissing": "Color: choose a LUT file",
+    "analyzing": "Color: analyzing…",
+    "failed": "Color: analysis failed (encoding without correction)",
+    "waiting": "Color: waiting for analysis",
+    "summary": "Color ({{style}}): {{desc}}",
+    "summaryScoped": "Color ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · sky boost",
+    "waitingCount_one": " ({{count}} waiting for analysis)",
+    "waitingCount_other": " ({{count}} waiting for analysis)"
+  },
+  "error": {
+    "nothingToCompare": "There's no video to compare",
+    "colorNotReady": "Color analysis for this file isn't finished yet. Try again in a moment",
+    "missingFiles_one": "{{count}} source file can't be found: {{files}} — connect the drive or replace it with \"Relink\"",
+    "missingFiles_other": "{{count}} source files can't be found: {{files}} — connect the drive or replace them with \"Relink\"",
+    "benchFailed": "Encoding performance measurement failed: {{error}}",
+    "checkFailed": "System check failed: {{error}}",
+    "noOutputDir": "Choose an output folder",
+    "sameAsSource": "The output file has the same path as a source video",
+    "alreadyQueued": "A job with the same output path is already in the queue",
+    "stoppedAfter_one": "Stopped after adding {{count}} job: {{error}}",
+    "stoppedAfter_other": "Stopped after adding {{count}} jobs: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Measuring encoding performance. Encoding starts as soon as it's done (under 20 seconds)",
+    "probing": "Measuring encoding speed on this Mac… (10–20 seconds, no test files are left behind)",
+    "decodeCheck": "Checking source read and decode speed… (2–3 seconds)",
+    "notQueued": "Not added to the queue",
+    "queued": "Added to queue: {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "Added {{count}} job to the queue{{note}}{{hint}}",
+    "queuedMany_other": "Added {{count}} jobs to the queue{{note}}{{hint}}",
+    "pressStart": " — press 'Start Encoding' in the Encoding Queue tab",
+    "presetSaved": "Preset saved: {{name}}",
+    "followProject": "{{name}}: follows the project setting",
+    "styleSelection_one": "{{count}} clip in the selection: {{label}}",
+    "styleSelection_other": "{{count}} clips in the selection: {{label}}",
+    "styleClip": "{{name}}: {{label}} ({{scope}} only)",
+    "styleAll": "Color style (all): {{label}}"
+  },
+  "speed": {
+    "why": {
+      "probe": "measured directly",
+      "profileProbe": "device profile + source check",
+      "profile": "device profile",
+      "history": "actual speed of past jobs"
+    },
+    "probeFailed": " · speed measurement failed ({{error}}), encoding in one pass",
+    "busyNoRecord": " · encoding is running and there's no record for these settings, so encoding in one pass",
+    "internalDisk": "internal disk",
+    "where": "Source {{src}} → output {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · this Mac: decoder {{dec}}×, encoder {{enc}}× (4K60)",
+    "parallelNote": " · split into {{split}} parts encoded at once (about {{pct}}% faster based on {{why}}, same quality)",
+    "otherNote": " · {{label}} (about {{pct}}% faster)"
+  },
+  "enqueueEach": {
+    "message_one": "Add {{count}} job to the queue so that {{count}} clip (file or compound) is encoded separately?\n(Same music and output settings; in the file name rule, {name} becomes the name of each clip's first file)",
+    "message_other": "Add {{count}} jobs to the queue so that {{count}} clips (files or compounds) are each encoded separately?\n(Same music and output settings; in the file name rule, {name} becomes the name of each clip's first file)",
+    "title": "Add Each Clip to Queue Separately",
+    "ok": "Add"
+  },
+  "exit": {
+    "message": "A job is still encoding. If you quit now, running jobs stop and unfinished files are deleted.",
+    "title": "Quit Dadumi",
+    "ok": "Quit",
+    "cancel": "Keep Encoding"
+  },
+  "notify": {
+    "done": "Encoding finished",
+    "failed": "Encoding failed",
+    "allDone": "All jobs in the queue are finished"
+  },
+  "tabs": {
+    "settings": "Output",
+    "queue": "Encoding Queue",
+    "waiting_one": "{{count}} waiting",
+    "waiting_other": "{{count}} waiting",
+    "waitingTitle": "Press 'Start Encoding' to begin"
+  }
+}

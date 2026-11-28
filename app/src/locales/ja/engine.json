@@ -1,0 +1,74 @@
+{
+  "duration": {
+    "sec": "{{s}}秒",
+    "min": "{{m}}分",
+    "hourMin": "{{h}}時間{{m}}分"
+  },
+  "bytes": {
+    "gb": "{{n}}GB",
+    "mb": "{{n}}MB"
+  },
+  "speed": {
+    "times": "{{n}}倍"
+  },
+  "segment": {
+    "invalid": "無効な区間: {{path}} {{start}}-{{end}}",
+    "outOfRange": "区間がソースの長さを超えています: {{path}} {{start}}-{{end}}（長さ{{duration}}）"
+  },
+  "build": {
+    "noClips": "クリップがありません",
+    "noAudioInMerged": "結合して実行するコマンドにはオーディオを入れられません",
+    "cannotMerge": "結合できないコマンドです（先頭部分が異なります）"
+  },
+  "warn": {
+    "hwNoMultiPass": "ハードウェアエンコーダはマルチパスに対応していないため、1パスでエンコードします",
+    "colorPending_other": "カラー分析が終わっていないファイル{{count}}個は、補正なしでエンコードされます",
+    "noLut": "LUTファイルが指定されていないため、カラー補正なしでエンコードされます",
+    "musicShort": "音楽の合計の長さがビデオ（{{total}}s）より{{silence}}s短いため、終わりの部分が無音になります（繰り返しをオンにすると埋められます）",
+    "noMusic": "音楽がないため、無音のビデオとして出力します（元の音声を使うには、音楽パネルで「元のビデオの音声を残す」をオンにしてください）",
+    "loudnessUnknown_other": "ラウドネスをまだ測定できていない{{count}}曲は、音量を揃えずにそのまま入れます",
+    "keepNoAudio": "元の音声を残す設定になっていますが、音声のあるソースがありません"
+  },
+  "auto": {
+    "preparing": "画質分析を準備中…",
+    "progress": "画質を分析中… 試行{{tried}}回目（q {{q}}）・サンプル{{i}}/{{n}}",
+    "floor": "自動画質: 最も低い品質（q {{q}}）でも上限{{cap}}Mbpsを超える可能性があります",
+    "resultCap": "自動画質: q {{q}}・予想{{mbps}}Mbps・VMAF {{vmaf}}（上限{{cap}}Mbpsで制限）",
+    "resultTarget": "自動画質: q {{q}}・予想{{mbps}}Mbps・VMAF {{vmaf}}（目標達成）",
+    "noSamples": "画質分析に使える区間がありません",
+    "cancelled": "キャンセルされました",
+    "sampleEncodeFailed": "サンプルのエンコードに失敗しました: {{output}}",
+    "vmafFailed": "画質（VMAF）の測定に失敗しました: {{output}}"
+  },
+  "bench": {
+    "makingClip": "テスト用ビデオを作成中",
+    "makeFailed": "テスト用ビデオを作成できませんでした: {{output}}",
+    "encoders_other": "エンコーダ{{count}}個を同時に",
+    "decoders_other": "デコーダ{{count}}個を同時に",
+    "profile": "デコーダ{{dec1}}（2個同時{{dec2}}）・エンコーダ{{enc1}}（2個{{enc2}}、3個{{enc3}}） — 4K 60fps基準"
+  },
+  "plan": {
+    "noLongSegment": "測定できるほど長い区間がありません",
+    "single": "現在の設定・分割せずにエンコード",
+    "singleDetail": "分割せずに最初から最後まで",
+    "parallel_other": "現在の設定・{{count}}個に分けて同時にエンコード",
+    "parallelDetail": "ハードウェアエンコーダを併用して分割エンコードし、あとでつなぎ合わせます。設定も画質も同じです",
+    "fixed": "自動画質の代わりに固定ビットレート{{mbps}}Mbps",
+    "fixedDetail": "最初のテストエンコード（画質分析）を省略します。シーンに合わせた画質調整は行われません"
+  },
+  "speedDialog": {
+    "aria": "エンコード速度を選択",
+    "title": "もっと速くエンコードできます",
+    "close": "閉じる",
+    "default": "デフォルト",
+    "faster": "{{d}}速い",
+    "slower": "{{d}}遅い",
+    "changesLook": "結果が変わります",
+    "sameQuality": "画質は同じ",
+    "about": "約{{d}}",
+    "speedX": "{{n}}倍速",
+    "foot": "このMacで測定したばかりの値から計算しました（分析・つなぎ合わせの時間を含む）。デフォルトは、画質が同じ方法のうち最も速いものです。",
+    "cancel": "キャンセル",
+    "add": "この設定でキューに追加"
+  }
+}

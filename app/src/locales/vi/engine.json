@@ -1,0 +1,74 @@
+{
+  "duration": {
+    "sec": "{{s}} giây",
+    "min": "{{m}} phút",
+    "hourMin": "{{h}} giờ {{m}} phút"
+  },
+  "bytes": {
+    "gb": "{{n}} GB",
+    "mb": "{{n}} MB"
+  },
+  "speed": {
+    "times": "{{n}}×"
+  },
+  "segment": {
+    "invalid": "Khoảng không hợp lệ: {{path}} {{start}}-{{end}}",
+    "outOfRange": "Khoảng nằm ngoài độ dài tệp gốc: {{path}} {{start}}-{{end}} (độ dài {{duration}})"
+  },
+  "build": {
+    "noClips": "Không có clip",
+    "noAudioInMerged": "Không thể thêm âm thanh vào lệnh đã gộp",
+    "cannotMerge": "Không thể gộp các lệnh này (phần đầu khác nhau)"
+  },
+  "warn": {
+    "hwNoMultiPass": "Bộ mã hóa phần cứng không hỗ trợ nhiều lượt nên sẽ mã hóa 1-pass",
+    "colorPending_other": "{{count}} tệp chưa phân tích màu xong sẽ được mã hóa mà không chỉnh màu",
+    "noLut": "Chưa đặt tệp LUT nên sẽ mã hóa mà không chỉnh màu",
+    "musicShort": "Nhạc ngắn hơn video ({{total}}s) {{silence}}s nên phần cuối sẽ không có tiếng (bật Lặp lại để lấp đầy)",
+    "noMusic": "Không có nhạc nên video sẽ không có tiếng (để dùng âm thanh gốc, hãy bật 'Giữ âm thanh gốc của video' trong bảng Nhạc)",
+    "loudnessUnknown_other": "{{count}} bài chưa được đo độ to và sẽ được thêm vào mà không cân bằng",
+    "keepNoAudio": "Đã chọn giữ âm thanh gốc nhưng không clip gốc nào có tiếng"
+  },
+  "auto": {
+    "preparing": "Đang chuẩn bị phân tích chất lượng…",
+    "progress": "Đang phân tích chất lượng… lần thử {{tried}} (q {{q}}) · mẫu {{i}}/{{n}}",
+    "floor": "Chất lượng tự động: ngay cả chất lượng thấp nhất (q {{q}}) vẫn có thể vượt giới hạn {{cap}} Mbps",
+    "resultCap": "Chất lượng tự động: q {{q}} · khoảng {{mbps}} Mbps · VMAF {{vmaf}} (bị giới hạn bởi mức {{cap}} Mbps)",
+    "resultTarget": "Chất lượng tự động: q {{q}} · khoảng {{mbps}} Mbps · VMAF {{vmaf}} (đạt mục tiêu)",
+    "noSamples": "Không có khoảng nào để phân tích chất lượng",
+    "cancelled": "Đã hủy",
+    "sampleEncodeFailed": "Mã hóa mẫu thất bại: {{output}}",
+    "vmafFailed": "Đo chất lượng (VMAF) thất bại: {{output}}"
+  },
+  "bench": {
+    "makingClip": "Đang tạo video thử",
+    "makeFailed": "Không tạo được video thử: {{output}}",
+    "encoders_other": "{{count}} bộ mã hóa cùng lúc",
+    "decoders_other": "{{count}} bộ giải mã cùng lúc",
+    "profile": "Bộ giải mã {{dec1}} (2 cùng lúc {{dec2}}) · Bộ mã hóa {{enc1}} (2 cùng lúc {{enc2}}, 3 cùng lúc {{enc3}}) — với 4K 60fps"
+  },
+  "plan": {
+    "noLongSegment": "Không có khoảng nào đủ dài để đo",
+    "single": "Thiết lập hiện tại · mã hóa một lượt",
+    "singleDetail": "Từ đầu đến cuối, không chia nhỏ",
+    "parallel_other": "Thiết lập hiện tại · chia thành {{count}} phần và mã hóa cùng lúc",
+    "parallelDetail": "Dùng chung các bộ mã hóa phần cứng để mã hóa từng phần rồi nối lại. Cùng thiết lập, cùng chất lượng",
+    "fixed": "Tốc độ bit cố định {{mbps}} Mbps thay cho chất lượng tự động",
+    "fixedDetail": "Bỏ qua bước mã hóa thử (phân tích chất lượng) lúc đầu. Chất lượng sẽ không điều chỉnh theo từng cảnh"
+  },
+  "speedDialog": {
+    "aria": "Chọn tốc độ mã hóa",
+    "title": "Có thể mã hóa nhanh hơn",
+    "close": "Đóng",
+    "default": "Mặc định",
+    "faster": "Nhanh hơn {{d}}",
+    "slower": "Chậm hơn {{d}}",
+    "changesLook": "Kết quả sẽ khác",
+    "sameQuality": "Cùng chất lượng",
+    "about": "Khoảng {{d}}",
+    "speedX": "Tốc độ {{n}}×",
+    "foot": "Tính từ số liệu vừa đo trên máy Mac này (gồm cả thời gian phân tích và nối). Mặc định là cách nhanh nhất có cùng chất lượng.",
+    "cancel": "Hủy",
+    "add": "Thêm vào hàng đợi"
+  }
+}

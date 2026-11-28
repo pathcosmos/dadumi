@@ -252,3 +252,8 @@ button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; f
 .morder { display: grid; gap: 4px; margin: 4px 0; }
 .music .tmark.first { background: #34c38f33; color: #7fe0b8; }
 .track button.on { background: #3b6fe0; border-color: #4f84f5; }
+/* 긴 번역 문구(러시아어 등)에서도 오른쪽 설정 열이 넘치지 않게: 선택 상자가 글자 길이만큼 넓어지지 않고 열 너비에 맞춘다 */
+.form, .form label { grid-template-columns: minmax(0, 1fr); }
+.form label, .form select, .form input { min-width: 0; max-width: 100%; }
+.group .two { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.group summary { min-width: 0; }

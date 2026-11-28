@@ -1,0 +1,199 @@
+{
+  "panel": {
+    "notAvailable": " – auf diesem Mac nicht verfügbar",
+    "none": "Keine",
+    "method": "Methode",
+    "groups": {
+      "encode": "Codierung",
+      "video": "Video · Musik",
+      "color": "Farbkorrektur",
+      "save": "Sichern",
+      "presets": "Voreinstellungen",
+      "system": "Dieser Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (Hardware, schnell)",
+      "h264Hw": "H.264 (Hardware, schnell)",
+      "x265": "H.265 (Software, langsam)",
+      "x264": "H.264 (Software, langsam)"
+    },
+    "modes": {
+      "auto": "Automatische Qualität",
+      "fixed": "Feste Bitrate",
+      "software": "Software 2-Pass"
+    },
+    "summary": {
+      "sourceRes": "Quellauflösung",
+      "sourceFps": "Quell-fps",
+      "fade": "Einblenden {{fadeIn}} s · Ausblenden {{fadeOut}} s"
+    },
+    "encode": {
+      "optAuto": "Automatische Qualität (Hardware, empfohlen)",
+      "optSoftware": "Software 2-Pass (am effizientesten, sehr langsam)",
+      "quality": "Qualitätsstufe",
+      "autoHelp": "Beim Start des Auftrags werden einige Stellen des Videos testweise codiert (1–2 Min.), um die Zielqualität (VMAF {{vmaf}}) zu erreichen. Durchschnittliche Obergrenze {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Videobitrate (Mbps)",
+      "softwareWarn": "Dauert etwa 12-mal länger als Hardware (Stunden bei einem einstündigen Video)."
+    },
+    "video": {
+      "resolution": "Auflösung",
+      "sourceFirst": "Quelle (erste Datei)",
+      "res4k": "4K (kurze Seite 2160)",
+      "fps": "Bildrate",
+      "fadeIn": "Musik einblenden (s)",
+      "fadeInTitle": "Wie lange die Musik zu Beginn des Videos aus der Stille ansteigt (0 = beginnt mit voller Lautstärke)",
+      "fadeOut": "Musik ausblenden (s)",
+      "fadeOutTitle": "Wie lange die Musik am Ende des Videos ausgeblendet wird (0 = endet abrupt)"
+    },
+    "color": {
+      "optAuto": "Automatisch (feste Korrektur, pro Clip analysiert)",
+      "optLut": "LUT-Datei (.cube)",
+      "style": "Stil",
+      "compare": "Stile vergleichen …",
+      "compareTitle": "Das aktuelle Bild in jedem Stil rendern und vergleichen",
+      "strength": "Stärke {{pct}} %",
+      "autoHelp": "Misst Helligkeitsumfang, Mittelwert und Sättigung jeder Datei und korrigiert sie mit festen Werten (Kontrast, Helligkeit, Sättigung, mit Grenzen gegen Überkorrektur). Ein zusammengesetzter Clip verwendet einen Wert, der alle seine Dateien berücksichtigt. Die Liste links zeigt die Korrektur jedes Clips, und „Korrekturvorschau“ im Player gibt einen groben Eindruck.",
+      "noLut": "Keine LUT-Datei",
+      "pickLut": "LUT auswählen …",
+      "lutHelp": "Wendet eine aus einer anderen Schnitt- oder Grading-App exportierte 3D-LUT (.cube) unverändert auf jeden Clip an. Es gibt keine Vorschau, prüfen Sie daher das codierte Ergebnis."
+    },
+    "save": {
+      "askEachTime": "Jedes Mal fragen",
+      "change": "Ändern …",
+      "default": "Standard",
+      "defaultTitle": "Standardordner (~/Movies/Dadumi)",
+      "nameRule": "Dateinamensregel",
+      "preview": "→ {{name}} (_2, _3 … wird angehängt, falls der Name existiert)",
+      "askEachTimeCheck": "Jedes Mal nach Ort und Namen fragen"
+    },
+    "presets": {
+      "saved_one": "{{count}} gesichert",
+      "saved_other": "{{count}} gesichert",
+      "load": "Voreinstellung laden …",
+      "deleteTitle": "Ausgewählte Voreinstellung löschen",
+      "delete": "Löschen",
+      "namePlaceholder": "Name der Voreinstellung",
+      "saveTitle": "Aktuelle Ausgabeeinstellungen und Musikliste sichern",
+      "save": "Sichern"
+    },
+    "system": {
+      "applyRecommend": "Empfohlene Einstellungen anwenden",
+      "applyRecommendTitle": "Zur passenden Codiermethode für diesen Mac zurückkehren",
+      "ffmpegBundled": "in der App enthalten",
+      "ffmpegSystem": "Systeminstallation wird verwendet",
+      "check": "Systemprüfung …",
+      "checkTitle": "ffmpeg, Hardware-Codierung, Qualitätsanalyse, Ausgabeordner und Mitteilungen tatsächlich testen"
+    }
+  },
+  "fit": {
+    "unused": "Nicht verwendet",
+    "cutAt": "Abgeschnitten bei {{time}}",
+    "short": "Die Musik ist {{gap}} kürzer als das Video ({{video}}), daher ist das Ende stumm",
+    "repeatHow": {
+      "shuffle": "in jeder Runde neu gemischt",
+      "afterFirst": "nach dem Starttitel in Listenreihenfolge",
+      "fromStart": "ab dem ersten Titel"
+    },
+    "repeatFade_one": "Die Musik ist kurz und wird daher {{count}}-mal {{how}} wiederholt, um das Video ({{video}}) zu füllen; sie wird am Videoende abgeschnitten und in den letzten {{fade}} s ausgeblendet",
+    "repeatFade_other": "Die Musik ist kurz und wird daher {{count}}-mal {{how}} wiederholt, um das Video ({{video}}) zu füllen; sie wird am Videoende abgeschnitten und in den letzten {{fade}} s ausgeblendet",
+    "repeatCut_one": "Die Musik ist kurz und wird daher {{count}}-mal {{how}} wiederholt, um das Video ({{video}}) zu füllen, und am Videoende abgeschnitten",
+    "repeatCut_other": "Die Musik ist kurz und wird daher {{count}}-mal {{how}} wiederholt, um das Video ({{video}}) zu füllen, und am Videoende abgeschnitten",
+    "longIntro": "Die Musik (insgesamt {{total}}) ist {{gap}} länger als das Video ({{video}}) und wird daher am Videoende abgeschnitten.",
+    "longCutFade": "Titel {{n}} läuft bis {{time}} und wird in den letzten {{fade}} s ausgeblendet.",
+    "longCut": "Titel {{n}} läuft bis {{time}} und endet abrupt.",
+    "longLastFade": "Der letzte Titel läuft bis zum Ende und wird in den letzten {{fade}} s ausgeblendet.",
+    "longLast": "Der letzte Titel läuft bis zum Ende und endet abrupt.",
+    "longUnused": "Nicht verwendete Titel: {{list}}.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "Die Länge der Musik entspricht dem Video",
+    "exactFade": "Die Länge der Musik entspricht dem Video (Ausblenden in den letzten {{fade}} s)",
+    "order": "Wiedergabereihenfolge: {{seq}}",
+    "orderMore_one": "Wiedergabereihenfolge: {{seq}} … (insgesamt {{count}} Titel)",
+    "orderMore_other": "Wiedergabereihenfolge: {{seq}} … (insgesamt {{count}} Titel)"
+  },
+  "music": {
+    "title": "Musik",
+    "total": "Gesamt {{time}}",
+    "none": "Keine",
+    "add": "Musik hinzufügen",
+    "emptyKeep": "Ohne Musik wird nur der Originalton des Videos verwendet. Sie können Dateien auch hierher ziehen.",
+    "emptySilent": "Ohne Musik ist das Video stumm. Sie können Dateien auch hierher ziehen.",
+    "missing": " (Datei fehlt)",
+    "measuringOne": "Lautheit wird gemessen …",
+    "gainSame": "unverändert",
+    "first": "Start",
+    "firstUnsetTitle": "Starttitel entfernen",
+    "firstSetTitle": "Als Starttitel festlegen: Er wird ganz am Anfang des Videos gespielt, in Listenreihenfolge oder zufällig",
+    "firstMark": "Starttitel",
+    "up": "Nach oben",
+    "down": "Nach unten",
+    "shuffleNoOrder": "Bei zufälliger Wiedergabe wird die Listenreihenfolge nicht verwendet",
+    "remove": "Musik entfernen",
+    "orderGroup": "Musikreihenfolge",
+    "listOrder": "Listenreihenfolge",
+    "shuffle": "Zufällig",
+    "shuffleTitle": "Mischt so, dass derselbe Titel nie zweimal hintereinander läuft. Alle anderen Titel werden einmal gespielt, bevor ein Titel wiederkommt",
+    "reshuffle": "Neu mischen",
+    "reshuffleTitle": "Erneut in eine neue Reihenfolge mischen",
+    "repeatShuffle": "Wenn die Musik kürzer als das Video ist, neu mischen und wiederholen, um es zu füllen",
+    "repeatFromStart": "Wenn die Musik kürzer als das Video ist, ab dem ersten Titel wiederholen, um es zu füllen",
+    "normalize": "Lautheit der Titel angleichen (alle {{lufs}} LUFS)",
+    "normalizeTitle": "Misst die Lautheit jedes Titels und bringt alle auf {{lufs}} LUFS. Laute Spitzen in angehobenen Titeln werden begrenzt, damit sie nicht verzerren",
+    "keepOriginal": "Originalton des Videos behalten",
+    "keepOriginalMix": "Originalton des Videos behalten (mit Musik mischen)",
+    "keepOriginalTitle": "Übernimmt den im Originalvideo aufgenommenen Ton. Wenn Musik vorhanden ist, werden beide gemischt",
+    "originalVolume": "Originalton",
+    "originalVolumeTitle": "Lautstärke des im Originalvideo aufgenommenen Tons (100 % = unverändert)",
+    "musicVolume": "Musik",
+    "resetVolumeTitle": "Doppelklicken für 100 %",
+    "previewHint": "Die Vorschau-Wiedergabe spielt nur den Originalton (Musik ist nur im codierten Ergebnis enthalten)",
+    "makingPeaks_one": "Musik-Wellenformen werden erstellt … ({{count}} Titel)",
+    "makingPeaks_other": "Musik-Wellenformen werden erstellt … ({{count}} Titel)",
+    "measuring_one": "Lautheit der Musik wird gemessen … ({{count}} Titel, bei langen Titeln einige Sekunden)",
+    "measuring_other": "Lautheit der Musik wird gemessen … ({{count}} Titel, bei langen Titeln einige Sekunden)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Empfohlen (automatisch)",
+        "desc": "Wird pro Clip automatisch gewählt: „Nacht“ bei dunklen Aufnahmen, „Klarer Tag“ bei sichtbarem blauem Himmel, sonst „Standard“"
+      },
+      "natural": {
+        "label": "Natürlich",
+        "desc": "Bewahrt den ursprünglichen Eindruck mit leichter Korrektur"
+      },
+      "standard": {
+        "label": "Standard",
+        "desc": "Hebt Kontrast und Sättigung in flauem Material hervor"
+      },
+      "vivid": {
+        "label": "Lebendig",
+        "desc": "Stärkerer Kontrast und mehr Sättigung (tiefere Himmel und Wälder)"
+      },
+      "clear": {
+        "label": "Klarer Tag",
+        "desc": "Tiefere, sattere blaue Himmel und lebendigere Farben (für Aufnahmen bei klarem Tageslicht)"
+      },
+      "night": {
+        "label": "Nacht",
+        "desc": "Hebt die Helligkeit nicht an, um Rauschen gering zu halten; nur etwas Kontrast und Sättigung"
+      }
+    },
+    "nearIdentity": "Fast keine Korrektur",
+    "describe": "Kontrast {{contrast}} · Helligkeit {{brightness}} · Sättigung {{saturation}}"
+  },
+  "naming": {
+    "name": "Projektname oder, falls keiner, Name der ersten Videodatei",
+    "project": "Projektname",
+    "file": "Name der ersten Videodatei (ohne Erweiterung)",
+    "date": "Aufnahmedatum (aus einem Dateinamen wie VID_20261004_…) oder heute",
+    "today": "Heutiges Datum"
+  },
+  "presets": {
+    "emptyName": "Der Name der Voreinstellung ist leer"
+  }
+}

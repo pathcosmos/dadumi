@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Over Dadumi",
+      "services": "Voorzieningen",
+      "hide": "Verberg Dadumi",
+      "hideOthers": "Verberg andere",
+      "showAll": "Toon alles",
+      "quit": "Stop Dadumi"
+    },
+    "file": {
+      "title": "Archief",
+      "new": "Nieuw project",
+      "open": "Open project…",
+      "save": "Bewaar",
+      "saveAs": "Bewaar als…",
+      "addVideo": "Voeg videobestanden toe…",
+      "addMusic": "Voeg muziekbestanden toe…",
+      "closeWindow": "Sluit venster"
+    },
+    "edit": {
+      "title": "Wijzig",
+      "undo": "Herstel",
+      "redo": "Opnieuw",
+      "cut": "Knip",
+      "copy": "Kopieer",
+      "paste": "Plak",
+      "selectAll": "Selecteer alles (tekstveld)",
+      "split": "Splits bij afspeelkop",
+      "deletePieces": "Verwijder geselecteerde fragmenten",
+      "mergeSelected": "Maak samengestelde clip van geselecteerde fragmenten",
+      "mergeAll": "Maak alles één samengestelde clip",
+      "selectPieces": "Selecteer alle fragmenten",
+      "clearSelection": "Deselecteer"
+    },
+    "playback": {
+      "title": "Afspelen",
+      "play": "Speel af / Pauzeer",
+      "goStart": "Ga naar begin",
+      "goEnd": "Ga naar einde",
+      "markIn": "Markeer begin van bereik",
+      "markOut": "Markeer einde van bereik",
+      "cutRange": "Knip bereik weg"
+    },
+    "encode": {
+      "title": "Encodeer",
+      "enqueue": "Voeg toe aan wachtrij",
+      "queuePause": "Start / pauzeer encoderen",
+      "clearFinished": "Wis voltooide taken",
+      "recommend": "Pas aanbevolen instellingen voor deze Mac toe"
+    },
+    "view": {
+      "title": "Weergave",
+      "fullscreen": "Schakel schermvullende weergave in",
+      "language": "Taal (Language)",
+      "languageAuto": "Automatisch (systeemtaal)"
+    },
+    "window": {
+      "title": "Venster",
+      "minimize": "Minimaliseer",
+      "zoom": "Zoom"
+    },
+    "help": {
+      "title": "Help",
+      "shortcuts": "Toetscombinaties en gebruik",
+      "selfCheck": "Systeemcontrole…"
+    }
+  },
+  "error": {
+    "notPartFile": "Geen .part-bestand",
+    "outsideTemp": "Het pad ligt buiten de tijdelijke map",
+    "parallelMismatch": "Het aantal uitvoeringen komt niet overeen met het aantal fragmenten in de stap voor opgesplitst encoderen",
+    "speedUnmeasurable": "Kan de snelheid niet meten (geen voortgangsinformatie)",
+    "noFolder": "De map bestaat niet",
+    "readThread": "Fout in leesthread",
+    "loudnessUnmeasurable": "Kan de luidheid niet meten",
+    "audioUnreadable": "Kan de audio niet lezen",
+    "noPasses": "Er zijn geen passes om uit te voeren",
+    "badTempOutput": "Het tijdelijke uitvoerpad is ongeldig",
+    "badParallel": "De instellingen voor parallel encoderen zijn ongeldig",
+    "renameFailed": "Kan de naam van het uitvoerbestand niet wijzigen: {{error}}",
+    "notWritable": "Kan niet schrijven: {{error}}",
+    "noEncoder": "Encoder niet beschikbaar",
+    "ffmpegUnrunnable": "Kan ffmpeg niet uitvoeren",
+    "notProjectFile": "Geen projectbestand (.dadumi)",
+    "openProject": "Kan het project niet openen: {{error}}",
+    "saveProject": "Kan het project niet bewaren: {{error}}",
+    "outDirPlace": "De uitvoermap moet in uw thuismap of op een externe schijf staan",
+    "outDirCreate": "Kan de uitvoermap niet aanmaken: {{error}}",
+    "fileMissing": "Bestand niet gevonden (verplaatst of verwijderd)",
+    "colorFrame": "Kleuranalyse mislukt: kan een beeld niet lezen",
+    "badName": "Ongeldige naam",
+    "frameRender": "Kan het beeld niet renderen: {{error}}",
+    "badLanguage": "Niet-ondersteunde taal: {{pref}}"
+  }
+}

@@ -1,4 +1,7 @@
 import type { MusicItem, UiSettings } from "./editor";
+import { nsT } from "../i18n";
+
+const t = nsT("output");
 
 /** 출력 설정 + 음악 목록을 이름으로 저장 (자주 쓰는 조합: 늘 같은 음악과 같은 출력 옵션) */
 export interface Preset {
@@ -9,7 +12,7 @@ export interface Preset {
 
 export function savePreset(list: Preset[], p: Preset): Preset[] {
   const name = p.name.trim();
-  if (!name) throw new Error("프리셋 이름이 비어 있습니다");
+  if (!name) throw new Error(t("presets.emptyName"));
   const next = { ...p, name };
   return list.some((x) => x.name === name) ? list.map((x) => (x.name === name ? next : x)) : [...list, next];
 }

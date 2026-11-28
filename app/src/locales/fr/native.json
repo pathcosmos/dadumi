@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "À propos de Dadumi",
+      "services": "Services",
+      "hide": "Masquer Dadumi",
+      "hideOthers": "Masquer les autres",
+      "showAll": "Tout afficher",
+      "quit": "Quitter Dadumi"
+    },
+    "file": {
+      "title": "Fichier",
+      "new": "Nouveau projet",
+      "open": "Ouvrir un projet…",
+      "save": "Enregistrer",
+      "saveAs": "Enregistrer sous…",
+      "addVideo": "Ajouter des fichiers vidéo…",
+      "addMusic": "Ajouter des fichiers musicaux…",
+      "closeWindow": "Fermer la fenêtre"
+    },
+    "edit": {
+      "title": "Édition",
+      "undo": "Annuler",
+      "redo": "Rétablir",
+      "cut": "Couper",
+      "copy": "Copier",
+      "paste": "Coller",
+      "selectAll": "Tout sélectionner (champ de texte)",
+      "split": "Scinder à la tête de lecture",
+      "deletePieces": "Supprimer les segments sélectionnés",
+      "mergeSelected": "Créer un clip composé à partir des segments sélectionnés",
+      "mergeAll": "Tout transformer en clip composé",
+      "selectPieces": "Sélectionner tous les segments",
+      "clearSelection": "Désélectionner"
+    },
+    "playback": {
+      "title": "Lecture",
+      "play": "Lecture / Pause",
+      "goStart": "Aller au début",
+      "goEnd": "Aller à la fin",
+      "markIn": "Marquer le début de la plage",
+      "markOut": "Marquer la fin de la plage",
+      "cutRange": "Couper la plage"
+    },
+    "encode": {
+      "title": "Encodage",
+      "enqueue": "Ajouter à la file",
+      "queuePause": "Lancer / suspendre l'encodage",
+      "clearFinished": "Effacer les tâches terminées",
+      "recommend": "Appliquer les réglages recommandés pour ce Mac"
+    },
+    "view": {
+      "title": "Présentation",
+      "fullscreen": "Passer en mode plein écran",
+      "language": "Langue (Language)",
+      "languageAuto": "Automatique (langue du système)"
+    },
+    "window": {
+      "title": "Fenêtre",
+      "minimize": "Placer dans le Dock",
+      "zoom": "Réduire/agrandir"
+    },
+    "help": {
+      "title": "Aide",
+      "shortcuts": "Raccourcis et mode d'emploi",
+      "selfCheck": "Vérification du système…"
+    }
+  },
+  "error": {
+    "notPartFile": "Ce n'est pas un fichier .part",
+    "outsideTemp": "Le chemin se trouve hors du dossier temporaire",
+    "parallelMismatch": "Le nombre d'exécutions ne correspond pas au nombre de segments à l'étape d'encodage divisé",
+    "speedUnmeasurable": "Impossible de mesurer la vitesse (aucune information de progression)",
+    "noFolder": "Le dossier n'existe pas",
+    "readThread": "Erreur du thread de lecture",
+    "loudnessUnmeasurable": "Impossible de mesurer la sonie",
+    "audioUnreadable": "Impossible de lire l'audio",
+    "noPasses": "Aucune passe à exécuter",
+    "badTempOutput": "Le chemin de sortie temporaire n'est pas valide",
+    "badParallel": "Les réglages d'encodage parallèle ne sont pas valides",
+    "renameFailed": "Impossible de renommer le fichier de sortie : {{error}}",
+    "notWritable": "Écriture impossible : {{error}}",
+    "noEncoder": "Encodeur non disponible",
+    "ffmpegUnrunnable": "Impossible d'exécuter ffmpeg",
+    "notProjectFile": "Ce n'est pas un fichier de projet (.dadumi)",
+    "openProject": "Impossible d'ouvrir le projet : {{error}}",
+    "saveProject": "Impossible d'enregistrer le projet : {{error}}",
+    "outDirPlace": "Le dossier de sortie doit se trouver dans votre dossier de départ ou sur un disque externe",
+    "outDirCreate": "Impossible de créer le dossier de sortie : {{error}}",
+    "fileMissing": "Fichier introuvable (déplacé ou supprimé)",
+    "colorFrame": "Échec de l'analyse colorimétrique : impossible de lire une image",
+    "badName": "Nom non valide",
+    "frameRender": "Impossible d'effectuer le rendu de l'image : {{error}}",
+    "badLanguage": "Langue non prise en charge : {{pref}}"
+  }
+}

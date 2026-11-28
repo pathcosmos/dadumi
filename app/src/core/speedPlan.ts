@@ -3,6 +3,9 @@ import { resolveStyle, unitStats } from "./color";
 import { estimatedBytes } from "./eta";
 import { canSplit, probeArgs, probeArgsMulti, probeAt } from "./parallel";
 import type { OutputSettings, Project } from "./project";
+import { nsT } from "../i18n";
+
+const t = nsT("engine");
 
 /**
  * 인코딩 속도 제안: 큐에 넣을 때 방식마다 예상 시간을 계산해 가장 빠른 것을 고른다.
@@ -77,6 +80,7 @@ export const JOB_DAYS = 30;
 /** 예상과 실제가 이만큼 넘게 다르면 다음에 직접 다시 잰다 */
 export const REPROBE_AT = 0.2;
 
+// 속도 기억(cacheKey)에 들어가는 값이라 번역하지 않는다 (바꾸면 저장된 측정값을 못 찾는다)
 const volumeOf = (p: string) => (p.startsWith("/Volumes/") ? p.split("/").slice(0, 3).join("/") : "내장 디스크");
 export const dirOf = (p: string) => p.replace(/\/[^/]*$/, "") || "/";
 
@@ -177,7 +181,7 @@ export async function measure(p: Project, m: Measure, now: number, counts: numbe
   const at = (fr: number) => probeAt(p, fr, PROBE_LEN);
   const total = resolveSegments(p.clips).reduce((a, s) => a + s.seg.end - s.seg.start, 0);
   const one = at(0.5);
-  if (one === null) throw new Error("측정할 만큼 긴 구간이 없습니다");
+  if (one === null) throw new Error(t("plan.noLongSegment"));
   const res: SpeedSet = { 1: { speed: await m.speed([probeArgs(p, one, PROBE_LEN)]), at: now, from: "probe" } };
   if (!(canSplit(p.output) && total >= 60)) return res;
   for (const n of counts) {
@@ -204,13 +208,13 @@ export function makePlan(p: Project, speeds: SpeedSet, analysisSec: number, free
   const add = (id: OptionId, label: string, detail: string, changesLook: boolean, patch: Partial<OutputSettings>, n: number, analysis = auto) =>
     opts.push({ id, label, detail, changesLook, patch, speed: speeds[n].speed, estSec: est(n, analysis) });
 
-  add("single", "지금 설정 · 한 번에 인코딩", "나누지 않고 처음부터 끝까지", false, {}, 1);
+  add("single", t("plan.single"), t("plan.singleDetail"), false, {}, 1);
   // 나누는 개수: 더 많이 나누는 쪽이 5% 이상 빠를 때만 늘린다
   let split = 0;
   if (tempOk && canSplit(o) && dur >= 60)
     for (const n of Object.keys(speeds).map(Number).filter((x) => x >= 2).sort((a, b) => a - b)) if (!split || est(n) < est(split) * 0.95) split = n;
   if (split)
-    add("parallel", `지금 설정 · ${split}개로 나눠 동시에 인코딩`, "하드웨어 인코더를 함께 써서 나눠 인코딩한 뒤 이어 붙입니다. 같은 설정·같은 화질입니다", false, { parallel: split }, split);
+    add("parallel", t("plan.parallel", { count: split }), t("plan.parallelDetail"), false, { parallel: split }, split);
   // 동시 인코딩이 충분히 빠르지 않으면 쓰지 않는다 (이어 붙이는 시간 포함)
   const useSplit = !!split && opts[0].estSec - opts[1].estSec >= Math.max(opts[0].estSec * PARALLEL_GAIN, 5);
   const best = useSplit ? opts[1] : opts[0];
@@ -218,8 +222,8 @@ export function makePlan(p: Project, speeds: SpeedSet, analysisSec: number, free
   if (auto)
     add(
       useSplit ? "fixed-parallel" : "fixed",
-      `자동 화질 대신 고정 비트레이트 ${o.videoBitrateMbps}Mbps`,
-      "처음의 시험 인코딩(화질 분석)을 건너뜁니다. 장면에 맞춘 화질 조절은 없습니다",
+      t("plan.fixed", { mbps: o.videoBitrateMbps }),
+      t("plan.fixedDetail"),
       true,
       { autoQuality: undefined, ...(useSplit ? { parallel: split } : {}) },
       useSplit ? split : 1,

@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "关于 Dadumi",
+      "services": "服务",
+      "hide": "隐藏 Dadumi",
+      "hideOthers": "隐藏其他",
+      "showAll": "全部显示",
+      "quit": "退出 Dadumi"
+    },
+    "file": {
+      "title": "文件",
+      "new": "新建项目",
+      "open": "打开项目…",
+      "save": "存储",
+      "saveAs": "存储为…",
+      "addVideo": "添加视频文件…",
+      "addMusic": "添加音乐文件…",
+      "closeWindow": "关闭窗口"
+    },
+    "edit": {
+      "title": "编辑",
+      "undo": "撤销",
+      "redo": "重做",
+      "cut": "剪切",
+      "copy": "拷贝",
+      "paste": "粘贴",
+      "selectAll": "全选（输入框）",
+      "split": "在播放头位置分割",
+      "deletePieces": "删除所选区段",
+      "mergeSelected": "用所选区段创建复合片段",
+      "mergeAll": "将全部内容创建为复合片段",
+      "selectPieces": "选择所有区段",
+      "clearSelection": "取消选择"
+    },
+    "playback": {
+      "title": "播放",
+      "play": "播放 / 暂停",
+      "goStart": "前往开头",
+      "goEnd": "前往结尾",
+      "markIn": "设定范围起点",
+      "markOut": "设定范围终点",
+      "cutRange": "剪除范围"
+    },
+    "encode": {
+      "title": "编码",
+      "enqueue": "添加到队列",
+      "queuePause": "开始 / 暂停编码",
+      "clearFinished": "清除已完成的任务",
+      "recommend": "应用适合这台 Mac 的推荐设置"
+    },
+    "view": {
+      "title": "显示",
+      "fullscreen": "进入全屏幕",
+      "language": "语言 (Language)",
+      "languageAuto": "自动（系统语言）"
+    },
+    "window": {
+      "title": "窗口",
+      "minimize": "最小化",
+      "zoom": "缩放"
+    },
+    "help": {
+      "title": "帮助",
+      "shortcuts": "快捷键与使用方法",
+      "selfCheck": "环境检查…"
+    }
+  },
+  "error": {
+    "notPartFile": "不是 .part 文件",
+    "outsideTemp": "路径不在临时文件夹内",
+    "parallelMismatch": "分段编码步骤的运行次数与区段数量不一致",
+    "speedUnmeasurable": "无法测量速度（没有进度信息）",
+    "noFolder": "文件夹不存在",
+    "readThread": "读取线程出错",
+    "loudnessUnmeasurable": "无法测量响度",
+    "audioUnreadable": "无法读取音频",
+    "noPasses": "没有可运行的编码遍",
+    "badTempOutput": "临时输出路径无效",
+    "badParallel": "并行编码设置无效",
+    "renameFailed": "无法重命名输出文件：{{error}}",
+    "notWritable": "无法写入：{{error}}",
+    "noEncoder": "没有可用的编码器",
+    "ffmpegUnrunnable": "无法运行 ffmpeg",
+    "notProjectFile": "不是项目文件（.dadumi）",
+    "openProject": "无法打开项目：{{error}}",
+    "saveProject": "无法存储项目：{{error}}",
+    "outDirPlace": "输出文件夹必须位于个人文件夹内或外置驱动器上",
+    "outDirCreate": "无法创建输出文件夹：{{error}}",
+    "fileMissing": "找不到文件（已被移动或删除）",
+    "colorFrame": "颜色分析失败：无法读取帧",
+    "badName": "名称无效",
+    "frameRender": "无法生成帧：{{error}}",
+    "badLanguage": "不支持的语言：{{pref}}"
+  }
+}

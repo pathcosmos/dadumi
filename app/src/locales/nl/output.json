@@ -1,0 +1,199 @@
+{
+  "panel": {
+    "notAvailable": " — niet beschikbaar op deze Mac",
+    "none": "Geen",
+    "method": "Methode",
+    "groups": {
+      "encode": "Encoderen",
+      "video": "Video · Muziek",
+      "color": "Kleurcorrectie",
+      "save": "Bewaren",
+      "presets": "Voorinstellingen",
+      "system": "Deze Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (hardware, snel)",
+      "h264Hw": "H.264 (hardware, snel)",
+      "x265": "H.265 (software, traag)",
+      "x264": "H.264 (software, traag)"
+    },
+    "modes": {
+      "auto": "Automatische kwaliteit",
+      "fixed": "Vaste bitsnelheid",
+      "software": "Software 2-pass"
+    },
+    "summary": {
+      "sourceRes": "Bronresolutie",
+      "sourceFps": "bron-fps",
+      "fade": "fade-in {{fadeIn}} s · fade-out {{fadeOut}} s"
+    },
+    "encode": {
+      "optAuto": "Automatische kwaliteit (hardware, aanbevolen)",
+      "optSoftware": "Software 2-pass (meest efficiënt, zeer traag)",
+      "quality": "Kwaliteitsniveau",
+      "autoHelp": "Bij de start van de taak worden enkele delen van de video proefgeëncodeerd (1–2 min) om de doelkwaliteit (VMAF {{vmaf}}) te halen. Gemiddeld maximum {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Videobitsnelheid (Mbps)",
+      "softwareWarn": "Duurt ongeveer 12× langer dan hardware (uren voor een video van 1 uur)."
+    },
+    "video": {
+      "resolution": "Resolutie",
+      "sourceFirst": "Bron (eerste bestand)",
+      "res4k": "4K (korte zijde 2160)",
+      "fps": "Beeldsnelheid",
+      "fadeIn": "Fade-in muziek (s)",
+      "fadeInTitle": "Hoe lang de muziek bij het begin van de video vanuit stilte aanzwelt (0 = begint op vol volume)",
+      "fadeOut": "Fade-out muziek (s)",
+      "fadeOutTitle": "Hoe lang de muziek aan het einde van de video uitfadet (0 = stopt abrupt)"
+    },
+    "color": {
+      "optAuto": "Automatisch (vaste correctie, per clip geanalyseerd)",
+      "optLut": "LUT-bestand (.cube)",
+      "style": "Stijl",
+      "compare": "Vergelijk stijlen…",
+      "compareTitle": "Render het huidige beeld in elke stijl en vergelijk ze",
+      "strength": "Sterkte {{pct}}%",
+      "autoHelp": "Meet het helderheidsbereik, het gemiddelde en de verzadiging van elk bestand en corrigeert ze met vaste waarden (contrast, helderheid, verzadiging, met grenzen tegen overcorrectie). Een samengestelde clip gebruikt één waarde die al zijn bestanden weerspiegelt. De lijst links toont de correctie van elke clip, en 'Voorvertoning correctie' in de speler geeft een ruwe indruk.",
+      "noLut": "Geen LUT-bestand",
+      "pickLut": "Kies LUT…",
+      "lutHelp": "Past een 3D-LUT (.cube) die uit een andere montage- of gradingapp is geëxporteerd, ongewijzigd toe op elke clip. Er is geen voorvertoning, dus controleer het geëncodeerde resultaat."
+    },
+    "save": {
+      "askEachTime": "Vraag elke keer",
+      "change": "Wijzig…",
+      "default": "Standaard",
+      "defaultTitle": "Standaardmap (~/Movies/Dadumi)",
+      "nameRule": "Bestandsnaamregel",
+      "preview": "→ {{name}} (_2, _3… toegevoegd als de naam al bestaat)",
+      "askEachTimeCheck": "Vraag elke keer om locatie en naam"
+    },
+    "presets": {
+      "saved_one": "{{count}} bewaard",
+      "saved_other": "{{count}} bewaard",
+      "load": "Laad voorinstelling…",
+      "deleteTitle": "Verwijder de geselecteerde voorinstelling",
+      "delete": "Verwijder",
+      "namePlaceholder": "Naam voorinstelling",
+      "saveTitle": "Bewaar de huidige uitvoerinstellingen en muzieklijst",
+      "save": "Bewaar"
+    },
+    "system": {
+      "applyRecommend": "Pas aanbevolen instellingen toe",
+      "applyRecommendTitle": "Ga terug naar de encodeermethode die bij deze Mac past",
+      "ffmpegBundled": "meegeleverd met de app",
+      "ffmpegSystem": "systeeminstallatie in gebruik",
+      "check": "Systeemcontrole…",
+      "checkTitle": "Test ffmpeg, hardware-encodering, kwaliteitsanalyse, de uitvoermap en berichtgeving echt"
+    }
+  },
+  "fit": {
+    "unused": "Niet gebruikt",
+    "cutAt": "Afgekapt op {{time}}",
+    "short": "De muziek is {{gap}} korter dan de video ({{video}}), dus het einde is stil",
+    "repeatHow": {
+      "shuffle": "elke ronde opnieuw geschud",
+      "afterFirst": "in lijstvolgorde na het startnummer",
+      "fromStart": "vanaf het eerste nummer"
+    },
+    "repeatFade_one": "De muziek is kort en wordt daarom {{count}} keer {{how}} herhaald om de video ({{video}}) te vullen, afgekapt waar de video eindigt en in de laatste {{fade}} s uitgefadet",
+    "repeatFade_other": "De muziek is kort en wordt daarom {{count}} keer {{how}} herhaald om de video ({{video}}) te vullen, afgekapt waar de video eindigt en in de laatste {{fade}} s uitgefadet",
+    "repeatCut_one": "De muziek is kort en wordt daarom {{count}} keer {{how}} herhaald om de video ({{video}}) te vullen en afgekapt waar de video eindigt",
+    "repeatCut_other": "De muziek is kort en wordt daarom {{count}} keer {{how}} herhaald om de video ({{video}}) te vullen en afgekapt waar de video eindigt",
+    "longIntro": "De muziek (totaal {{total}}) is {{gap}} langer dan de video ({{video}}) en wordt daarom afgekapt waar de video eindigt.",
+    "longCutFade": "Nummer {{n}} speelt tot {{time}} en fadet uit in de laatste {{fade}} s.",
+    "longCut": "Nummer {{n}} speelt tot {{time}} en stopt abrupt.",
+    "longLastFade": "Het laatste nummer speelt tot het einde en fadet uit in de laatste {{fade}} s.",
+    "longLast": "Het laatste nummer speelt tot het einde en stopt abrupt.",
+    "longUnused": "Niet gebruikte nummers: {{list}}.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "De lengte van de muziek komt overeen met de video",
+    "exactFade": "De lengte van de muziek komt overeen met de video (fade-out in de laatste {{fade}} s)",
+    "order": "Afspeelvolgorde: {{seq}}",
+    "orderMore_one": "Afspeelvolgorde: {{seq}} … ({{count}} nummer in totaal)",
+    "orderMore_other": "Afspeelvolgorde: {{seq}} … ({{count}} nummers in totaal)"
+  },
+  "music": {
+    "title": "Muziek",
+    "total": "Totaal {{time}}",
+    "none": "Geen",
+    "add": "Voeg muziek toe",
+    "emptyKeep": "Zonder muziek wordt alleen het originele geluid van de video gebruikt. U kunt ook bestanden hierheen slepen.",
+    "emptySilent": "Zonder muziek is de video stil. U kunt ook bestanden hierheen slepen.",
+    "missing": " (bestand ontbreekt)",
+    "measuringOne": "Luidheid meten…",
+    "gainSame": "ongewijzigd",
+    "first": "Start",
+    "firstUnsetTitle": "Wis het startnummer",
+    "firstSetTitle": "Maak dit het startnummer: het speelt helemaal aan het begin van de video, in lijstvolgorde of willekeurig",
+    "firstMark": "Startnummer",
+    "up": "Omhoog",
+    "down": "Omlaag",
+    "shuffleNoOrder": "Willekeurig afspelen gebruikt de lijstvolgorde niet",
+    "remove": "Verwijder muziek",
+    "orderGroup": "Muziekvolgorde",
+    "listOrder": "Lijstvolgorde",
+    "shuffle": "Willekeurig",
+    "shuffleTitle": "Schudt zo dat hetzelfde nummer nooit twee keer achter elkaar speelt. Alle andere nummers spelen één keer voordat een nummer terugkomt",
+    "reshuffle": "Schud opnieuw",
+    "reshuffleTitle": "Schud opnieuw in een nieuwe volgorde",
+    "repeatShuffle": "Als de muziek korter is dan de video, opnieuw schudden en herhalen om te vullen",
+    "repeatFromStart": "Als de muziek korter is dan de video, vanaf het eerste nummer herhalen om te vullen",
+    "normalize": "Gelijke luidheid per nummer (alle {{lufs}} LUFS)",
+    "normalizeTitle": "Meet de luidheid van elk nummer en brengt ze allemaal naar {{lufs}} LUFS. Luide pieken in versterkte nummers worden begrensd zodat ze niet vervormen",
+    "keepOriginal": "Behoud origineel videogeluid",
+    "keepOriginalMix": "Behoud origineel videogeluid (mengen met muziek)",
+    "keepOriginalTitle": "Neemt het in de originele video opgenomen geluid op. Als er muziek is, worden ze gemengd",
+    "originalVolume": "Origineel geluid",
+    "originalVolumeTitle": "Volume van het in de originele video opgenomen geluid (100% = ongewijzigd)",
+    "musicVolume": "Muziek",
+    "resetVolumeTitle": "Dubbelklik voor 100%",
+    "previewHint": "De voorvertoning speelt alleen het originele geluid af (muziek zit alleen in het geëncodeerde resultaat)",
+    "makingPeaks_one": "Golfvormen van muziek maken… ({{count}} nummer)",
+    "makingPeaks_other": "Golfvormen van muziek maken… ({{count}} nummers)",
+    "measuring_one": "Luidheid van muziek meten… ({{count}} nummer, enkele seconden voor lange nummers)",
+    "measuring_other": "Luidheid van muziek meten… ({{count}} nummers, enkele seconden voor lange nummers)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Aanbevolen (automatisch)",
+        "desc": "Automatisch per clip gekozen: Nacht bij donker, Heldere dag als er blauwe lucht te zien is, anders Standaard"
+      },
+      "natural": {
+        "label": "Natuurlijk",
+        "desc": "Behoudt het originele gevoel met een lichte aanpassing"
+      },
+      "standard": {
+        "label": "Standaard",
+        "desc": "Haalt contrast en verzadiging naar boven in vlak beeldmateriaal"
+      },
+      "vivid": {
+        "label": "Levendig",
+        "desc": "Sterker contrast en meer verzadiging (diepere luchten en bossen)"
+      },
+      "clear": {
+        "label": "Heldere dag",
+        "desc": "Diepere, rijkere blauwe luchten en levendigere kleuren (voor beelden overdag bij helder weer)"
+      },
+      "night": {
+        "label": "Nacht",
+        "desc": "Verhoogt de helderheid niet, om ruis te beperken; alleen een beetje contrast en verzadiging"
+      }
+    },
+    "nearIdentity": "Bijna geen correctie",
+    "describe": "Contrast {{contrast}} · Helderheid {{brightness}} · Verzadiging {{saturation}}"
+  },
+  "naming": {
+    "name": "Projectnaam, of anders de naam van het eerste videobestand",
+    "project": "Projectnaam",
+    "file": "Naam van het eerste videobestand (zonder extensie)",
+    "date": "Opnamedatum (uit een bestandsnaam als VID_20261004_…), of vandaag",
+    "today": "Datum van vandaag"
+  },
+  "presets": {
+    "emptyName": "De naam van de voorinstelling is leeg"
+  }
+}

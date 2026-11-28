@@ -1,0 +1,130 @@
+{
+  "untitled": "Naamloos",
+  "cancel": "Annuleer",
+  "noCorrection": "Geen correctie",
+  "thisCompound": "deze samengestelde clip",
+  "thisFile": "dit bestand",
+  "filter": {
+    "project": "Dadumi-project",
+    "video": "Video",
+    "audio": "Audio",
+    "lut": "LUT",
+    "mp4": "MP4"
+  },
+  "confirmDiscard": {
+    "open": {
+      "message": "De wijzigingen in het huidige project zijn niet in een bestand bewaard. Toch een ander project openen?",
+      "ok": "Open"
+    },
+    "new": {
+      "message": "De wijzigingen in het huidige project zijn niet in een bestand bewaard. Toch een nieuw project beginnen?",
+      "ok": "Begin opnieuw"
+    }
+  },
+  "project": {
+    "opened": "Project geopend: {{name}}",
+    "saved": "Project bewaard: {{name}}"
+  },
+  "compound": {
+    "files_one": "{{count}} bestand",
+    "files_other": "{{count}} bestanden",
+    "pieces_one": "{{count}} fragment",
+    "pieces_other": "{{count}} fragmenten",
+    "summary": "{{name}}: {{files}} · {{pieces}} · duur {{length}}",
+    "styleInherit": "De kleurstijl die voor de onderliggende bestanden is ingesteld ({{style}}), wordt overgenomen.",
+    "styleDropped": "De onderliggende bestanden hadden elk een andere eigen kleurstijl; die vervallen en de projectinstelling geldt.",
+    "styleProject": "De kleurstijl volgt de projectinstelling.",
+    "bulletUnit": "• Hij verschijnt als één clip in de lijst links; volgorde, verwijderen en kleurcorrectie behandelen hem als één geheel.",
+    "bulletColor": "• Kleurcorrectie gebruikt één waarde, geanalyseerd over alle onderliggende bestanden. {{styleNote}}",
+    "bulletEdit": "• Binnen de samengestelde clip kunt u nog steeds splitsen, verwijderen en trimmen.",
+    "bulletFinal": "• Een samengestelde clip kan niet meer worden opgesplitst in afzonderlijke bestanden. Alleen de clip die u net hebt gemaakt, kunt u met Herstel (⌘Z) terugdraaien, en ook dat niet meer zodra het project is gesloten en opnieuw geopend.",
+    "title": "Maak samengestelde clip",
+    "ok": "Maak samengestelde clip",
+    "made": "{{name}} aangemaakt — één rij in de lijst links, met één kleurcorrectiewaarde"
+  },
+  "shortcuts": {
+    "title": "Toetscombinaties en tips voor Dadumi",
+    "body": "Bewerken (tijdlijn)\n  B  Splits bij de afspeelkop (mes)\n  Klik op een fragment  Selecteer · Shift/⌘-klik  Selecteer meerdere · Rechtsklik  Menu\n  Delete  Verwijder geselecteerde fragmenten (wat volgt schuift op)\n  Sleep een uiteinde van een fragment  Trim\n  I / O  Begin/einde van bereik → knip het bereik weg\n  Esc  Deselecteer · ⌘Z / ⇧⌘Z  Herstel / Opnieuw\n\nAfspelen\n  Space  Afspelen/pauzeren · ←/→  Eén beeld · Shift+←/→  5 seconden · Home/End  Begin/einde\n\nBestanden en encoderen\n  ⌘N Nieuw project · ⌘O Open · ⌘S Bewaar · ⇧⌘I Voeg video toe · ⇧⌘M Voeg muziek toe · ⌘E Voeg toe aan wachtrij\n\nSamengestelde clip: bundelt de gekozen fragmenten (ook uit meerdere bestanden) tot één clip. Hij staat als één rij in de lijst links en heeft één kleurcorrectiewaarde.\n  Splitsen en verwijderen kan nog steeds binnen de clip; opnieuw 'Maak samengestelde clip' kiezen voegt gesplitste fragmenten weer samen.\n  Het is een definitieve samenvoeging voor het encoderen en kan later niet ongedaan worden gemaakt (u wordt eerst om bevestiging gevraagd)."
+  },
+  "color": {
+    "none": "Kleur: geen correctie ({{scope}})",
+    "lut": "Kleur: LUT {{file}}",
+    "lutMissing": "Kleur: kies een LUT-bestand",
+    "analyzing": "Kleur: analyseren…",
+    "failed": "Kleur: analyse mislukt (encoderen zonder correctie)",
+    "waiting": "Kleur: wacht op analyse",
+    "summary": "Kleur ({{style}}): {{desc}}",
+    "summaryScoped": "Kleur ({{style}} · {{scope}}): {{desc}}",
+    "sky": " · lucht versterkt",
+    "waitingCount_one": " ({{count}} wacht op analyse)",
+    "waitingCount_other": " ({{count}} wachten op analyse)"
+  },
+  "error": {
+    "nothingToCompare": "Er is geen video om te vergelijken",
+    "colorNotReady": "De kleuranalyse van dit bestand is nog niet klaar. Probeer het zo opnieuw",
+    "missingFiles_one": "{{count}} bronbestand niet gevonden: {{files}} — sluit de schijf aan of vervang het via 'Koppel opnieuw'",
+    "missingFiles_other": "{{count}} bronbestanden niet gevonden: {{files}} — sluit de schijf aan of vervang ze via 'Koppel opnieuw'",
+    "benchFailed": "Meten van encodeerprestaties mislukt: {{error}}",
+    "checkFailed": "Systeemcontrole mislukt: {{error}}",
+    "noOutputDir": "Kies een uitvoermap",
+    "sameAsSource": "Het uitvoerbestand heeft hetzelfde pad als een bronvideo",
+    "alreadyQueued": "Er staat al een taak met hetzelfde uitvoerpad in de wachtrij",
+    "stoppedAfter_one": "Gestopt na het toevoegen van {{count}} taak: {{error}}",
+    "stoppedAfter_other": "Gestopt na het toevoegen van {{count}} taken: {{error}}"
+  },
+  "notice": {
+    "measuringWait": "Encodeerprestaties worden gemeten. Het encoderen begint zodra dat klaar is (minder dan 20 seconden)",
+    "probing": "Encodeersnelheid op deze Mac wordt gemeten… (10–20 seconden, er blijven geen testbestanden achter)",
+    "decodeCheck": "Lees- en decodeersnelheid van de bron wordt gecontroleerd… (2–3 seconden)",
+    "notQueued": "Niet aan de wachtrij toegevoegd",
+    "queued": "Aan wachtrij toegevoegd: {{file}}{{note}}{{hint}}",
+    "queuedMany_one": "{{count}} taak aan de wachtrij toegevoegd{{note}}{{hint}}",
+    "queuedMany_other": "{{count}} taken aan de wachtrij toegevoegd{{note}}{{hint}}",
+    "pressStart": " — klik op 'Start encoderen' in het tabblad Encodeerwachtrij",
+    "presetSaved": "Voorinstelling bewaard: {{name}}",
+    "followProject": "{{name}}: volgt de projectinstelling",
+    "styleSelection_one": "{{count}} clip in de selectie: {{label}}",
+    "styleSelection_other": "{{count}} clips in de selectie: {{label}}",
+    "styleClip": "{{name}}: {{label}} (alleen {{scope}})",
+    "styleAll": "Kleurstijl (alles): {{label}}"
+  },
+  "speed": {
+    "why": {
+      "probe": "direct gemeten",
+      "profileProbe": "apparaatprofiel + broncontrole",
+      "profile": "apparaatprofiel",
+      "history": "werkelijke snelheid van eerdere taken"
+    },
+    "probeFailed": " · snelheidsmeting mislukt ({{error}}), encoderen in één keer",
+    "busyNoRecord": " · er wordt al geëncodeerd en er zijn geen gegevens voor deze instellingen, dus encoderen in één keer",
+    "internalDisk": "interne schijf",
+    "where": "Bron {{src}} → uitvoer {{dir}} · {{why}}{{mac}}",
+    "whereMac": " · deze Mac: decoder {{dec}}×, encoder {{enc}}× (4K60)",
+    "parallelNote": " · opgesplitst in {{split}} delen die tegelijk worden geëncodeerd (ongeveer {{pct}}% sneller op basis van {{why}}, zelfde kwaliteit)",
+    "otherNote": " · {{label}} (ongeveer {{pct}}% sneller)"
+  },
+  "enqueueEach": {
+    "message_one": "{{count}} taak aan de wachtrij toevoegen zodat {{count}} clip (bestand of samengestelde clip) afzonderlijk wordt geëncodeerd?\n(Zelfde muziek en uitvoerinstellingen; in de bestandsnaamregel wordt {name} de naam van het eerste bestand van elke clip)",
+    "message_other": "{{count}} taken aan de wachtrij toevoegen zodat {{count}} clips (bestanden of samengestelde clips) elk afzonderlijk worden geëncodeerd?\n(Zelfde muziek en uitvoerinstellingen; in de bestandsnaamregel wordt {name} de naam van het eerste bestand van elke clip)",
+    "title": "Voeg elke clip afzonderlijk toe aan wachtrij",
+    "ok": "Voeg toe"
+  },
+  "exit": {
+    "message": "Er wordt nog een taak geëncodeerd. Als u nu stopt, worden lopende taken afgebroken en onvoltooide bestanden verwijderd.",
+    "title": "Stop Dadumi",
+    "ok": "Stop",
+    "cancel": "Blijf encoderen"
+  },
+  "notify": {
+    "done": "Encoderen voltooid",
+    "failed": "Encoderen mislukt",
+    "allDone": "Alle taken in de wachtrij zijn voltooid"
+  },
+  "tabs": {
+    "settings": "Uitvoer",
+    "queue": "Encodeerwachtrij",
+    "waiting_one": "{{count}} wacht",
+    "waiting_other": "{{count}} wachten",
+    "waitingTitle": "Klik op 'Start encoderen' om te beginnen"
+  }
+}

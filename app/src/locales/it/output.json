@@ -1,0 +1,205 @@
+{
+  "panel": {
+    "notAvailable": " — non disponibile su questo Mac",
+    "none": "Nessuno",
+    "method": "Metodo",
+    "groups": {
+      "encode": "Codifica",
+      "video": "Video · Musica",
+      "color": "Correzione colore",
+      "save": "Salvataggio",
+      "presets": "Preset",
+      "system": "Questo Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (hardware, veloce)",
+      "h264Hw": "H.264 (hardware, veloce)",
+      "x265": "H.265 (software, lento)",
+      "x264": "H.264 (software, lento)"
+    },
+    "modes": {
+      "auto": "Qualità automatica",
+      "fixed": "Bitrate fisso",
+      "software": "Software a 2 passaggi"
+    },
+    "summary": {
+      "sourceRes": "Risoluzione originale",
+      "sourceFps": "fps originali",
+      "fade": "dissolvenza in entrata {{fadeIn}} s · in uscita {{fadeOut}} s"
+    },
+    "encode": {
+      "optAuto": "Qualità automatica (hardware, consigliata)",
+      "optSoftware": "Software a 2 passaggi (più efficiente, molto lento)",
+      "quality": "Livello di qualità",
+      "autoHelp": "All'avvio dell'operazione alcune parti del video vengono codificate come prova (1–2 min) per raggiungere la qualità obiettivo (VMAF {{vmaf}}). Limite medio {{cap}} Mbps.",
+      "codec": "Codec",
+      "bitrate": "Bitrate video (Mbps)",
+      "softwareWarn": "Richiede circa 12 volte più tempo dell'hardware (ore per un video di 1 ora)."
+    },
+    "video": {
+      "resolution": "Risoluzione",
+      "sourceFirst": "Originale (primo file)",
+      "res4k": "4K (lato corto 2160)",
+      "fps": "Frequenza fotogrammi",
+      "fadeIn": "Dissolvenza in entrata musica (s)",
+      "fadeInTitle": "Quanto impiega la musica a salire dal silenzio all'inizio del video (0 = parte a pieno volume)",
+      "fadeOut": "Dissolvenza in uscita musica (s)",
+      "fadeOutTitle": "Quanto impiega la musica a sfumare alla fine del video (0 = si interrompe di colpo)"
+    },
+    "color": {
+      "optAuto": "Automatica (correzione fissa analizzata per clip)",
+      "optLut": "File LUT (.cube)",
+      "style": "Stile",
+      "compare": "Confronta stili…",
+      "compareTitle": "Esegui il rendering del fotogramma attuale in ogni stile e confrontali",
+      "strength": "Intensità {{pct}}%",
+      "autoHelp": "Misura l'intervallo di luminosità, la media e la saturazione di ogni file e li corregge con valori fissi (contrasto, luminosità, saturazione, con limiti contro la correzione eccessiva). Un clip composto usa un unico valore che tiene conto di tutti i suoi file. L'elenco a sinistra mostra la correzione di ogni clip e \"Anteprima correzione\" nel player ne dà un'idea approssimativa.",
+      "noLut": "Nessun file LUT",
+      "pickLut": "Scegli LUT…",
+      "lutHelp": "Applica così com'è a tutti i clip una LUT 3D (.cube) esportata da un'altra app di montaggio o color grading. Non c'è anteprima, quindi controlla il risultato codificato."
+    },
+    "save": {
+      "askEachTime": "Chiedi ogni volta",
+      "change": "Cambia…",
+      "default": "Predefinita",
+      "defaultTitle": "Cartella predefinita (~/Movies/Dadumi)",
+      "nameRule": "Regola nome file",
+      "preview": "→ {{name}} (se il nome esiste già si aggiunge _2, _3…)",
+      "askEachTimeCheck": "Chiedi ogni volta posizione e nome"
+    },
+    "presets": {
+      "saved_one": "{{count}} salvato",
+      "saved_many": "{{count}} salvati",
+      "saved_other": "{{count}} salvati",
+      "load": "Carica preset…",
+      "deleteTitle": "Elimina il preset selezionato",
+      "delete": "Elimina",
+      "namePlaceholder": "Nome preset",
+      "saveTitle": "Salva le impostazioni di output attuali e l'elenco musicale",
+      "save": "Salva"
+    },
+    "system": {
+      "applyRecommend": "Applica impostazioni consigliate",
+      "applyRecommendTitle": "Torna al metodo di codifica adatto a questo Mac",
+      "ffmpegBundled": "incluso nell'app",
+      "ffmpegSystem": "in uso l'installazione di sistema",
+      "check": "Verifica del sistema…",
+      "checkTitle": "Prova davvero ffmpeg, la codifica hardware, l'analisi della qualità, la cartella di destinazione e le notifiche"
+    }
+  },
+  "fit": {
+    "unused": "Non usato",
+    "cutAt": "Tagliato a {{time}}",
+    "short": "La musica è più corta del video ({{video}}) di {{gap}}, quindi la fine è muta",
+    "repeatHow": {
+      "shuffle": "rimescolata a ogni giro",
+      "afterFirst": "nell'ordine dell'elenco dopo il brano iniziale",
+      "fromStart": "dal primo brano"
+    },
+    "repeatFade_one": "La musica è corta, quindi si ripete {{count}} volta {{how}} per coprire il video ({{video}}), viene tagliata dove finisce il video e sfuma negli ultimi {{fade}} s",
+    "repeatFade_many": "La musica è corta, quindi si ripete {{count}} volte {{how}} per coprire il video ({{video}}), viene tagliata dove finisce il video e sfuma negli ultimi {{fade}} s",
+    "repeatFade_other": "La musica è corta, quindi si ripete {{count}} volte {{how}} per coprire il video ({{video}}), viene tagliata dove finisce il video e sfuma negli ultimi {{fade}} s",
+    "repeatCut_one": "La musica è corta, quindi si ripete {{count}} volta {{how}} per coprire il video ({{video}}) e viene tagliata dove finisce il video",
+    "repeatCut_many": "La musica è corta, quindi si ripete {{count}} volte {{how}} per coprire il video ({{video}}) e viene tagliata dove finisce il video",
+    "repeatCut_other": "La musica è corta, quindi si ripete {{count}} volte {{how}} per coprire il video ({{video}}) e viene tagliata dove finisce il video",
+    "longIntro": "La musica (totale {{total}}) è più lunga del video ({{video}}) di {{gap}}, quindi viene tagliata dove finisce il video.",
+    "longCutFade": "Il brano {{n}} suona fino a {{time}} e sfuma negli ultimi {{fade}} s.",
+    "longCut": "Il brano {{n}} suona fino a {{time}} e si interrompe di colpo.",
+    "longLastFade": "L'ultimo brano suona fino alla fine e sfuma negli ultimi {{fade}} s.",
+    "longLast": "L'ultimo brano suona fino alla fine e si interrompe di colpo.",
+    "longUnused": "I brani {{list}} non vengono usati.",
+    "trackNo": "{{n}}",
+    "listSep": ", ",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "La durata della musica corrisponde a quella del video",
+    "exactFade": "La durata della musica corrisponde a quella del video (sfuma negli ultimi {{fade}} s)",
+    "order": "Ordine di riproduzione: {{seq}}",
+    "orderMore_one": "Ordine di riproduzione: {{seq}} … ({{count}} brano in tutto)",
+    "orderMore_many": "Ordine di riproduzione: {{seq}} … ({{count}} brani in tutto)",
+    "orderMore_other": "Ordine di riproduzione: {{seq}} … ({{count}} brani in tutto)"
+  },
+  "music": {
+    "title": "Musica",
+    "total": "Totale {{time}}",
+    "none": "Nessuna",
+    "add": "Aggiungi musica",
+    "emptyKeep": "Senza musica si usa solo l'audio originale del video. Puoi anche trascinare qui i file.",
+    "emptySilent": "Senza musica il video sarà muto. Puoi anche trascinare qui i file.",
+    "missing": " (file mancante)",
+    "measuringOne": "Misurazione del volume…",
+    "gainSame": "invariato",
+    "first": "Inizio",
+    "firstUnsetTitle": "Rimuovi il brano iniziale",
+    "firstSetTitle": "Imposta come brano iniziale: suona all'inizio del video, sia nell'ordine dell'elenco sia in modo casuale",
+    "firstMark": "Brano iniziale",
+    "up": "Sposta su",
+    "down": "Sposta giù",
+    "shuffleNoOrder": "La riproduzione casuale non usa l'ordine dell'elenco",
+    "remove": "Rimuovi musica",
+    "orderGroup": "Ordine della musica",
+    "listOrder": "Ordine dell'elenco",
+    "shuffle": "Casuale",
+    "shuffleTitle": "Mescola in modo che lo stesso brano non suoni mai due volte di fila. Tutti gli altri brani suonano una volta prima che un brano ritorni",
+    "reshuffle": "Rimescola",
+    "reshuffleTitle": "Mescola di nuovo in un altro ordine",
+    "repeatShuffle": "Se la musica è più corta del video, rimescola e ripeti per coprirlo",
+    "repeatFromStart": "Se la musica è più corta del video, ripeti dal primo brano per coprirlo",
+    "normalize": "Uniforma il volume di ogni brano (tutti a {{lufs}} LUFS)",
+    "normalizeTitle": "Misura il volume (loudness) di ogni brano e li porta tutti a {{lufs}} LUFS. I picchi forti dei brani amplificati vengono limitati per evitare distorsioni",
+    "keepOriginal": "Mantieni audio originale",
+    "keepOriginalMix": "Mantieni audio originale (mixa con la musica)",
+    "keepOriginalTitle": "Include l'audio registrato nel video originale. Se c'è musica, vengono mixati",
+    "originalVolume": "Audio originale",
+    "originalVolumeTitle": "Volume dell'audio registrato nel video originale (100% = invariato)",
+    "musicVolume": "Musica",
+    "resetVolumeTitle": "Doppio clic per 100%",
+    "previewHint": "L'anteprima riproduce solo l'audio originale (la musica è solo nel risultato codificato)",
+    "makingPeaks_one": "Creazione delle forme d'onda musicali… ({{count}} brano)",
+    "makingPeaks_many": "Creazione delle forme d'onda musicali… ({{count}} brani)",
+    "makingPeaks_other": "Creazione delle forme d'onda musicali… ({{count}} brani)",
+    "measuring_one": "Misurazione del volume della musica… ({{count}} brano, qualche secondo se è lungo)",
+    "measuring_many": "Misurazione del volume della musica… ({{count}} brani, qualche secondo per quelli lunghi)",
+    "measuring_other": "Misurazione del volume della musica… ({{count}} brani, qualche secondo per quelli lunghi)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "Suggerito (automatico)",
+        "desc": "Scelto automaticamente per ogni clip: Notte se è scuro, Giornata limpida se si vede il cielo azzurro, altrimenti Standard"
+      },
+      "natural": {
+        "label": "Naturale",
+        "desc": "Mantiene l'aspetto originale con un tocco leggero"
+      },
+      "standard": {
+        "label": "Standard",
+        "desc": "Fa risaltare contrasto e saturazione nelle riprese piatte"
+      },
+      "vivid": {
+        "label": "Vivace",
+        "desc": "Contrasto e saturazione più forti (cieli e boschi più intensi)"
+      },
+      "clear": {
+        "label": "Giornata limpida",
+        "desc": "Cieli azzurri più profondi e intensi e colori più vivaci (per riprese diurne limpide)"
+      },
+      "night": {
+        "label": "Notte",
+        "desc": "Non aumenta la luminosità, per contenere il rumore; solo un po' di contrasto e saturazione"
+      }
+    },
+    "nearIdentity": "Quasi nessuna correzione",
+    "describe": "Contrasto {{contrast}} · Luminosità {{brightness}} · Saturazione {{saturation}}"
+  },
+  "naming": {
+    "name": "Nome del progetto o, se manca, nome del primo file video",
+    "project": "Nome del progetto",
+    "file": "Nome del primo file video (senza estensione)",
+    "date": "Data di ripresa (da un nome file come VID_20261004_…) o la data di oggi",
+    "today": "Data di oggi"
+  },
+  "presets": {
+    "emptyName": "Il nome del preset è vuoto"
+  }
+}

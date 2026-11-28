@@ -1,0 +1,193 @@
+{
+  "panel": {
+    "notAvailable": " — 이 Mac에서 사용 불가",
+    "none": "없음",
+    "method": "방식",
+    "groups": {
+      "encode": "인코딩",
+      "video": "영상 · 음악",
+      "color": "색 보정",
+      "save": "저장",
+      "presets": "프리셋",
+      "system": "이 Mac"
+    },
+    "codecs": {
+      "hevcHw": "H.265 (하드웨어, 빠름)",
+      "h264Hw": "H.264 (하드웨어, 빠름)",
+      "x265": "H.265 (소프트웨어, 느림)",
+      "x264": "H.264 (소프트웨어, 느림)"
+    },
+    "modes": {
+      "auto": "자동 화질",
+      "fixed": "고정 비트레이트",
+      "software": "소프트웨어 2-pass"
+    },
+    "summary": {
+      "sourceRes": "원본 해상도",
+      "sourceFps": "원본 fps",
+      "fade": "페이드 인 {{fadeIn}}초 · 아웃 {{fadeOut}}초"
+    },
+    "encode": {
+      "optAuto": "자동 화질 (하드웨어, 권장)",
+      "optSoftware": "소프트웨어 2-pass (최고 효율, 매우 느림)",
+      "quality": "화질 단계",
+      "autoHelp": "작업 시작 때 영상 몇 군데를 시험 인코딩해(1~2분) 목표 화질(VMAF {{vmaf}})에 맞춥니다. 평균 상한 {{cap}}Mbps.",
+      "codec": "코덱",
+      "bitrate": "영상 비트레이트 (Mbps)",
+      "softwareWarn": "하드웨어보다 약 12배 오래 걸립니다 (1시간 영상이면 수 시간)."
+    },
+    "video": {
+      "resolution": "해상도",
+      "sourceFirst": "원본 (첫 파일)",
+      "res4k": "4K (짧은 변 2160)",
+      "fps": "프레임레이트",
+      "fadeIn": "음악 페이드인 (초)",
+      "fadeInTitle": "영상이 시작할 때 음악 소리를 0에서 서서히 키우는 시간 (0이면 바로 시작)",
+      "fadeOut": "음악 페이드아웃 (초)",
+      "fadeOutTitle": "영상이 끝날 때 음악 소리를 서서히 줄이는 시간 (0이면 바로 끊김)"
+    },
+    "color": {
+      "optAuto": "자동 (클립마다 분석한 고정 보정)",
+      "optLut": "LUT 파일 (.cube)",
+      "style": "스타일",
+      "compare": "스타일 비교…",
+      "compareTitle": "지금 보고 있는 장면을 스타일별로 실제 렌더해 비교",
+      "strength": "강도 {{pct}}%",
+      "autoHelp": "파일마다 밝기 범위·평균·채도를 재서 고정값으로 맞춥니다(대비·밝기·채도, 과보정 한계 있음). 컴파운드 클립은 구성 파일을 함께 반영한 값 하나를 씁니다. 왼쪽 목록에 클립별 보정 값이 나오고, 재생 화면에서 \"보정 미리보기\"로 대략 볼 수 있습니다.",
+      "noLut": "LUT 파일 없음",
+      "pickLut": "LUT 선택…",
+      "lutHelp": "다른 편집·색 보정 프로그램에서 내보낸 3D LUT(.cube)를 모든 클립에 그대로 적용합니다. 미리보기는 지원하지 않으니 인코딩 결과로 확인하세요."
+    },
+    "save": {
+      "askEachTime": "매번 묻기",
+      "change": "변경…",
+      "default": "기본",
+      "defaultTitle": "기본 폴더 (~/Movies/Dadumi)",
+      "nameRule": "파일 이름 규칙",
+      "preview": "→ {{name}} (같은 이름이 있으면 _2, _3…)",
+      "askEachTimeCheck": "매번 저장 위치와 이름 묻기"
+    },
+    "presets": {
+      "saved_other": "{{count}}개 저장됨",
+      "load": "프리셋 불러오기…",
+      "deleteTitle": "선택한 프리셋 삭제",
+      "delete": "삭제",
+      "namePlaceholder": "프리셋 이름",
+      "saveTitle": "현재 출력 설정과 음악 목록을 저장",
+      "save": "저장"
+    },
+    "system": {
+      "applyRecommend": "추천 설정 적용",
+      "applyRecommendTitle": "이 Mac에 맞는 인코딩 방식으로 되돌림",
+      "ffmpegBundled": "앱에 포함됨",
+      "ffmpegSystem": "시스템 설치본 사용 중",
+      "check": "환경 점검…",
+      "checkTitle": "ffmpeg·하드웨어 인코딩·화질 분석·출력 폴더·알림을 실제로 시험"
+    }
+  },
+  "fit": {
+    "unused": "사용 안 함",
+    "cutAt": "{{time}}에서 잘림",
+    "short": "음악이 영상({{video}})보다 {{gap}} 짧아 끝이 무음입니다",
+    "repeatHow": {
+      "shuffle": "바퀴마다 곡을 새로 섞어",
+      "afterFirst": "시작곡 뒤로 목록 순서대로",
+      "fromStart": "처음 곡부터"
+    },
+    "repeatFade_other": "음악이 짧아 {{how}} {{count}}바퀴 반복해 영상 길이({{video}})를 채우고, 영상이 끝나는 지점에서 잘라 끝 {{fade}}초를 서서히 줄입니다",
+    "repeatCut_other": "음악이 짧아 {{how}} {{count}}바퀴 반복해 영상 길이({{video}})를 채우고, 영상이 끝나는 지점에서 잘라냅니다",
+    "longIntro": "음악(합계 {{total}})이 영상({{video}})보다 {{gap}} 길어서, 영상이 끝나는 지점에서 잘립니다.",
+    "longCutFade": "{{n}}번 곡은 {{time}}까지 쓰고 끝 {{fade}}초는 서서히 줄입니다.",
+    "longCut": "{{n}}번 곡은 {{time}}까지 쓰고 바로 끊깁니다.",
+    "longLastFade": "마지막 곡은 끝까지 쓰고 끝 {{fade}}초는 서서히 줄입니다.",
+    "longLast": "마지막 곡은 끝까지 쓰고 바로 끊깁니다.",
+    "longUnused": "{{list}} 곡은 쓰이지 않습니다.",
+    "trackNo": "{{n}}번",
+    "listSep": "·",
+    "longJoin": "{{intro}} {{end}}",
+    "longJoinUnused": "{{intro}} {{end}} {{unused}}",
+    "exact": "음악 길이가 영상과 맞습니다",
+    "exactFade": "음악 길이가 영상과 맞습니다 (끝 {{fade}}초는 서서히 줄임)",
+    "order": "재생 순서: {{seq}}",
+    "orderMore_other": "재생 순서: {{seq}} … (모두 {{count}}곡)"
+  },
+  "music": {
+    "title": "음악",
+    "total": "합계 {{time}}",
+    "none": "없음",
+    "add": "음악 추가",
+    "emptyKeep": "음악이 없으면 원본 영상 소리만 들어갑니다. 파일을 끌어다 놓아도 됩니다.",
+    "emptySilent": "음악이 없으면 무음 영상이 만들어집니다. 파일을 끌어다 놓아도 됩니다.",
+    "missing": " (파일 없음)",
+    "measuringOne": "크기 재는 중…",
+    "gainSame": "그대로",
+    "first": "시작",
+    "firstUnsetTitle": "시작곡 해제",
+    "firstSetTitle": "시작곡으로 정하기: 목록 순서든 무작위든 영상 맨 처음에 이 곡이 나옵니다",
+    "firstMark": "시작곡",
+    "up": "위로",
+    "down": "아래로",
+    "shuffleNoOrder": "무작위 순서에서는 목록 순서를 쓰지 않습니다",
+    "remove": "음악 삭제",
+    "orderGroup": "음악 순서",
+    "listOrder": "목록 순서",
+    "shuffle": "무작위",
+    "shuffleTitle": "같은 곡이 이어지지 않게 섞습니다. 한 곡이 다시 나오기 전에 다른 곡이 모두 한 번씩 나옵니다",
+    "reshuffle": "다시 섞기",
+    "reshuffleTitle": "새 순서로 다시 섞습니다",
+    "repeatShuffle": "음악이 영상보다 짧으면 곡을 다시 섞어 반복해서 채우기",
+    "repeatFromStart": "음악이 영상보다 짧으면 처음 곡부터 반복해서 채우기",
+    "normalize": "곡마다 소리 크기 맞추기 (모두 {{lufs}} LUFS)",
+    "normalizeTitle": "곡마다 소리 크기(라우드니스)를 재서 모두 {{lufs}} LUFS로 맞춥니다. 키운 곡의 큰 소리는 찢어지지 않게 눌러 줍니다",
+    "keepOriginal": "원본 영상 소리 유지",
+    "keepOriginalMix": "원본 영상 소리 유지 (음악과 섞기)",
+    "keepOriginalTitle": "원본 영상에 녹음된 소리를 결과에 넣습니다. 음악이 있으면 함께 섞습니다",
+    "originalVolume": "원본 소리",
+    "originalVolumeTitle": "원본 영상에 녹음된 소리의 크기 (100% = 그대로)",
+    "musicVolume": "음악",
+    "resetVolumeTitle": "두 번 누르면 100%",
+    "previewHint": "미리보기 재생에서는 원본 소리만 들립니다 (음악은 인코딩 결과에만)",
+    "makingPeaks_other": "음악 파형 만드는 중… ({{count}}곡)",
+    "measuring_other": "음악 소리 크기 재는 중… ({{count}}곡, 긴 곡은 몇 초)"
+  },
+  "color": {
+    "styles": {
+      "auto": {
+        "label": "추천 (자동)",
+        "desc": "클립마다 자동으로 고릅니다: 어두우면 야간, 파란 하늘이 보이면 맑은 날, 나머지는 표준"
+      },
+      "natural": {
+        "label": "자연스럽게",
+        "desc": "원본 느낌을 살리고 조금만 다듬기"
+      },
+      "standard": {
+        "label": "표준",
+        "desc": "밋밋한 영상의 대비·채도를 적당히 살리기"
+      },
+      "vivid": {
+        "label": "선명하게",
+        "desc": "대비와 채도를 더 강하게 (하늘·숲이 진해짐)"
+      },
+      "clear": {
+        "label": "맑은 날",
+        "desc": "파란 하늘을 더 깊고 진하게, 다른 색도 생기 있게 (맑은 낮 영상용)"
+      },
+      "night": {
+        "label": "야간",
+        "desc": "밝기를 올리지 않아 노이즈를 억제, 대비·채도만 살짝"
+      }
+    },
+    "nearIdentity": "보정 거의 없음",
+    "describe": "대비 {{contrast}} · 밝기 {{brightness}} · 채도 {{saturation}}"
+  },
+  "naming": {
+    "name": "프로젝트 이름, 없으면 첫 영상 파일 이름",
+    "project": "프로젝트 이름",
+    "file": "첫 영상 파일 이름 (확장자 제외)",
+    "date": "촬영 날짜 (파일명 VID_20261004_… 에서), 없으면 오늘",
+    "today": "오늘 날짜"
+  },
+  "presets": {
+    "emptyName": "프리셋 이름이 비어 있습니다"
+  }
+}

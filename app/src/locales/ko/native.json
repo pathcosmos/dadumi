@@ -1,0 +1,96 @@
+{
+  "menu": {
+    "app": {
+      "about": "Dadumi 정보",
+      "services": "서비스",
+      "hide": "Dadumi 가리기",
+      "hideOthers": "기타 가리기",
+      "showAll": "모두 보기",
+      "quit": "Dadumi 종료"
+    },
+    "file": {
+      "title": "파일",
+      "new": "새 프로젝트",
+      "open": "프로젝트 열기…",
+      "save": "저장",
+      "saveAs": "다른 이름으로 저장…",
+      "addVideo": "영상 파일 추가…",
+      "addMusic": "음악 파일 추가…",
+      "closeWindow": "창 닫기"
+    },
+    "edit": {
+      "title": "편집",
+      "undo": "실행 취소",
+      "redo": "다시 실행",
+      "cut": "오려두기",
+      "copy": "복사하기",
+      "paste": "붙여넣기",
+      "selectAll": "전체 선택 (입력칸)",
+      "split": "재생 위치에서 자르기",
+      "deletePieces": "선택한 조각 삭제",
+      "mergeSelected": "선택한 조각으로 컴파운드 만들기",
+      "mergeAll": "전체를 컴파운드로",
+      "selectPieces": "모든 조각 선택",
+      "clearSelection": "선택 해제"
+    },
+    "playback": {
+      "title": "재생",
+      "play": "재생 / 일시정지",
+      "goStart": "처음으로",
+      "goEnd": "끝으로",
+      "markIn": "범위 시작점",
+      "markOut": "범위 끝점",
+      "cutRange": "범위 잘라내기"
+    },
+    "encode": {
+      "title": "인코딩",
+      "enqueue": "큐에 추가",
+      "queuePause": "인코딩 시작 / 멈춤",
+      "clearFinished": "끝난 작업 정리",
+      "recommend": "이 Mac에 맞는 추천 설정 적용"
+    },
+    "view": {
+      "title": "보기",
+      "fullscreen": "전체 화면",
+      "language": "언어 (Language)",
+      "languageAuto": "자동 (시스템 언어)"
+    },
+    "window": {
+      "title": "윈도우",
+      "minimize": "최소화",
+      "zoom": "확대/축소"
+    },
+    "help": {
+      "title": "도움말",
+      "shortcuts": "단축키와 사용법",
+      "selfCheck": "환경 점검…"
+    }
+  },
+  "error": {
+    "notPartFile": ".part 파일이 아닙니다",
+    "outsideTemp": "임시 폴더 밖의 경로입니다",
+    "parallelMismatch": "나눠 인코딩 단계의 실행 수와 조각 수가 맞지 않습니다",
+    "speedUnmeasurable": "속도를 잴 수 없습니다 (진행 정보 없음)",
+    "noFolder": "폴더가 없습니다",
+    "readThread": "읽기 스레드 오류",
+    "loudnessUnmeasurable": "소리 크기를 잴 수 없습니다",
+    "audioUnreadable": "소리를 읽을 수 없습니다",
+    "noPasses": "실행할 패스가 없습니다",
+    "badTempOutput": "임시 출력 경로가 올바르지 않습니다",
+    "badParallel": "동시 인코딩 설정이 올바르지 않습니다",
+    "renameFailed": "출력 파일 이름 변경 실패: {{error}}",
+    "notWritable": "쓸 수 없습니다: {{error}}",
+    "noEncoder": "인코더가 없습니다",
+    "ffmpegUnrunnable": "ffmpeg를 실행할 수 없습니다",
+    "notProjectFile": "프로젝트 파일(.dadumi)이 아닙니다",
+    "openProject": "프로젝트를 열 수 없습니다: {{error}}",
+    "saveProject": "프로젝트를 저장할 수 없습니다: {{error}}",
+    "outDirPlace": "출력 폴더는 홈 폴더나 외장 드라이브 안이어야 합니다",
+    "outDirCreate": "출력 폴더를 만들 수 없습니다: {{error}}",
+    "fileMissing": "파일이 없습니다 (이동되었거나 삭제됨)",
+    "colorFrame": "색 분석 실패: 프레임을 읽을 수 없습니다",
+    "badName": "잘못된 이름",
+    "frameRender": "프레임을 만들 수 없습니다: {{error}}",
+    "badLanguage": "지원하지 않는 언어입니다: {{pref}}"
+  }
+}
