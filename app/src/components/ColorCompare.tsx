@@ -12,7 +12,7 @@ type Choice = ColorStyle | "none";
  * 하나를 누르면 그 스타일을 프로젝트에 적용한다.
  */
 export function ColorCompare({
-  clipName, path, time, stats, strength, current, onPick, onClose, clipOverride, onClearOverride, selectionCount, isCompound,
+  clipName, path, time, stats, strength, current, onPick, onClose, clipOverride, onClearOverride, selectionCount, isCompound, perClip,
 }: {
   clipName: string;
   path: string;
@@ -29,15 +29,19 @@ export function ColorCompare({
   selectionCount: number;
   /** 지금 보는 곳이 컴파운드면 "이 컴파운드"에 적용 (구성원 모두 같은 값) */
   isCompound: boolean;
+  /** 클립별 스타일을 고를 수 있는지 (클립마다 따로일 때). 아니면 프로젝트 설정에만 적용 */
+  perClip: boolean;
   onClose: () => void;
 }) {
   const [imgs, setImgs] = useState<Record<string, string>>({});
   const unit = isCompound ? "이 컴파운드" : "이 파일";
   // 여러 클립의 조각을 선택하고 열었다면 그 선택 모두에 적용하는 것을 기본으로
-  const [target, setTarget] = useState<CompareTarget>(() =>
+  const [picked, setTarget] = useState<CompareTarget>(() =>
     selectionCount > 1 ? "selection" : localStorage.getItem("compareTarget") === "project" ? "project" : "clip",
   );
-  useEffect(() => { if (target !== "selection") localStorage.setItem("compareTarget", target); }, [target]);
+  // 하나로 합치기에서는 늘 프로젝트 설정에 적용 (고른 대상은 기억해 두고 클립마다 따로에서 다시 쓴다)
+  const target: CompareTarget = perClip ? picked : "project";
+  useEffect(() => { if (perClip && picked !== "selection") localStorage.setItem("compareTarget", picked); }, [picked, perClip]);
   const selected = target === "clip" ? clipOverride ?? current : current;
   const [err, setErr] = useState<string | null>(null);
   const options: { id: Choice; label: string; desc: string }[] = [{ id: "none", label: "원본", desc: "보정 없음" }, ...COLOR_STYLES];
@@ -74,6 +78,14 @@ export function ColorCompare({
           <span className="small dim">{clipName} · 원본 {formatTime(time)} · 강도 {Math.round(strength * 100)}% · 실제 인코딩과 같은 필터로 렌더</span>
           <button onClick={onClose} aria-label="닫기">×</button>
         </div>
+        {!perClip ? (
+          <div className="cmptarget">
+            <span className="small dim">적용 대상: 전체 (프로젝트 설정) — 영상 1편에는 색 스타일 하나를 씁니다. 클립별 스타일은 결과 방식이 '클립마다 따로'일 때 고를 수 있습니다</span>
+            {clipOverride && clipOverride !== "none" && (
+              <button onClick={onClearOverride} title={`예전에 ${unit}에 따로 정한 스타일을 지우고 프로젝트 설정을 따릅니다`}>{unit}의 예전 지정 해제</button>
+            )}
+          </div>
+        ) : (
         <div className="cmptarget">
           <span className="small dim">적용 대상</span>
           <button className={target === "clip" ? "on" : ""} onClick={() => setTarget("clip")}>{unit}만</button>
@@ -88,6 +100,7 @@ export function ColorCompare({
           )}
           <span className="small dim">{clipOverride ? `${unit}는 개별 지정됨` : `${unit}는 프로젝트 설정을 따름`}</span>
         </div>
+        )}
         {err && <div className="small err-text" style={{ padding: "0 10px" }}>{err}</div>}
         <div className="cmpgrid">
           {options.map((o) => {

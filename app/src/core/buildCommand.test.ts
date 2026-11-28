@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildCommand, moovReserve, outputFps, resolveSegments } from "./buildCommand";
 import { DEFAULT_OUTPUT, type Project } from "./project";
+import { layoutMusic } from "./musicLayout";
+import * as E from "./editor";
 
 const base = (): Project => ({
   clips: [
@@ -194,3 +196,26 @@ describe("buildCommand", () => {
   });
 });
 
+
+describe("음악 무작위 순서", () => {
+  const proj = (seed?: number): Project => ({
+    ...base(),
+    music: [1, 2, 3, 4].map((i) => ({ path: `/m${i}.mp3`, duration: 7 })),
+    output: { ...DEFAULT_OUTPUT, path: "/out.mp4", musicRepeat: true, ...(seed !== undefined ? { musicShuffle: seed } : {}) },
+  });
+  const inputs = (p: Project) => {
+    const { args } = buildCommand(p);
+    return args.flatMap((a, i) => (a === "-i" && args[i + 1].startsWith("/m") ? [args[i + 1]] : []));
+  };
+  it("seed가 있으면 섞은 순서로 음악 입력을 넣는다 (타임라인 배치와 같은 순서)", () => {
+    const want = layoutMusic([7, 7, 7, 7], 45, true, 99).placements.map((x) => `/m${x.index + 1}.mp3`);
+    expect(inputs(proj(99))).toEqual(want);
+    expect(inputs(proj(99))).toEqual(inputs(proj(99)));
+    expect(inputs(proj()).slice(0, 4)).toEqual(["/m1.mp3", "/m2.mp3", "/m3.mp3", "/m4.mp3"]);
+  });
+  it("설정에서 무작위를 켰을 때만 출력에 seed가 들어간다", () => {
+    const clips = E.addClip([], { path: "/a.mp4", duration: 10 }, "a");
+    expect(E.resolveOutput({ ...E.DEFAULT_SETTINGS, musicSeed: 5 }, clips, "/o.mp4").musicShuffle).toBeUndefined();
+    expect(E.resolveOutput({ ...E.DEFAULT_SETTINGS, musicShuffle: true, musicSeed: 5 }, clips, "/o.mp4").musicShuffle).toBe(5);
+  });
+});

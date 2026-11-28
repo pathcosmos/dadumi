@@ -141,7 +141,7 @@ function encoderArgs(o: OutputSettings, warnings: string[], pass?: { n: 1 | 2; l
 
 /** 음악 배치: 순서대로 깔고, 반복 채우기면 모자란 만큼 처음 곡부터 다시 (입력으로 넣을 곡 순서) */
 export function musicSequence(p: Project, totalDuration: number) {
-  const music = layoutMusic(p.music.map((m) => m.duration), totalDuration, p.output.musicRepeat ?? false);
+  const music = layoutMusic(p.music.map((m) => m.duration), totalDuration, p.output.musicRepeat ?? false, p.output.musicShuffle);
   const seq = p.music.length ? (music.placements.length ? music.placements.map((x) => p.music[x.index]) : p.music) : [];
   return { seq, silence: music.silence };
 }

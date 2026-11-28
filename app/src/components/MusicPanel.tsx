@@ -17,11 +17,14 @@ export function musicFit(
   videoTotal: number,
   repeat: boolean,
   fadeOut: number,
+  /** 있으면 무작위 순서 */
+  seed?: number,
 ) {
   const layout = layoutMusic(
     music.map((m) => m.duration),
     videoTotal,
     repeat,
+    seed,
   );
   const total = musicTotal(music);
   const used = new Set(layout.placements.map((p) => p.index));
@@ -40,7 +43,7 @@ export function musicFit(
     text = `음악이 영상(${formatTime(videoTotal)})보다 ${formatTime(layout.silence)} 짧아 끝이 무음입니다`;
   } else if (rounds > 0) {
     kind = "repeat";
-    text = `음악이 짧아 처음 곡부터 ${rounds + 1}바퀴 반복해 영상 길이(${formatTime(videoTotal)})를 채우고, 영상이 끝나는 지점에서 잘라${fadeOut > 0 ? ` 끝 ${fadeOut}초를 서서히 줄입니다` : "냅니다"}`;
+    text = `음악이 짧아 ${seed === undefined ? "처음 곡부터" : "바퀴마다 곡을 새로 섞어"} ${rounds + 1}바퀴 반복해 영상 길이(${formatTime(videoTotal)})를 채우고, 영상이 끝나는 지점에서 잘라${fadeOut > 0 ? ` 끝 ${fadeOut}초를 서서히 줄입니다` : "냅니다"}`;
   } else if (total > videoTotal + 0.05) {
     kind = "long";
     const unused = music
@@ -60,11 +63,16 @@ export function musicFit(
     kind = "exact";
     text = `음악 길이가 영상과 맞습니다${fadeOut > 0 ? ` (끝 ${fadeOut}초는 서서히 줄임)` : ""}`;
   }
-  return { kind, text, marks };
+  // 무작위일 때 실제로 나오는 순서 (목록 번호, 길면 앞부분만)
+  const SHOW = 12;
+  const seq = layout.placements.map((p) => p.index + 1);
+  const order = seed === undefined || !seq.length ? "" : `재생 순서: ${seq.slice(0, SHOW).join(" → ")}${seq.length > SHOW ? ` … (모두 ${seq.length}곡)` : ""}`;
+  return { kind, text, marks, order };
 }
 
 export function MusicPanel({
   music, videoTotal, onAdd, onRemove, onMove, busy, missing, repeat, onRepeatChange, fadeOut, audio, onAudioChange, peaksReady, loudness = {},
+  shuffle, seed, onShuffleChange, onReshuffle,
 }: {
   music: MusicItem[];
   videoTotal: number;
@@ -83,9 +91,15 @@ export function MusicPanel({
   peaksReady?: number;
   /** 곡 경로 → 잰 소리 크기(LUFS) */
   loudness?: Record<string, number>;
+  /** 무작위 순서 */
+  shuffle: boolean;
+  seed: number;
+  onShuffleChange: (v: boolean) => void;
+  /** 새 순서로 다시 섞기 */
+  onReshuffle: () => void;
 }) {
   const total = musicTotal(music);
-  const fit = musicFit(music, videoTotal, repeat, fadeOut);
+  const fit = musicFit(music, videoTotal, repeat, fadeOut, shuffle ? seed : undefined);
   const keep = audio.originalAudio === "keep";
   const norm = audio.musicNormalize;
   const pct = (v: number) => `${Math.round(v * 100)}%`;
@@ -117,8 +131,8 @@ export function MusicPanel({
               {missing.has(m.path) && <span className="missing"> (파일 없음)</span>}
             </span>
             <span className="mono dim small">{formatTime(m.duration)}</span>
-            <button onClick={() => onMove(m.id, -1)} disabled={i === 0} aria-label="위로" title="위로">↑</button>
-            <button onClick={() => onMove(m.id, 1)} disabled={i === music.length - 1} aria-label="아래로" title="아래로">↓</button>
+            <button onClick={() => onMove(m.id, -1)} disabled={shuffle || i === 0} aria-label="위로" title={shuffle ? "무작위 순서에서는 목록 순서를 쓰지 않습니다" : "위로"}>↑</button>
+            <button onClick={() => onMove(m.id, 1)} disabled={shuffle || i === music.length - 1} aria-label="아래로" title={shuffle ? "무작위 순서에서는 목록 순서를 쓰지 않습니다" : "아래로"}>↓</button>
             <button onClick={() => onRemove(m.id)} aria-label="음악 삭제" title="음악 삭제">×</button>
           </div>
           {(fit.marks[i] || (norm && loudText(m.path))) && (
@@ -129,10 +143,22 @@ export function MusicPanel({
           )}
         </div>
       ))}
+      {music.length > 1 && (
+        <div className="morder small">
+          <div className="outmode-btns" role="radiogroup" aria-label="음악 순서">
+            <button role="radio" aria-checked={!shuffle} className={!shuffle ? "on" : ""} onClick={() => onShuffleChange(false)}>목록 순서</button>
+            <button role="radio" aria-checked={shuffle} className={shuffle ? "on" : ""} onClick={() => onShuffleChange(true)} title="같은 곡이 이어지지 않게 섞습니다. 한 곡이 다시 나오기 전에 다른 곡이 모두 한 번씩 나옵니다">
+              무작위
+            </button>
+            {shuffle && <button onClick={onReshuffle} title="새 순서로 다시 섞습니다">다시 섞기</button>}
+          </div>
+          {fit.order && <div className="dim mono">{fit.order}</div>}
+        </div>
+      )}
       {music.length > 0 && (
         <label className="small check">
           <input type="checkbox" checked={repeat} onChange={(e) => onRepeatChange(e.target.checked)} />
-          음악이 영상보다 짧으면 처음 곡부터 반복해서 채우기
+          음악이 영상보다 짧으면 {shuffle && music.length > 1 ? "곡을 다시 섞어" : "처음 곡부터"} 반복해서 채우기
         </label>
       )}
       {music.length > 0 && (

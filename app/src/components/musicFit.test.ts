@@ -20,6 +20,17 @@ describe("음악 길이 안내", () => {
     expect(musicFit(m(60), 150, true, 3).kind).toBe("repeat");
     expect(musicFit(m(60), 150, true, 3).text).toContain("3바퀴 반복");
     expect(musicFit(m(60), 150, false, 3).kind).toBe("short");
-    expect(musicFit([], 150, true, 3)).toEqual({ kind: "none", text: "", marks: {} });
+    expect(musicFit([], 150, true, 3)).toEqual({ kind: "none", text: "", marks: {}, order: "" });
+  });
+});
+
+describe("음악 무작위 순서 안내", () => {
+  it("재생 순서를 보여 주고, 목록 순서일 때는 없다", () => {
+    expect(musicFit(m(100, 100, 100), 250, true, 3).order).toBe("");
+    const f = musicFit(m(100, 100, 100), 250, true, 3, 5);
+    expect(f.order).toMatch(/^재생 순서: [1-3] → [1-3] → [1-3]$/);
+  });
+  it("반복할 때는 바퀴마다 새로 섞는다고 알린다", () => {
+    expect(musicFit(m(60, 40), 230, true, 3, 5).text).toContain("바퀴마다 곡을 새로 섞어");
   });
 });

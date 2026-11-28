@@ -59,6 +59,8 @@ export interface OutputSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 처음 곡부터 반복해서 채운다 (false면 남는 부분은 무음) */
   musicRepeat?: boolean;
+  /** 있으면 음악을 이 seed로 섞은 순서로 깐다 (같은 곡이 이어지지 않게, 바퀴마다 모든 곡 한 번씩) */
+  musicShuffle?: number;
   /** 원본 영상의 소리: drop(빼기, 기본) / keep(유지 — 음악이 있으면 섞는다) */
   originalAudio?: "drop" | "keep";
   /** 원본 소리 크기 (1 = 그대로) */

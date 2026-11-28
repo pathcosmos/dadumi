@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import type { QueueRunner } from "../core/runner";
-import type { Queue } from "../core/queue";
+import { originLabel, type Queue } from "../core/queue";
 import { estimatedBytes, formatBytes, formatDuration, learnedSpeed, projectDuration, remainingSec } from "../core/eta";
 
 const STATUS: Record<string, string> = { queued: "대기", running: "진행 중", done: "완료", failed: "실패", cancelled: "취소됨" };
@@ -63,6 +63,7 @@ export function QueuePanel({ runner, queue, paused, onTogglePause }: { runner: Q
               {j.status === "running" && j.phase !== "analyzing" && ` ${Math.round(j.ratio * 100)}%`}
             </span>
             {j.status === "running" && j.phase !== "analyzing" && <progress value={j.ratio} max={1} />}
+            {originLabel(j.origin) && <div className="small dim note">{originLabel(j.origin)}</div>}
             {(j.status === "queued" || j.status === "running") && (
               <div className="small dim note">
                 영상 {formatDuration(projectDuration(j.project))} · 남은 약 {formatDuration(left)} · 예상 {size.upTo ? "최대 " : ""}{formatBytes(size.bytes)}

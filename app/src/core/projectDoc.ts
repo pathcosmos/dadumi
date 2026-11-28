@@ -1,4 +1,4 @@
-import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type UiSettings } from "./editor";
+import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type OutputMode, type UiSettings } from "./editor";
 import type { ClipColorStyle, ColorStats } from "./color";
 
 const CLIP_STYLES: string[] = ["auto", "natural", "standard", "vivid", "clear", "night", "none"];
@@ -21,10 +21,12 @@ export interface ProjectDoc {
   clips: EditorClip[];
   music: MusicItem[];
   settings: UiSettings;
+  /** 결과 방식 (없던 예전 파일은 합치기) */
+  mode: OutputMode;
 }
 
-export function makeDoc(name: string, clips: EditorClip[], music: MusicItem[], settings: UiSettings): ProjectDoc {
-  return { app: "Dadumi", version: 1, name, clips, music, settings };
+export function makeDoc(name: string, clips: EditorClip[], music: MusicItem[], settings: UiSettings, mode: OutputMode = "join"): ProjectDoc {
+  return { app: "Dadumi", version: 1, name, clips, music, settings, mode };
 }
 
 export const serializeProject = (d: ProjectDoc) => JSON.stringify(d, null, 2);
@@ -75,7 +77,7 @@ export function parseProject(text: string): ProjectDoc {
       duration: m.duration as number,
     }));
   const settings = { ...DEFAULT_SETTINGS, ...(typeof v.settings === "object" && v.settings ? (v.settings as Partial<UiSettings>) : {}) };
-  return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings);
+  return makeDoc(isStr(v.name) ? v.name : "제목 없음", clips, music, settings, v.mode === "each" ? "each" : "join");
 }
 
 /** "/a/b/여행.dadumi" → "여행" (예전 .minicut도) */

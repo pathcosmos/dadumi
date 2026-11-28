@@ -245,3 +245,8 @@ button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; f
 .checkfix { display: flex; gap: 10px; align-items: center; justify-content: space-between; margin: 0 14px 8px; padding: 8px 10px; background: #2a2620; border-radius: 6px; }
 .checkfoot { display: flex; gap: 8px; align-items: center; padding: 8px 14px 12px; border-top: 1px solid #2c3039; }
 .checkfoot .mono { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.outmode { padding: 6px 10px 8px; border-bottom: 1px solid #2a2e38; display: grid; gap: 4px; }
+.outmode-btns { display: flex; gap: 4px; }
+.outmode-btns button { flex: 1; }
+.outmode-btns button.on { background: #3b6fe0; border-color: #4f84f5; }
+.morder { display: grid; gap: 4px; margin: 4px 0; }

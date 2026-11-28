@@ -29,6 +29,12 @@ export interface EditorClip {
 
 export type Clips = EditorClip[];
 
+/**
+ * 결과 방식: join = 타임라인 전체를 영상 1편으로 (색 스타일은 프로젝트 설정 하나),
+ * each = 클립(파일 또는 컴파운드)마다 영상 1편 (클립별 색 스타일과 추천).
+ */
+export type OutputMode = "join" | "each";
+
 export const MIN_SEGMENT = 0.1;
 const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
@@ -227,6 +233,10 @@ export interface UiSettings {
   musicFadeOutSec: number;
   /** 음악이 영상보다 짧으면 반복해서 채우기 */
   musicRepeat: boolean;
+  /** 음악을 무작위 순서로 (같은 곡이 이어지지 않게) */
+  musicShuffle: boolean;
+  /** 무작위 순서를 정하는 값 ("다시 섞기"로 바꾼다). 저장해 두어 미리보기와 결과가 같다 */
+  musicSeed: number;
   /** 원본 영상의 소리: drop(빼기) / keep(유지, 음악이 있으면 섞기) */
   originalAudio: "drop" | "keep";
   /** 원본 소리 크기 0~2 (1 = 그대로) */
@@ -258,6 +268,8 @@ export const DEFAULT_SETTINGS: UiSettings = {
   musicFadeInSec: 0,
   musicFadeOutSec: 3,
   musicRepeat: true,
+  musicShuffle: false,
+  musicSeed: 1,
   originalAudio: "drop",
   originalVolume: 1,
   musicVolume: 1,
@@ -305,6 +317,7 @@ export function resolveOutput(s: UiSettings, clips: Clips, path: string): Output
     musicFadeInSec: s.musicFadeInSec ?? 0,
     musicFadeOutSec: s.musicFadeOutSec,
     musicRepeat: s.musicRepeat ?? true,
+    ...(s.musicShuffle ? { musicShuffle: (s.musicSeed ?? 1) >>> 0 } : {}),
     ...((s.originalAudio ?? "drop") === "keep" ? { originalAudio: "keep" as const, originalVolume: s.originalVolume ?? 1 } : {}),
     ...((s.musicVolume ?? 1) !== 1 ? { musicVolume: s.musicVolume } : {}),
     ...(s.musicNormalize ? { musicNormalize: true } : {}),

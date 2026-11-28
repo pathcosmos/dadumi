@@ -1,4 +1,4 @@
-import { formatTime, type Clips, type EditorClip } from "../core/editor";
+import { formatTime, type Clips, type EditorClip, type OutputMode } from "../core/editor";
 import { COLOR_STYLES, type ClipColorStyle } from "../core/color";
 import { unitName, units } from "../core/compound";
 
@@ -9,9 +9,12 @@ const pieces = (c: EditorClip) => Math.max(1, c.segments.length);
  * 타임라인의 클립 목록: 파일 하나 또는 컴파운드 하나가 한 줄. 순서, 빼기, 원래대로, 원본 없음 → 다시 연결.
  * 컴파운드는 인코딩을 위해 하나로 확정한 클립이라 풀지 않는다.
  * 편집은 타임라인에서 한다.
+ * 클립이 둘 이상이면 결과 방식(하나로 합치기 / 클립마다 따로)을 고른다. 클립별 색 스타일은 클립마다 따로일 때만 고를 수 있고,
+ * 합치기에서는 "보정 없음"만 클립별로 남긴다 (예전에 따로 정한 스타일은 보여 주고 지울 수 있게).
  */
 export function ClipList({
   clips, onFocus, onAdd, onRemove, onMove, onReset, onClearAll, busy, missing, onRelink, colorInfo, colorMode, onClipStyle,
+  outputMode, perClip, onOutputMode,
 }: {
   clips: Clips;
   onFocus: (id: string) => void;
@@ -28,6 +31,11 @@ export function ClipList({
   colorMode: "none" | "auto" | "lut";
   /** 색 스타일 지정 (undefined = 프로젝트 설정 따름). 컴파운드 구성원 id를 주면 컴파운드 전체에 */
   onClipStyle: (id: string, style: ClipColorStyle | undefined) => void;
+  /** 고른 결과 방식 */
+  outputMode: OutputMode;
+  /** 클립별 색 스타일을 고를 수 있는지 (실제로 클립마다 따로일 때) */
+  perClip: boolean;
+  onOutputMode: (m: OutputMode) => void;
 }) {
   const us = units(clips);
   const shared = (path: string) => clips.filter((c) => c.path === path).length > 1;
@@ -40,6 +48,23 @@ export function ClipList({
           <button onClick={onAdd} disabled={busy}>{busy ? "읽는 중…" : "파일 추가"}</button>
         </span>
       </div>
+      {us.length > 1 && (
+        <div className="outmode">
+          <div className="outmode-btns" role="radiogroup" aria-label="결과 방식">
+            <button role="radio" aria-checked={outputMode === "join"} className={outputMode === "join" ? "on" : ""} onClick={() => onOutputMode("join")}>
+              하나로 합치기
+            </button>
+            <button role="radio" aria-checked={outputMode === "each"} className={outputMode === "each" ? "on" : ""} onClick={() => onOutputMode("each")}>
+              클립마다 따로 ({us.length})
+            </button>
+          </div>
+          <div className="small dim">
+            {outputMode === "join"
+              ? "타임라인 전체를 영상 1편으로 만듭니다. 색 스타일은 출력 설정의 스타일 하나를 씁니다."
+              : `클립마다 영상 1편씩, 작업 ${us.length}개를 만듭니다. 클립별로 색 스타일을 고르거나 추천을 쓸 수 있습니다.`}
+          </div>
+        </div>
+      )}
       {clips.length === 0 && <p className="empty">영상 파일을 여기로 끌어다 놓거나 "파일 추가"를 누르세요. 넣은 순서대로 타임라인에 이어 붙습니다.</p>}
       {us.map((u, ui) => {
         const members = clips.slice(u.first, u.last + 1);
@@ -89,10 +114,19 @@ export function ClipList({
                   aria-label={`${unitName(clips, u)} 색 스타일`}
                   value={head.colorStyle ?? ""}
                   onChange={(e) => onClipStyle(head.id, (e.target.value || undefined) as ClipColorStyle | undefined)}
-                  title={isComp ? "이 컴파운드 전체에 색 스타일 하나를 씁니다" : "이 파일에만 다른 색 스타일을 쓰려면 고르세요"}
+                  title={
+                    !perClip
+                      ? "하나로 합치기에서는 출력 설정의 색 스타일 하나를 씁니다. 이 클립만 보정하지 않으려면 '보정 없음'을 고르세요"
+                      : isComp ? "이 컴파운드 전체에 색 스타일 하나를 씁니다" : "이 파일에만 다른 색 스타일을 쓰려면 고르세요"
+                  }
                 >
                   <option value="">색: 프로젝트 설정 따름</option>
-                  {colorMode === "auto" && COLOR_STYLES.map((x) => <option key={x.id} value={x.id}>색: {x.label} ({isComp ? "이 컴파운드" : "이 파일"})</option>)}
+                  {colorMode === "auto" &&
+                    COLOR_STYLES.filter((x) => perClip || x.id === head.colorStyle).map((x) => (
+                      <option key={x.id} value={x.id}>
+                        색: {x.label} ({isComp ? "이 컴파운드" : "이 파일"}{perClip ? "" : " · 예전에 따로 정함"})
+                      </option>
+                    ))}
                   <option value="none">색: 보정 없음 ({isComp ? "이 컴파운드" : "이 파일"})</option>
                 </select>
               </div>
