@@ -121,7 +121,10 @@ cd app && pnpm vitest run
 cd app/src-tauri && cargo test
 ```
 
-**이 Mac에서의 정상 결과 (2026-11-28):** vitest 25개 파일 중 18개 통과·7개 건너뜀, 테스트 185개 통과·9개 건너뜀. cargo 23개 통과.
+새로 받은 저장소에서는 `cargo test` 전에 `pnpm bundle:ffmpeg`(또는 `pnpm build:app`)를 한 번 한다.
+`src-tauri/resources/`가 없으면 빌드 스크립트가 "resource path `resources/lib` doesn't exist"로 실패한다.
+
+**이 Mac에서의 정상 결과 (2026-11-28):** vitest 25개 파일 중 18개 통과·7개 건너뜀, 테스트 187개 통과·9개 건너뜀. cargo 23개 통과.
 
 - 몇몇 테스트는 PATH의 `ffmpeg`로 실제 인코딩을 한다 (`parallel.test.ts`의 동시 인코딩·59.94fps 이음새, `e2e-music`, `e2e-audio`).
   **ffmpeg가 없거나 VideoToolbox HEVC가 없으면 건너뛰어 통과처럼 보인다.** 건너뜀 수가 9보다 많으면 2절의 ffmpeg 확인부터 한다.
@@ -179,10 +182,11 @@ open --env DADUMI_SMOKE_DIR=<시험 출력 폴더> app/src-tauri/target/release/
 | 값 | 하는 일 |
 |---|---|
 | `h264` | H.264 하드웨어 출력 80초: 직접 측정 경로로 방식을 고른 뒤 둘로 나눠 / 한 번에 |
-| `long` | 지금 프로젝트 전체를 한 번에 / 나눠서 (같은 시점의 예상 시간으로). 첫 작업 인코딩 60초째에 80초 작업 두 개(HEVC, H.264)를 큐에 넣음 |
+| `long` | (색 분석이 끝난 뒤) 지금 프로젝트 전체를 한 번에 / 나눠서 (같은 시점의 예상 시간으로). 첫 작업 인코딩 60초째에 80초 작업 두 개(HEVC, H.264)를 큐에 넣음 |
 | `cancel` | 80초 한 번에 인코딩을 15초째 취소하고 이어서 성공하는 작업, 3회 |
 | `plan` | 기기 측정이 끝나기를 기다렸다가 지금 프로젝트 전체로 방식만 고른다 (인코딩 없음) |
 | `writes` | 출력 폴더 쓰기 시험 20번 (시험 파일이 남는지 확인용) |
+| `relearn` | 지금 프로젝트 전체를 한 번에만 인코딩해 작업 기록을 남긴 뒤 같은 조건으로 방식을 다시 고른다 (기록이 직접 잰 값보다 우선하는지, encode-optimization-plan.md 14절) |
 
 ```bash
 DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<기록 파일> app/src-tauri/target/release/bundle/macos/Dadumi.app/Contents/MacOS/dadumi
@@ -210,7 +214,7 @@ DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<�
 - [ ] `xcode-select -p` 경로가 나온다
 - [ ] `node -v`, `pnpm -v`, `cargo -V`, `python3 -V`, `ffmpeg -version`, `gh auth status`
 - [ ] `ffmpeg -encoders`에 `hevc_videotoolbox`, `-filters`에 `libvmaf`
-- [ ] `cd app && pnpm install && pnpm vitest run` — 185 통과, 건너뜀 9
+- [ ] `cd app && pnpm install && pnpm vitest run` — 187 통과, 건너뜀 9
 - [ ] `cd app/src-tauri && cargo test` — 23 통과
 - [ ] `pnpm build:app` 후 앱을 열어 환경 점검이 모두 통과하고 기기 프로필이 잡힌다
 - [ ] (필요하면) 배포용 LGPL ffmpeg로 빌드해 `verify-ffmpeg.sh` 통과

@@ -132,7 +132,8 @@ def main():
     ap.add_argument("--force", action="store_true")
     a = ap.parse_args()
 
-    if not a.force and sh("pgrep", "-f", "Dadumi.app/Contents/Resources/bin/ffmpeg"):
+    # 실행 파일이 앱의 ffmpeg인 프로세스만 (--ffmpeg로 같은 경로를 넘긴 이 스크립트·caffeinate 자신은 빼려고 줄 앞에 고정)
+    if not a.force and sh("pgrep", "-f", "^[^ ]*Dadumi.app/Contents/Resources/bin/ffmpeg"):
         sys.exit("Dadumi가 인코딩 중입니다. 끝난 뒤 다시 실행하세요 (--force로 무시).")
     ffprobe = os.path.join(os.path.dirname(a.ffmpeg), "ffprobe") if os.sep in a.ffmpeg else "ffprobe"
     meta = json.loads(sh(ffprobe, "-v", "error", "-select_streams", "v:0", "-show_entries",

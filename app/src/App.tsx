@@ -27,7 +27,7 @@ import { canCompoundAll, deletePieces, locate, makeCompound, moveUnit, normalize
 import { QueuePanel } from "./components/QueuePanel";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
-import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, needsReprobe, PROBE_WARMUP, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
+import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
@@ -688,6 +688,8 @@ export default function App() {
    * - cancel: 80초 한 번에 인코딩을 15초째 취소하고 이어서 성공하는 작업, 3회
    * - writes: 출력 폴더 쓰기 시험 20번
    * - plan: 기기 측정이 끝나기를 기다렸다가 지금 프로젝트 전체로 방식만 고른다 (인코딩 없음)
+   * - relearn: 지금 프로젝트 전체를 한 번에만 인코딩해 작업 기록을 남긴 뒤, 같은 조건으로 방식을 다시 고른다
+   *   (기록한 한 번에 속도가 직접 잰 값보다 우선하는지, 14절)
    */
   const smokeScenario = async (scen: string, dir: string) => {
     const log = (o: unknown) => invoke("smoke_log", { line: `${new Date().toISOString()} ${typeof o === "string" ? o : JSON.stringify(o)}` }).catch(() => undefined);
@@ -701,6 +703,10 @@ export default function App() {
         if (j?.status === "running" && j.encodeStartedAt && Date.now() - j.encodeStartedAt > sec * 1000) return true;
         await sleep(300);
       }
+    };
+    // 색 분석이 끝나기 전후로 색 보정과 조건 키(맑은 날 여부)가 달라지므로, 모든 클립의 색 통계가 생길 때까지 기다린다 (최대 2분)
+    const waitColor = async () => {
+      for (let i = 0; i < 240 && !live().makeProject(clips, `${dir}/x.mp4`).clips.every((c) => c.colorStats); i++) await sleep(500);
     };
     const choose = async (label: string, p: Project) => {
       const t = Date.now();
@@ -733,7 +739,30 @@ export default function App() {
         for (let i = 0; i < 240 && !live().profileOk(); i++) await sleep(500);
         await log(`profile ${live().profileOk() ? "ok" : "없음"} ${localStorage.getItem("deviceProfile")}`);
         await choose("plan", live().makeProject(clips, `${dir}/plan.mp4`));
+      } else if (scen === "relearn") {
+        for (let i = 0; i < 240 && !live().profileOk(); i++) await sleep(500);
+        await waitColor();
+        const p = live().makeProject(clips, `${dir}/relearn-single.mp4`);
+        await log({ key: cacheKey(p) });
+        const r = await choose("relearn-1", p);
+        const one = r?.plan?.options.find((x) => x.id === "single");
+        const analysis = learnedSpeed(live().queue).analysis;
+        const speed = one ? projectDuration(p) / Math.max(1, one.estSec - (p.output.autoQuality ? analysis : 0)) : undefined;
+        await runner.add(one ? applyOption(p, one) : p, "relearn-single", speed, cacheKey(p));
+        await runner.setPaused(false);
+        for (;;) {
+          const j = job("relearn-single");
+          if (j && (j.status === "done" || j.status === "failed")) {
+            await log({ job: j.name, status: j.status, encodeSec: j.encodeStartedAt && j.finishedAt ? (j.finishedAt - j.encodeStartedAt) / 1000 : null, speed: j.encodeStartedAt && j.finishedAt ? +(projectDuration(j.project) / ((j.finishedAt - j.encodeStartedAt) / 1000)).toFixed(3) : null });
+            break;
+          }
+          await sleep(1000);
+        }
+        await sleep(3000); // 끝난 작업의 속도를 기억하는 effect가 돈 뒤
+        await log({ book: load<SpeedBook>("speedBook", {})[cacheKey(p)] });
+        await choose("relearn-2", live().makeProject(clips, `${dir}/relearn-2.mp4`));
       } else if (scen === "long") {
+        await waitColor();
         const p = live().makeProject(clips, `${dir}/long-single.mp4`);
         const r = await choose("long", p);
         const dur = projectDuration(p);
@@ -915,18 +944,19 @@ export default function App() {
     const splittable = canSplit(o) && dur >= 60;
     const prof = o.codec === "hevc_videotoolbox" ? currentProfile(now) : null;
     let why = "";
+    const source = speedSource({ busy, reprobe: !!reprobe[key], hasProfile: !!prof, known: speeds, splittable, duration: dur });
     try {
-      if (!busy && (reprobe[key] || (!prof && !speeds[1]))) {
-        // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐을 때
+      if (source === "probe") {
+        // 직접 잰다: 프로필이 없거나, 지난번 예상이 실제와 많이 달랐거나, 나눠 인코딩의 실제 값이 없는 긴 작업일 때
         setNotice("이 Mac에서 인코딩 속도를 재는 중… (10~20초, 시험 인코딩 파일은 남기지 않음)");
         const counts = splittable ? [prof ? Math.max(2, suggestedSplit(prof)) : 2] : [];
         const got = await runner.whileMeasuring(() => measure(project, measurer, now, counts));
-        Object.assign(speeds, got);
-        localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: { ...(book[key] ?? {}), ...got } }));
+        Object.assign(speeds, mergeProbe(speeds, got));
+        localStorage.setItem("speedBook", JSON.stringify({ ...book, [key]: mergeProbe(freshEntries(book[key], now), got) }));
         const { [key]: _done, ...rest } = reprobe;
         localStorage.setItem("speedReprobe", JSON.stringify(rest));
         why = "직접 잰 값";
-      } else if (prof && (!speeds[1] || (splittable && !Object.keys(speeds).some((n) => Number(n) >= 2)))) {
+      } else if (source === "model" && prof) {
         // 기기 프로필로 계산. 인코딩이 돌고 있지 않으면 이 원본의 디코딩·읽기 속도를 짧게 확인해 반영한다
         const cond: Parameters<typeof modelSpeeds>[1] = { outPx: o.width * o.height * fpsOf(o) };
         const at = probeAt(project, 0.5, 4);
