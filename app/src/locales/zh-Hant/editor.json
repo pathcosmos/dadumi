@@ -121,7 +121,7 @@
     "range": "範圍 {{a}}→{{b}}",
     "markIn": "起點 {{time}}",
     "trackTime": "時間",
-    "scrubTip": "按一下或按住拖移來移動",
+    "scrubTip": "按一下或按住拖移來移動 · ⌥ 拖移：細微移動 · ⌘ 拖移：不吸附 · 雙指左右滑動：小幅移動",
     "trackVideo": "影片",
     "videoTrack": "影片軌道",
     "pieceAria": "區段 {{n}}：{{name}} {{start}}–{{end}}",

@@ -150,7 +150,7 @@
     "originalVolumeTitle": "Lautstärke des im Originalvideo aufgenommenen Tons (100 % = unverändert)",
     "musicVolume": "Musik",
     "resetVolumeTitle": "Doppelklicken für 100 %",
-    "previewHint": "Die Vorschau-Wiedergabe spielt nur den Originalton (Musik ist nur im codierten Ergebnis enthalten)",
+    "previewHint": "Die Vorschau spielt Originalton und Musik ebenfalls zusammen in dieser Lautstärke ab",
     "makingPeaks_one": "Musik-Wellenformen werden erstellt … ({{count}} Titel)",
     "makingPeaks_other": "Musik-Wellenformen werden erstellt … ({{count}} Titel)",
     "measuring_one": "Lautheit der Musik wird gemessen … ({{count}} Titel, bei langen Titeln einige Sekunden)",

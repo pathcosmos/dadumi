@@ -146,7 +146,7 @@
     "originalVolumeTitle": "Volume suara yang terekam di video asli (100% = tidak berubah)",
     "musicVolume": "Musik",
     "resetVolumeTitle": "Klik dua kali untuk 100%",
-    "previewHint": "Pemutaran pratinjau hanya memutar suara asli (musik hanya ada di hasil enkode)",
+    "previewHint": "Pratinjau juga memutar suara asli dan musik bersama dengan tingkat ini",
     "makingPeaks_other": "Membuat gelombang musik… ({{count}} lagu)",
     "measuring_other": "Mengukur kenyaringan musik… ({{count}} lagu, beberapa detik untuk lagu panjang)"
   },

@@ -150,7 +150,7 @@
     "originalVolumeTitle": "Volume of the sound recorded in the original video (100% = unchanged)",
     "musicVolume": "Music",
     "resetVolumeTitle": "Double-click for 100%",
-    "previewHint": "Preview playback only plays the original sound (music is only in the encoded result)",
+    "previewHint": "Preview playback also plays the original sound and music together at these levels",
     "makingPeaks_one": "Making music waveforms… ({{count}} song)",
     "makingPeaks_other": "Making music waveforms… ({{count}} songs)",
     "measuring_one": "Measuring music loudness… ({{count}} song, a few seconds for long songs)",

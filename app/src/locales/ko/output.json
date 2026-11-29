@@ -146,7 +146,7 @@
     "originalVolumeTitle": "원본 영상에 녹음된 소리의 크기 (100% = 그대로)",
     "musicVolume": "음악",
     "resetVolumeTitle": "두 번 누르면 100%",
-    "previewHint": "미리보기 재생에서는 원본 소리만 들립니다 (음악은 인코딩 결과에만)",
+    "previewHint": "미리보기 재생에서도 이 크기로 원본 소리와 음악을 함께 들려줍니다",
     "makingPeaks_other": "음악 파형 만드는 중… ({{count}}곡)",
     "measuring_other": "음악 소리 크기 재는 중… ({{count}}곡, 긴 곡은 몇 초)"
   },

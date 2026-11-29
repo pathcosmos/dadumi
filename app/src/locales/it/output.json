@@ -154,7 +154,7 @@
     "originalVolumeTitle": "Volume dell'audio registrato nel video originale (100% = invariato)",
     "musicVolume": "Musica",
     "resetVolumeTitle": "Doppio clic per 100%",
-    "previewHint": "L'anteprima riproduce solo l'audio originale (la musica è solo nel risultato codificato)",
+    "previewHint": "Anche l’anteprima riproduce insieme l’audio originale e la musica a questi livelli",
     "makingPeaks_one": "Creazione delle forme d'onda musicali… ({{count}} brano)",
     "makingPeaks_many": "Creazione delle forme d'onda musicali… ({{count}} brani)",
     "makingPeaks_other": "Creazione delle forme d'onda musicali… ({{count}} brani)",

@@ -127,7 +127,7 @@
     "range": "range {{a}}→{{b}}",
     "markIn": "in point {{time}}",
     "trackTime": "Time",
-    "scrubTip": "Click or drag to move",
+    "scrubTip": "Click or drag to move · ⌥-drag: fine · ⌘-drag: no snapping · two-finger swipe: nudge",
     "trackVideo": "Video",
     "videoTrack": "Video track",
     "pieceAria": "Piece {{n}}: {{name}} {{start}}–{{end}}",

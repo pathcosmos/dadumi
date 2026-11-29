@@ -121,7 +121,7 @@
     "range": "범위 {{a}}→{{b}}",
     "markIn": "시작점 {{time}}",
     "trackTime": "시간",
-    "scrubTip": "클릭하거나 누른 채 끌어서 이동",
+    "scrubTip": "클릭하거나 누른 채 끌어서 이동 · ⌥ 끌기: 세밀하게 · ⌘ 끌기: 경계에 붙지 않음 · 두 손가락 좌우 쓸기: 조금씩 이동",
     "trackVideo": "영상",
     "videoTrack": "영상 트랙",
     "pieceAria": "조각 {{n}}: {{name}} {{start}}~{{end}}",

@@ -146,7 +146,7 @@
     "originalVolumeTitle": "原始影片中錄製的聲音音量（100% = 不變）",
     "musicVolume": "音樂",
     "resetVolumeTitle": "按兩下即恢復為 100%",
-    "previewHint": "預覽播放時只會聽到原始聲音（音樂只會出現在編碼結果中）",
+    "previewHint": "預覽播放時也會以此音量同時播放原始聲音與音樂",
     "makingPeaks_other": "正在製作音樂波形…（{{count}} 首）",
     "measuring_other": "正在測量音樂響度…（{{count}} 首，較長的歌曲需要幾秒）"
   },

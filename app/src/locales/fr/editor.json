@@ -133,7 +133,7 @@
     "range": "plage {{a}}→{{b}}",
     "markIn": "point d'entrée {{time}}",
     "trackTime": "Temps",
-    "scrubTip": "Cliquez ou faites glisser pour vous déplacer",
+    "scrubTip": "Cliquez ou faites glisser pour vous déplacer · ⌥-glisser : précis · ⌘-glisser : sans magnétisme · balayage à deux doigts : petit pas",
     "trackVideo": "Vidéo",
     "videoTrack": "Piste vidéo",
     "pieceAria": "Segment {{n}} : {{name}} {{start}}–{{end}}",

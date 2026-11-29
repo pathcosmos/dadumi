@@ -146,7 +146,7 @@
     "originalVolumeTitle": "Âm lượng của âm thanh đã ghi trong video gốc (100% = giữ nguyên)",
     "musicVolume": "Nhạc",
     "resetVolumeTitle": "Bấm đúp để về 100%",
-    "previewHint": "Khi xem trước chỉ nghe được âm thanh gốc (nhạc chỉ có trong kết quả mã hóa)",
+    "previewHint": "Bản xem trước cũng phát âm thanh gốc và nhạc cùng lúc ở mức âm lượng này",
     "makingPeaks_other": "Đang tạo dạng sóng nhạc… ({{count}} bài)",
     "measuring_other": "Đang đo độ to của nhạc… ({{count}} bài, bài dài mất vài giây)"
   },

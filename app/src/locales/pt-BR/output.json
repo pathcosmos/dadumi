@@ -154,7 +154,7 @@
     "originalVolumeTitle": "Volume do som gravado no vídeo original (100% = inalterado)",
     "musicVolume": "Música",
     "resetVolumeTitle": "Clique duas vezes para 100%",
-    "previewHint": "A pré-visualização toca só o som original (a música só está no resultado codificado)",
+    "previewHint": "A prévia também toca o som original e a música juntos nesses volumes",
     "makingPeaks_one": "Criando as formas de onda da música… ({{count}} música)",
     "makingPeaks_many": "Criando as formas de onda da música… ({{count}} músicas)",
     "makingPeaks_other": "Criando as formas de onda da música… ({{count}} músicas)",

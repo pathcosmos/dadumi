@@ -121,7 +121,7 @@
     "range": "rentang {{a}}→{{b}}",
     "markIn": "titik awal {{time}}",
     "trackTime": "Waktu",
-    "scrubTip": "Klik atau seret untuk berpindah",
+    "scrubTip": "Klik atau seret untuk berpindah · seret dengan ⌥: halus · seret dengan ⌘: tanpa menempel · usap dua jari: geser sedikit",
     "trackVideo": "Video",
     "videoTrack": "Trek video",
     "pieceAria": "Potongan {{n}}: {{name}} {{start}}–{{end}}",
