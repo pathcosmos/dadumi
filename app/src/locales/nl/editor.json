@@ -127,7 +127,7 @@
     "range": "bereik {{a}}→{{b}}",
     "markIn": "beginpunt {{time}}",
     "trackTime": "Tijd",
-    "scrubTip": "Klik of sleep om te verplaatsen",
+    "scrubTip": "Klik of sleep om te verplaatsen · ⌥-slepen: fijn · ⌘-slepen: niet uitlijnen · vegen met twee vingers: kleine stapjes",
     "trackVideo": "Video",
     "videoTrack": "Videospoor",
     "pieceAria": "Fragment {{n}}: {{name}} {{start}}–{{end}}",

@@ -146,7 +146,7 @@
     "originalVolumeTitle": "元のビデオに録音された音声の音量（100% = そのまま）",
     "musicVolume": "音楽",
     "resetVolumeTitle": "ダブルクリックで100%",
-    "previewHint": "プレビュー再生では元の音声だけが聞こえます（音楽はエンコード結果にのみ入ります）",
+    "previewHint": "プレビュー再生でも、この音量で元の音と音楽を一緒に再生します",
     "makingPeaks_other": "音楽の波形を作成中…（{{count}}曲）",
     "measuring_other": "音楽のラウドネスを測定中…（{{count}}曲、長い曲は数秒）"
   },

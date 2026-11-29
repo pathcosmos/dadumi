@@ -133,7 +133,7 @@
     "range": "intervalo {{a}}→{{b}}",
     "markIn": "ponto de entrada {{time}}",
     "trackTime": "Tempo",
-    "scrubTip": "Clique ou arraste para mover",
+    "scrubTip": "Clique ou arraste para mover · ⌥ + arrastar: preciso · ⌘ + arrastar: sem encaixe · deslizar com dois dedos: aos poucos",
     "trackVideo": "Vídeo",
     "videoTrack": "Faixa de vídeo",
     "pieceAria": "Trecho {{n}}: {{name}} {{start}}–{{end}}",

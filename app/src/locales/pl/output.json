@@ -158,7 +158,7 @@
     "originalVolumeTitle": "Głośność dźwięku nagranego w oryginalnym wideo (100% = bez zmian)",
     "musicVolume": "Muzyka",
     "resetVolumeTitle": "Kliknij dwukrotnie, aby ustawić 100%",
-    "previewHint": "Podczas podglądu słychać tylko oryginalny dźwięk (muzyka jest tylko w zakodowanym wyniku)",
+    "previewHint": "Podgląd również odtwarza dźwięk oryginalny i muzykę razem z tą głośnością",
     "makingPeaks_one": "Tworzenie przebiegów fali muzyki… ({{count}} utwór)",
     "makingPeaks_few": "Tworzenie przebiegów fali muzyki… ({{count}} utwory)",
     "makingPeaks_many": "Tworzenie przebiegów fali muzyki… ({{count}} utworów)",

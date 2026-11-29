@@ -127,7 +127,7 @@
     "range": "Bereich {{a}}→{{b}}",
     "markIn": "Startpunkt {{time}}",
     "trackTime": "Zeit",
-    "scrubTip": "Klicken oder ziehen zum Bewegen",
+    "scrubTip": "Klicken oder ziehen zum Bewegen · ⌥-Ziehen: fein · ⌘-Ziehen: ohne Einrasten · Wischen mit zwei Fingern: schrittweise",
     "trackVideo": "Video",
     "videoTrack": "Videospur",
     "pieceAria": "Segment {{n}}: {{name}} {{start}}–{{end}}",

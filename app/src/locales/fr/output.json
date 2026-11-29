@@ -154,7 +154,7 @@
     "originalVolumeTitle": "Volume du son enregistré dans la vidéo originale (100 % = inchangé)",
     "musicVolume": "Musique",
     "resetVolumeTitle": "Double-cliquez pour 100 %",
-    "previewHint": "La lecture de l'aperçu ne joue que le son original (la musique n'est présente que dans le résultat encodé)",
+    "previewHint": "L’aperçu lit aussi le son d’origine et la musique ensemble à ces niveaux",
     "makingPeaks_one": "Création des formes d'onde… ({{count}} morceau)",
     "makingPeaks_many": "Création des formes d'onde… ({{count}} morceaux)",
     "makingPeaks_other": "Création des formes d'onde… ({{count}} morceaux)",

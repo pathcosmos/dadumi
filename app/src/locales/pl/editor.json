@@ -139,7 +139,7 @@
     "range": "zakres {{a}}→{{b}}",
     "markIn": "punkt początkowy {{time}}",
     "trackTime": "Czas",
-    "scrubTip": "Kliknij lub przeciągnij, aby przesunąć",
+    "scrubTip": "Kliknij lub przeciągnij, aby przesunąć · przeciąganie z ⌥: dokładnie · przeciąganie z ⌘: bez przyciągania · przesunięcie dwoma palcami: po trochu",
     "trackVideo": "Wideo",
     "videoTrack": "Ścieżka wideo",
     "pieceAria": "Fragment {{n}}: {{name}} {{start}}–{{end}}",

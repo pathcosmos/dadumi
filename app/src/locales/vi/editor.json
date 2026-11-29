@@ -121,7 +121,7 @@
     "range": "khoảng {{a}}→{{b}}",
     "markIn": "điểm đầu {{time}}",
     "trackTime": "Thời gian",
-    "scrubTip": "Bấm hoặc kéo để di chuyển",
+    "scrubTip": "Bấm hoặc kéo để di chuyển · kéo với ⌥: chính xác · kéo với ⌘: không bám · vuốt hai ngón: dịch từng chút",
     "trackVideo": "Video",
     "videoTrack": "Rãnh video",
     "pieceAria": "Đoạn {{n}}: {{name}} {{start}}–{{end}}",

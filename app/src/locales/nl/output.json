@@ -150,7 +150,7 @@
     "originalVolumeTitle": "Volume van het in de originele video opgenomen geluid (100% = ongewijzigd)",
     "musicVolume": "Muziek",
     "resetVolumeTitle": "Dubbelklik voor 100%",
-    "previewHint": "De voorvertoning speelt alleen het originele geluid af (muziek zit alleen in het geëncodeerde resultaat)",
+    "previewHint": "De voorvertoning speelt het originele geluid en de muziek ook samen af op dit niveau",
     "makingPeaks_one": "Golfvormen van muziek maken… ({{count}} nummer)",
     "makingPeaks_other": "Golfvormen van muziek maken… ({{count}} nummers)",
     "measuring_one": "Luidheid van muziek meten… ({{count}} nummer, enkele seconden voor lange nummers)",

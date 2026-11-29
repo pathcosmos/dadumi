@@ -6,7 +6,7 @@ import { isPermissionGranted, requestPermission, sendNotification } from "@tauri
 import { fileNameFromRule, uniquePath } from "./core/naming";
 import { listen } from "@tauri-apps/api/event";
 import * as E from "./core/editor";
-import { buildCommand } from "./core/buildCommand";
+import { buildCommand, normalizeGainDb } from "./core/buildCommand";
 import { QueueRunner } from "./core/runner";
 import { tauriBackend } from "./core/tauriBackend";
 import { recommend, type SystemInfo } from "./core/recommend";
@@ -241,6 +241,15 @@ export default function App() {
 
   // 음악 크기 맞추기: 곡마다 소리 크기(LUFS)를 한 번 재서 저장해 둔다. 켰을 때만 잰다
   const [loudness, setLoudness] = useState<Record<string, number>>(() => load("loudness", {}));
+  // 미리보기 재생의 소리 크기: 인코딩과 같은 원본·음악 크기와 곡마다 크기 맞추기
+  const previewMix = useMemo(
+    () => ({
+      originalVolume: settings.originalVolume ?? 1,
+      musicVolume: settings.musicVolume ?? 1,
+      gainDb: settings.musicNormalize ? Object.fromEntries(Object.entries(loudness).map(([k, v]) => [k, normalizeGainDb(v)])) : {},
+    }),
+    [settings.originalVolume, settings.musicVolume, settings.musicNormalize, loudness],
+  );
   useEffect(() => localStorage.setItem("loudness", JSON.stringify(loudness)), [loudness]);
   const [loudBusy, setLoudBusy] = useState<string | null>(null);
   const [loudFailed, setLoudFailed] = useState<Set<string>>(new Set());
@@ -1307,6 +1316,7 @@ export default function App() {
           musicFadeOut={settings.musicFadeOutSec}
           peaks={peaks}
           keepOriginal={(settings.originalAudio ?? "drop") === "keep"}
+          audioMix={previewMix}
           missing={missing}
           seek={editorSeek}
           onSplit={(t) => setClips((cs) => splitAt(cs, t))}
