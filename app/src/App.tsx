@@ -33,6 +33,7 @@ import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, m
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
+import { THUMB_STEP, type ThumbSet } from "./core/thumbs";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import { useTranslation } from "react-i18next";
@@ -129,6 +130,10 @@ export default function App() {
   // 음악 파형: 곡마다 한 번 뽑아 저장해 둔다 (137분 곡도 몇 초)
   const [peaks, setPeaks] = useState<Record<string, Uint8Array>>({});
   const peaksBusy = useRef(false);
+  const [thumbs, setThumbs] = useState<Record<string, ThumbSet | null>>({});
+  const thumbsBusy = useRef(false);
+  /** 썸네일 하나가 끝날 때마다 올려서 다음 파일로 넘어가게 한다 */
+  const [thumbTick, setThumbTick] = useState(0);
   const peakKey = (m: { path: string; duration: number }) => `wave2:${m.path}:${Math.round(m.duration)}`;
   // 타임라인 편집기: 이동 요청과 메뉴에서 부르는 동작
   const [editorSeek, setEditorSeek] = useState<{ time: number; nonce: number } | null>(null);
@@ -336,6 +341,19 @@ export default function App() {
       .catch(() => colorFailed.current.add(next.path))
       .finally(() => setAnalyzing(null));
   }, [clips, colorCache, missing, analyzing]);
+
+  // 필름스트립 썸네일: 아직 없는 파일을 하나씩 백그라운드로 (키프레임만 읽어서 2초마다 하나, 결과는 앱 캐시에 남는다)
+  useEffect(() => {
+    if (thumbsBusy.current) return;
+    const next = clips.find((c) => !(c.path in thumbs) && !missing.has(c.path));
+    if (!next) return;
+    thumbsBusy.current = true;
+    void invoke<ThumbSet>("video_thumbs", { path: next.path, step: THUMB_STEP })
+      .then((set) => setThumbs((m) => ({ ...m, [next.path]: set })))
+      // 실패하면 다시 시도하지 않는다 (그 파일은 썸네일 없이 색 막대로)
+      .catch(() => setThumbs((m) => ({ ...m, [next.path]: null })))
+      .finally(() => { thumbsBusy.current = false; setThumbTick((n) => n + 1); });
+  }, [clips, thumbs, missing, thumbTick]);
 
   const applyDoc = useCallback((doc: ProjectDoc, path: string | null, snapshot: string | null) => {
     const seeded = Object.fromEntries(doc.clips.filter((c) => c.colorStats).map((c) => [c.path, c.colorStats!]));
@@ -1315,6 +1333,7 @@ export default function App() {
           musicFadeIn={settings.musicFadeInSec ?? 0}
           musicFadeOut={settings.musicFadeOutSec}
           peaks={peaks}
+          thumbs={thumbs}
           keepOriginal={(settings.originalAudio ?? "drop") === "keep"}
           audioMix={previewMix}
           missing={missing}
