@@ -359,7 +359,7 @@ docs/               설계·개선 계획, 배포·공개 점검, 런타임 의�
 
 ## 라이선스와 고지
 
-- Dadumi 코드의 라이선스는 아직 정하지 않았습니다.
+- Dadumi 코드는 [MIT 라이선스](LICENSE)입니다.
 - 앱에 함께 들어가는 FFmpeg는 별도 프로그램으로 실행됩니다. 배포용 빌드는 **LGPL** ffmpeg이며, 라이선스 전문과 빌드 정보(`Contents/Resources/licenses/`)를 함께 넣습니다. 로컬 개발용 빌드의 Homebrew ffmpeg는 x264·x265를 포함한 **GPLv3**라 배포에 쓰지 않습니다.
 - Dadumi는 Blackmagic Design 및 DaVinci Resolve와 관련이 없습니다.
 

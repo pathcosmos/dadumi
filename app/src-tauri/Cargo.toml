@@ -3,6 +3,7 @@ name = "dadumi"
 version = "0.1.1"
 description = "Dadumi (다듬이) - lightweight video editor for macOS"
 authors = ["pathcosmos"]
+license = "MIT"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
