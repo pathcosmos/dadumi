@@ -56,6 +56,10 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 - Click a piece to select it, `Shift`/`⌘`-click to select several, right-click for a menu.
 - Undo / Redo (`⌘Z` / `⇧⌘Z`).
 
+![Timeline filmstrip and position preview](docs/images/timeline-preview.jpg)
+
+> The video track shows a filmstrip with the scene at each spot of each piece (the two files of compound 1), with the music track and its waveform below. The scene and time (13:50.74) under the mouse pointer appear right above the timeline
+
 ### 2. Music — replace or mix the original sound, fitted to length
 
 ![Music panel and timeline](docs/images/music.jpg)
