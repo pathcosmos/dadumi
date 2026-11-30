@@ -120,7 +120,7 @@
 
 ### LGPL 배포 의무 (GitHub 릴리스·App Store 공통) [일반, 법률 검토 아님]
 - 라이선스 전문 동봉: 앱의 `Contents/Resources/licenses/LICENSE.md` (자동으로 들어감)
-- 소스 제공: `BUILDINFO.txt`의 공식 소스 URL·SHA-256과 `build-ffmpeg.sh`로 같은 바이너리를 다시 만들 수 있음. 저장소가 비공개인 동안은 릴리스에 소스 tarball을 함께 올리거나 요청 시 제공하는 방식 필요
+- 소스 제공: `BUILDINFO.txt`의 공식 소스 URL·SHA-256과 `build-ffmpeg.sh`로 같은 바이너리를 다시 만들 수 있음. 저장소가 공개(2026-11-30)라 빌드 스크립트와 릴리스 `ffmpeg-9.0.2-1`을 누구나 받을 수 있다
 - FFmpeg를 수정하지 않았고, 별도 실행 파일로 호출하므로 Dadumi 코드 자체에는 LGPL 의무가 없음
 - 앱 정보나 README에 "FFmpeg(LGPL)를 사용" 표기 권장
 

@@ -10,7 +10,7 @@
 - **Apple Silicon(arm64) Mac만** 된다. 번들 ffmpeg가 arm64 전용이고 Intel 빌드는 없다.
 - 로컬 개발용 빌드는 Homebrew ffmpeg(GPL)를 복사해 넣으므로 **빌드한 Mac의 macOS 버전 이상에서만** 돈다.
   배포용 빌드(LGPL ffmpeg)는 macOS 13 이상.
-- 저장소는 **비공개**(`pathcosmos/dadumi`)다. 공개로 바꾸지 않는다.
+- 저장소는 **공개**(`pathcosmos/dadumi`, 2026-11-30 공개 전환)다. 커밋에 넣는 내용(경로·주소·개인 정보)은 공개된다고 보고 쓴다.
 - 저장소에 없는 것 (`.gitignore`):
   - `sample-mov/` — 개인 촬영 원본(이 Mac에서 8.9GB). 필요하면 직접 옮긴다. 외부 서비스에 올리지 않는다.
   - `app/src-tauri/resources/` — 번들 ffmpeg. 빌드 때 만든다 (3절).
@@ -45,7 +45,7 @@ brew install node pnpm rust python ffmpeg gh
 | Rust (rustc / cargo) | 1.98.1 (Homebrew) | Tauri 백엔드, `cargo test`. rustup으로 설치해도 된다 |
 | Python | 3.15.2 | `scripts/*.py` (번들, 측정) |
 | ffmpeg | 9.0.2 (Homebrew) | 로컬 개발용 번들, ffmpeg가 필요한 테스트, 측정 스크립트 |
-| GitHub CLI | 2.102.0 | 비공개 저장소 받기, 배포용 ffmpeg 릴리스 받기 |
+| GitHub CLI | 2.102.0 | PR·릴리스 관리, 배포용 ffmpeg 릴리스 받기 |
 
 - Homebrew ffmpeg에는 `libvmaf`, `hevc_videotoolbox`가 들어 있어야 한다 (자동 화질 분석과 하드웨어 인코딩). 확인:
 
