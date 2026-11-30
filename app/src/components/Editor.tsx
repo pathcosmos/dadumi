@@ -46,6 +46,8 @@ function moveTo(v: HTMLVideoElement, source: number, fast: boolean, force: boole
 /** 메뉴(재생/편집)에서 부르는 동작 */
 export interface EditorHandle {
   togglePlay(): void;
+  /** 재생 중이면 멈춘다 (음악 목록에서 곡을 들을 때) */
+  pause(): void;
   split(): void;
   deleteSelected(): void;
   mergeSelected(): void;
@@ -93,6 +95,8 @@ export interface EditorProps {
   colorMode: "none" | "auto" | "lut";
   /** 색 스타일 비교 창 열기 */
   onCompareColor: () => void;
+  /** 재생을 시작하거나 멈출 때 (음악 목록 미리듣기를 멈추게) */
+  onPlayingChange?: (playing: boolean) => void;
 }
 
 type Trim = { i: number; edge: "start" | "end"; x0: number; delta: number };
@@ -395,6 +399,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   useEffect(() => {
     if (!playing) syncMusicRef.current(tRef.current, false);
   }, [playing]);
+  const onPlayingChange = props.onPlayingChange;
+  useEffect(() => onPlayingChange?.(playing), [playing, onPlayingChange]);
 
   // 원본 소리: 음악만 쓰는 설정이면 끄고, 섞으면 출력 설정의 원본 크기로
   useEffect(() => {
@@ -410,6 +416,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
 
   const actions: EditorHandle = {
     togglePlay,
+    pause: () => { if (video.current && !video.current.paused) video.current.pause(); },
     split: () => { video.current?.pause(); onSplit(tRef.current); },
     deleteSelected: () => {
       const keys = pickedKeys();
@@ -449,6 +456,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   actionsRef.current = actions;
   useImperativeHandle(ref, () => ({
     togglePlay: () => actionsRef.current.togglePlay(),
+    pause: () => actionsRef.current.pause(),
     split: () => actionsRef.current.split(),
     deleteSelected: () => actionsRef.current.deleteSelected(),
     mergeSelected: () => actionsRef.current.mergeSelected(),

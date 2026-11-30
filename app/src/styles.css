@@ -290,3 +290,14 @@ button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; f
 .tl-peek img { display: block; height: 90px; width: auto; max-width: 160px; object-fit: contain; border-radius: 3px; background: #000; }
 .tl-peek span { font-size: 11px; color: #e8ebf2; font-variant-numeric: tabular-nums; }
 .tl-peek.bare { padding: 1px 5px; }
+/* 음악 목록 미리듣기 */
+.track button.listen { width: 24px; padding: 0; font-size: 10px; }
+.music .cutlisten { font-size: 10px; padding: 0 6px; border-radius: 6px; background: #f1b44c22; color: #f5cd84; border-color: #f1b44c55; }
+.music .cutlisten.on { background: #f1b44c55; }
+.listenbar { display: flex; align-items: center; gap: 6px; margin: 2px 10px 4px 24px; }
+.lbar { position: relative; flex: 1; height: 22px; border-radius: 4px; background: #9b7dff1a; cursor: pointer; overflow: hidden; }
+.lbar .wave { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.lbar .wave path { fill: #9b7dff88; }
+.lbar .lplayed { position: absolute; top: 0; bottom: 0; left: 0; background: #9b7dff44; pointer-events: none; }
+.lbar .lhead { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
+.lbar .lcut { position: absolute; top: 0; bottom: 0; right: 0; margin-left: 0; border-left: 2px solid #f1b44c; background: #0007; pointer-events: none; }
