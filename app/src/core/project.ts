@@ -60,6 +60,14 @@ export type VideoCodec = "h264_videotoolbox" | "hevc_videotoolbox" | "libx264" |
 /** none: 보정 없음 / auto: 파일마다 분석한 고정 보정 / lut: 지정한 .cube LUT 적용 */
 export type ColorMode = "none" | "auto" | "lut";
 
+/** 프레임레이트 식으로 받는 모양: 정수 또는 정수/정수 (ffprobe의 r_frame_rate, 예: "60000/1001") */
+const FPS_EXPR = /^[1-9]\d{0,6}(\/[1-9]\d{0,6})?$/;
+/**
+ * 프레임레이트 식이 숫자 모양일 때만 돌려준다. 이 값은 ffmpeg 필터 그래프(`fps=…`)에 그대로 들어가므로,
+ * 프로젝트 파일 등에서 온 다른 문자열(`,`나 `;`로 필터를 덧붙이는 것)은 버린다.
+ */
+export const safeFpsExpr = (e: unknown): string | undefined => (typeof e === "string" && FPS_EXPR.test(e) ? e : undefined);
+
 export interface OutputSettings {
   path: string;
   width: number;

@@ -212,23 +212,23 @@ security find-identity -v -p codesigning
 APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
 ```
 
-Distribution builds work the same way (give `APPLE_SIGNING_IDENTITY=<SHA-1>` to both `bundle-ffmpeg.py --prebuilt` and `tauri build`).
+Distribution builds work the same way (`APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release`).
 An Apple Development certificate is for development on your own Mac. To distribute to other people you need a Developer ID certificate and notarization ([docs/distribution.md](docs/distribution.md)).
 Check: `codesign -dvv app/src-tauri/target/release/bundle/macos/Dadumi.app` should show `Authority=Apple Development: …` and a `TeamIdentifier`.
 
-**Distribution build (macOS 13 or later, LGPL ffmpeg)**: add the `dadumi-ffmpeg-<version>-lgpl-arm64.tar.gz` made by the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`) and build the app. The checked file is in the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1); verify it with the `.sha256` next to the archive.
+**Distribution build (macOS 13 or later, LGPL ffmpeg)**: build the app and dmg for a GitHub release with one command.
 
 ```bash
-gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi
+pnpm build:release
 ```
 
-```bash
-python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
-```
+What `scripts/build-release.py` does:
+- Downloads the LGPL ffmpeg from the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1), verifies it with its `.sha256`, and adds it. The file comes from the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`). To use a file you already have, pass `--prebuilt <tar.gz>`.
+- Builds the app and dmg in `app/src-tauri/target/dist/release/bundle/`, apart from dev builds. It does not overwrite a running dev build, and it puts the dev ffmpeg (`src-tauri/resources`) back when it is done.
+- Checks that the bundle signature is intact, that ffmpeg is LGPL and uses only system libraries, that the minimum macOS is 13, and that the licenses are included. If any check fails, it lists the problems and exits with an error.
 
-```bash
-pnpm tauri build --bundles app
-```
+Without a certificate, the whole bundle gets an ad-hoc signature (`signingIdentity: "-"` in `tauri.conf.json`). Because it is not notarized, people who download it must click **System Settings > Privacy & Security > Open Anyway** once.
+Do not distribute an app built with `pnpm build:app` (local dev, GPL).
 
 The LGPL build has no x264 or x265, so the "Software 2-pass" mode is hidden. The default mode (hardware HEVC auto quality) is not affected.
 

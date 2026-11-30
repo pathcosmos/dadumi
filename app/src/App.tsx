@@ -174,7 +174,7 @@ export default function App() {
   const editor = useRef<EditorHandle>(null);
   /** 가운데 미리보기가 재생 중인지 (음악 목록 미리듣기와 동시에 소리 나지 않게) */
   const [editorPlaying, setEditorPlaying] = useState(false);
-  const [settings, setSettings] = useState<E.UiSettings>(() => ({ ...E.DEFAULT_SETTINGS, ...load("settings", {}) }));
+  const [settings, setSettings] = useState<E.UiSettings>(() => E.sanitizeSettings(load("settings", {})));
   const [presets, setPresets] = useState<Preset[]>(() => parsePresets(localStorage.getItem("presets")));
   // 큐는 넣는다고 바로 시작하지 않는다: "인코딩 시작"을 눌러야 진행하고, 다 끝나면 다시 멈춘다
   const [paused, setPaused] = useState(true);
@@ -1457,7 +1457,7 @@ export default function App() {
               onSavePreset={(name) => { setPresets((l) => savePreset(l, { name, settings, music })); setNotice(t("notice.presetSaved", { name: name.trim() })); }}
               onLoadPreset={(name) => {
                 const p = presets.find((x) => x.name === name);
-                if (p) { setSettings({ ...E.DEFAULT_SETTINGS, ...p.settings }); setMusic(p.music); }
+                if (p) { setSettings(E.sanitizeSettings(p.settings)); setMusic(p.music); }
               }}
               onDeletePreset={(name) => setPresets((l) => deletePreset(l, name))}
             />

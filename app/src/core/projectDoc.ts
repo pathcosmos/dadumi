@@ -1,4 +1,5 @@
-import { basename, DEFAULT_SETTINGS, type EditorClip, type MusicItem, type OutputMode, type UiSettings } from "./editor";
+import { basename, sanitizeSettings, type EditorClip, type MusicItem, type OutputMode, type UiSettings } from "./editor";
+import { safeFpsExpr } from "./project";
 import type { ClipColorStyle, ColorStats } from "./color";
 import { nsT } from "../i18n";
 
@@ -38,6 +39,8 @@ export const serializeProject = (d: ProjectDoc) => JSON.stringify(d, null, 2);
 
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 const isStr = (x: unknown): x is string => typeof x === "string";
+/** 원본 경로는 절대 경로만 받는다 (ffmpeg에 입력으로 넘기므로 "http:"·"concat:" 같은 프로토콜 주소는 버린다) */
+const isAbsPath = (x: unknown): x is string => isStr(x) && x.startsWith("/");
 const isColorStats = (x: unknown): x is ColorStats =>
   !!x && typeof x === "object" && ["lo", "hi", "avg", "sat"].every((k) => isNum((x as Record<string, unknown>)[k]));
 
@@ -53,7 +56,7 @@ export function parseProject(text: string): ProjectDoc {
   if (v.version !== 1) throw new Error(t("project.badVersion", { version: String(v.version) }));
   if (!Array.isArray(v.clips) || !Array.isArray(v.music)) throw new Error(t("project.noLists"));
   const clips: EditorClip[] = v.clips.map((c: Record<string, unknown>, i: number) => {
-    if (!isStr(c.path) || !isNum(c.duration) || !Array.isArray(c.segments)) throw new Error(t("project.badClip", { index: i + 1 }));
+    if (!isAbsPath(c.path) || !isNum(c.duration) || !Array.isArray(c.segments)) throw new Error(t("project.badClip", { index: i + 1 }));
     const segments = (c.segments as Record<string, unknown>[])
       .filter((s) => isNum(s.start) && isNum(s.end) && (s.end as number) > (s.start as number))
       .map((s) => ({ start: s.start as number, end: s.end as number }));
@@ -68,7 +71,7 @@ export function parseProject(text: string): ProjectDoc {
       ...(isStr(c.sar) && c.sar ? { sar: c.sar } : {}),
       ...(isNum(c.rotation) ? { rotation: c.rotation } : {}),
       ...(isNum(c.fps) ? { fps: c.fps } : {}),
-      ...(isStr(c.fpsExpr) ? { fpsExpr: c.fpsExpr } : {}),
+      ...(safeFpsExpr(c.fpsExpr) ? { fpsExpr: c.fpsExpr as string } : {}),
       ...(isColorStats(c.colorStats) ? { colorStats: c.colorStats } : {}),
       ...(isStr(c.compound) && c.compound ? { compound: c.compound } : {}),
       ...(typeof c.hasAudio === "boolean" ? { hasAudio: c.hasAudio } : {}),
@@ -77,7 +80,7 @@ export function parseProject(text: string): ProjectDoc {
     };
   });
   const music: MusicItem[] = v.music
-    .filter((m: Record<string, unknown>) => isStr(m.path) && isNum(m.duration))
+    .filter((m: Record<string, unknown>) => isAbsPath(m.path) && isNum(m.duration))
     .map((m: Record<string, unknown>, i: number) => ({
       id: isStr(m.id) ? m.id : `m${i}-${Date.now()}`,
       path: m.path as string,
@@ -85,7 +88,7 @@ export function parseProject(text: string): ProjectDoc {
       duration: m.duration as number,
       ...(m.first === true ? { first: true } : {}),
     }));
-  const settings = { ...DEFAULT_SETTINGS, ...(typeof v.settings === "object" && v.settings ? (v.settings as Partial<UiSettings>) : {}) };
+  const settings = sanitizeSettings(v.settings);
   return makeDoc(isStr(v.name) ? v.name : UNTITLED_STORED, clips, music, settings, v.mode === "each" ? "each" : "join");
 }
 

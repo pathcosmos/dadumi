@@ -30,6 +30,11 @@ describe("원본이 이미 출력 규격이면 scale/pad를 건너뛴다", () =>
     expect(normFilter(o, fit)).toBe("setsar=1,fps=29.97,format=yuv420p");
     expect(normFilter(o)).toMatch(/^scale=3840:2160:.*out_range=limited,pad=3840:2160:/);
   });
+  it("필터 체인: 숫자 모양이 아닌 프레임레이트 식은 쓰지 않는다 (필터를 덧붙이지 못하게)", () => {
+    expect(normFilter({ ...o, fpsExpr: "60000/1001" }, fit)).toBe("setsar=1,fps=60000/1001,format=yuv420p");
+    const bad = "30,metadata=mode=print:file=/tmp/x";
+    expect(normFilter({ ...o, fpsExpr: bad }, fit)).toBe("setsar=1,fps=29.97,format=yuv420p");
+  });
   it("buildCommand: 클립마다 따로 판단", () => {
     const p = base();
     p.output.color = "none";

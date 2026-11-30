@@ -295,6 +295,44 @@ export const DEFAULT_SETTINGS: UiSettings = {
   askEachTime: false,
 };
 
+/** 글자 값 설정이 받을 수 있는 값 (UiSettings의 타입과 같게) */
+const SETTING_CHOICES: Partial<Record<keyof UiSettings, readonly unknown[]>> = {
+  encodeMode: ["auto", "fixed", "software"] satisfies EncodeMode[],
+  quality: ["balanced", "high"] satisfies QualityLevel[],
+  resolution: ["source", "2160", "1080", "720"] satisfies Resolution[],
+  codec: ["h264_videotoolbox", "hevc_videotoolbox", "libx264", "libx265"] satisfies VideoCodec[],
+  color: ["none", "auto", "lut"] satisfies ColorMode[],
+  colorStyle: ["auto", "natural", "standard", "vivid", "clear", "night"] satisfies import("./color").ColorStyle[],
+  originalAudio: ["drop", "keep"] satisfies UiSettings["originalAudio"][],
+};
+
+/**
+ * 밖에서 읽은 설정(프로젝트 파일, 저장된 설정·프리셋)을 UiSettings로 맞춘다.
+ * 설정 값은 ffmpeg 인자·필터에 들어가므로, 모르는 키는 버리고 타입이나 허용 값이 틀린 키는 기본값으로 둔다.
+ */
+export function sanitizeSettings(raw: unknown): UiSettings {
+  const out: Record<string, unknown> = { ...DEFAULT_SETTINGS };
+  if (!raw || typeof raw !== "object") return out as unknown as UiSettings;
+  const r = raw as Record<string, unknown>;
+  for (const k of Object.keys(DEFAULT_SETTINGS) as (keyof UiSettings)[]) {
+    const v = r[k];
+    if (v === undefined) continue;
+    const d = DEFAULT_SETTINGS[k];
+    const choices = SETTING_CHOICES[k];
+    const ok = choices
+      ? choices.includes(v)
+      : k === "fps"
+        ? v === "source" || (typeof v === "number" && Number.isFinite(v) && v > 0 && v <= 240)
+        : k === "lutPath" || k === "outputDir"
+          ? v === null || typeof v === "string"
+          : typeof d === "number"
+            ? typeof v === "number" && Number.isFinite(v)
+            : typeof v === typeof d;
+    if (ok) out[k] = v;
+  }
+  return out as unknown as UiSettings;
+}
+
 /** 반올림된 NTSC 계열 값을 정확한 분수로 (29.97 → 30000/1001) */
 const NTSC_RATES: Record<string, string> = { "23.976": "24000/1001", "29.97": "30000/1001", "59.94": "60000/1001" };
 

@@ -210,23 +210,23 @@ security find-identity -v -p codesigning
 APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
 ```
 
-배포용 빌드도 같은 방법입니다 (`APPLE_SIGNING_IDENTITY=<SHA-1>`를 `bundle-ffmpeg.py --prebuilt`와 `tauri build` 둘 다에 줍니다).
+배포용 빌드도 같은 방법입니다 (`APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release`).
 Apple Development 인증서는 내 Mac에서 쓰는 개발용입니다. 다른 사람에게 배포하려면 Developer ID 인증서와 공증이 필요합니다 ([docs/distribution.md](docs/distribution.md)).
 확인: `codesign -dvv app/src-tauri/target/release/bundle/macos/Dadumi.app`에 `Authority=Apple Development: …`와 `TeamIdentifier`가 나오면 됩니다.
 
-**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 검사를 마친 파일이 릴리스 [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1)에 있고, 압축 파일 옆의 `.sha256`으로 검증합니다.
+**배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub 릴리스에 올릴 앱과 dmg는 이 명령 하나로 만듭니다.
 
 ```bash
-gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi
+pnpm build:release
 ```
 
-```bash
-python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
-```
+`scripts/build-release.py`가 하는 일:
+- 릴리스 [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1)의 LGPL ffmpeg를 받아 `.sha256`으로 검증하고 넣습니다. GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 파일입니다. 받아 둔 파일이 있으면 `--prebuilt <tar.gz>`로 줍니다.
+- 개발 빌드와 다른 폴더 `app/src-tauri/target/dist/release/bundle/`에 앱과 dmg를 만듭니다. 실행 중인 개발 빌드를 덮어쓰지 않고, 끝나면 개발용 ffmpeg(`src-tauri/resources`)를 되돌립니다.
+- 번들 서명이 온전한지, ffmpeg가 LGPL이고 시스템 라이브러리만 쓰는지, 최소 macOS 13인지, 라이선스가 들어 있는지 검사합니다. 하나라도 틀리면 문제를 적고 오류로 끝납니다.
 
-```bash
-pnpm tauri build --bundles app
-```
+인증서가 없으면 번들 전체를 임시(ad-hoc) 서명합니다(`tauri.conf.json`의 `signingIdentity: "-"`). 공증 전이라 받은 사람은 처음 한 번 **시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기**를 눌러야 합니다.
+`pnpm build:app`(로컬 개발용, GPL)으로 만든 앱은 배포하지 않습니다.
 
 LGPL 빌드에는 x264·x265가 없어 "소프트웨어 2-pass" 방식은 숨겨집니다. 기본 방식(하드웨어 HEVC 자동 화질)에는 영향이 없습니다.
 

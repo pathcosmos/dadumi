@@ -32,6 +32,26 @@ describe("프로젝트 파일", () => {
     const raw = JSON.stringify({ app: "Dadumi", version: 1, name: "x", music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [{ start: 5, end: 2 }, { start: 1, end: 3 }, { start: "x", end: 4 }] }] });
     expect(parseProject(raw).clips[0].segments).toEqual([{ start: 1, end: 3 }]);
   });
+  it("ffmpeg에 들어가는 값은 모양을 검사한다 (조작한 프로젝트 파일)", () => {
+    const bad = "30,metadata=mode=print:file=/tmp/x";
+    const raw = (extra: object) => JSON.stringify({ app: "Dadumi", version: 1, name: "x", ...extra });
+    const d = parseProject(raw({ music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], fpsExpr: bad }] }));
+    expect("fpsExpr" in d.clips[0]).toBe(false);
+    expect(parseProject(raw({ music: [], clips: [{ path: "/a.mp4", duration: 10, segments: [], fpsExpr: "30000/1001" }] })).clips[0].fpsExpr).toBe("30000/1001");
+    // 원본은 절대 경로만 (프로토콜 주소·상대 경로는 받지 않음)
+    expect(() => parseProject(raw({ music: [], clips: [{ path: "https://example.com/a.mp4", duration: 10, segments: [] }] }))).toThrow("클립 1");
+    const m = parseProject(raw({ clips: [], music: [{ path: "concat:/a.mp3|/b.mp3", duration: 3 }, { path: "/m/1.mp3", duration: 3 }] })).music;
+    expect(m.map((x) => x.path)).toEqual(["/m/1.mp3"]);
+    // 설정: 타입·허용 값이 틀리면 기본값, 모르는 키는 버림
+    const s = parseProject(raw({ clips: [], music: [], settings: { fps: bad, codec: "libx265 -vf x", colorStrength: "1,eq", quality: "high", lutPath: 3, outputDir: "/o", extra: 1 } })).settings;
+    expect(s.fps).toBe("source");
+    expect(s.codec).toBe(E.DEFAULT_SETTINGS.codec);
+    expect(s.colorStrength).toBe(E.DEFAULT_SETTINGS.colorStrength);
+    expect(s.lutPath).toBeNull();
+    expect(s.quality).toBe("high");
+    expect(s.outputDir).toBe("/o");
+    expect("extra" in s).toBe(false);
+  });
   it("형식 오류는 사람이 읽을 수 있는 메시지", () => {
     expect(() => parseProject("{bad")).toThrow("JSON");
     expect(() => parseProject(JSON.stringify({ app: "Other" }))).toThrow("Dadumi 프로젝트 파일이 아닙니다");

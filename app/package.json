@@ -9,7 +9,8 @@
     "preview": "vite preview",
     "tauri": "tauri",
     "bundle:ffmpeg": "python3 scripts/bundle-ffmpeg.py",
-    "build:app": "pnpm bundle:ffmpeg && tauri build --bundles app"
+    "build:app": "pnpm bundle:ffmpeg && tauri build --bundles app",
+    "build:release": "python3 scripts/build-release.py"
   },
   "dependencies": {
     "@tauri-apps/api": "^2",
