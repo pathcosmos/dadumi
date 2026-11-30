@@ -58,13 +58,15 @@
       "errorHint": "Kies een andere map in Uitvoerinstellingen > Bewaren.",
       "writable": "Beschrijfbaar",
       "writableFree": "Beschrijfbaar · {{free}} vrij",
-      "lowHint": "Voor lange video's kan de ruimte tekortschieten. Maak ruimte vrij of kies een andere map."
+      "lowHint": "Voor lange video's kan de ruimte tekortschieten. Maak ruimte vrij of kies een andere map.",
+      "deferred": "Niet gecontroleerd bij het starten (macOS vraagt om toegang tot deze locatie). Gecontroleerd bij opnieuw controleren of toevoegen aan de wachtrij"
     },
     "notify": {
       "title": "Meldingen bij voltooiing",
       "allowed": "Toegestaan",
       "off": "Uit",
-      "hint": "Om een melding te krijgen als het encoderen klaar is, sta dit toe in Systeeminstellingen > Berichtgeving > Dadumi."
+      "hint": "Om een melding te krijgen als het encoderen klaar is, sta dit toe in Systeeminstellingen > Berichtgeving > Dadumi.",
+      "system": "Volgt de macOS-instellingen (de app kan niet zien of ze aan staan)"
     }
   },
   "selfCheck": {
@@ -228,5 +230,9 @@
   "language": {
     "label": "Taal",
     "auto": "Automatisch (systeem)"
+  },
+  "permission": {
+    "hint": "macOS heeft de toegang tot dit bestand of deze map geblokkeerd. Sta Dadumi toe in Systeeminstellingen > Privacy en beveiliging > Bestanden en mappen en probeer het opnieuw.",
+    "open": "Open instellingen"
   }
 }

@@ -181,6 +181,16 @@ Accepted formats: video `mp4 mov m4v mkv avi mts m2ts`, music `mp3 wav m4a aac f
 - **macOS 13 (Ventura) or later** — for builds that include the LGPL ffmpeg for distribution ([docs/runtime-deps.md](docs/runtime-deps.md)). A local development build (which copies Homebrew ffmpeg) only runs on the macOS version of the Mac it was built on or later.
 - Nothing else to install. ffmpeg and ffprobe are included in the app.
 
+## Install and first launch
+
+1. Download `Dadumi_<version>_aarch64.dmg` from [Releases](https://github.com/pathcosmos/dadumi/releases), open it, and drag Dadumi to `Applications`. The app is signed with Developer ID and notarized by Apple, so the first launch only asks once to confirm an app downloaded from the internet.
+2. On first launch the system check opens and measures hardware encoding speed for about 20 seconds (it writes only to the temp folder).
+3. **Allow file and folder access**: macOS asks the first time Dadumi opens the Desktop, Documents or Downloads folder, an SD card or external drive (removable volume), or a NAS (network volume). Click Allow. Updates keep these permissions.
+   - If you clicked Don't Allow, turn it on in **System Settings > Privacy & Security > Files and Folders > Dadumi**. When something fails because access was blocked, an "Open Settings" button appears next to the error.
+   - Dadumi does not use Full Disk Access, Photos, camera, microphone or screen recording.
+   - Start the first job from an SD card or NAS with the screen unlocked; nobody can answer the permission prompt on a locked screen.
+4. **Completion notifications** are turned on and off in macOS System Settings > Notifications > Dadumi.
+
 ## Building
 
 Development tools: Node.js + pnpm, Rust, Python 3. A local development build also needs Homebrew `ffmpeg`.
@@ -296,6 +306,9 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite and [
 User-visible features by date (newest first). The full history is in the [Korean README](README.md#변경-이력).
 
 ### 2026-11-30
+- **Permission guidance for first install**: when macOS asks for folder or drive access, it now shows why, in 16 languages (Info.plist and `InfoPlist.strings`). When access is blocked, errors, the queue and the system check show where to allow it and an "Open Settings" button. The automatic check at launch no longer touches an output folder on an external drive, NAS or the Documents folder, so no prompt appears right at launch. Sources blocked by macOS are no longer shown as "original missing", an output folder on an unplugged drive now says "The drive isn't connected" instead of "permission denied", and the notification row in the system check, which always said "Allowed", now points to System Settings.
+- **Release builds**: `pnpm build:release` builds with the LGPL ffmpeg, checks signing, licenses and the minimum macOS, and notarizes when given a Developer ID certificate. First release: [v0.1.0](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.0).
+- **Project file checks**: the frame rate expression, settings and source paths in project files are checked, so a crafted file can't append ffmpeg filters.
 - **Listen to songs from the music list** ([#8](https://github.com/pathcosmos/dadumi/pull/8)): a ▶/■ button on each song plays just that song, one at a time.
   - Below the playing song, a waveform progress bar and the time; click the bar to jump.
   - The song cut at the video's end gets "Hear the cut", which plays the 10 seconds before the cut with the same fade-out as the encode and stops at the cut, marked by an orange line on the bar.

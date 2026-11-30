@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "O Dadumi abre os vídeos, músicas e projetos que você adiciona desta pasta e salva aqui os vídeos prontos se você a escolher como pasta de saída.";
+"NSDocumentsFolderUsageDescription" = "O Dadumi abre os vídeos, músicas e projetos que você adiciona desta pasta e salva aqui os vídeos prontos se você a escolher como pasta de saída.";
+"NSDownloadsFolderUsageDescription" = "O Dadumi abre os vídeos, músicas e projetos que você adiciona desta pasta e salva aqui os vídeos prontos se você a escolher como pasta de saída.";
+"NSRemovableVolumesUsageDescription" = "O Dadumi abre vídeos e músicas de cartões SD e unidades externas e salva lá os vídeos prontos se você escolher uma como pasta de saída.";
+"NSNetworkVolumesUsageDescription" = "O Dadumi abre vídeos e músicas de unidades de rede (NAS) e salva lá os vídeos prontos se você escolher uma como pasta de saída.";

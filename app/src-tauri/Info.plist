@@ -24,5 +24,16 @@
 	</array>
 	<key>CFBundleAllowMixedLocalizations</key>
 	<true/>
+	<!-- macOS 개인정보 보호 창에 보이는 접근 이유 (영어 기본값). 언어별 문구는 lproj/<언어>.lproj/InfoPlist.strings -->
+	<key>NSDesktopFolderUsageDescription</key>
+	<string>Dadumi opens the videos, music and projects you add from this folder, and saves finished videos here if you choose it as the output folder.</string>
+	<key>NSDocumentsFolderUsageDescription</key>
+	<string>Dadumi opens the videos, music and projects you add from this folder, and saves finished videos here if you choose it as the output folder.</string>
+	<key>NSDownloadsFolderUsageDescription</key>
+	<string>Dadumi opens the videos, music and projects you add from this folder, and saves finished videos here if you choose it as the output folder.</string>
+	<key>NSRemovableVolumesUsageDescription</key>
+	<string>Dadumi opens videos and music from SD cards and external drives, and saves finished videos there if you choose one as the output folder.</string>
+	<key>NSNetworkVolumesUsageDescription</key>
+	<string>Dadumi opens videos and music from network drives (NAS), and saves finished videos there if you choose one as the output folder.</string>
 </dict>
 </plist>

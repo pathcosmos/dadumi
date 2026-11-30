@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "Dadumi abre los vídeos, la música y los proyectos que añades desde esta carpeta, y guarda aquí los vídeos terminados si la eliges como carpeta de salida.";
+"NSDocumentsFolderUsageDescription" = "Dadumi abre los vídeos, la música y los proyectos que añades desde esta carpeta, y guarda aquí los vídeos terminados si la eliges como carpeta de salida.";
+"NSDownloadsFolderUsageDescription" = "Dadumi abre los vídeos, la música y los proyectos que añades desde esta carpeta, y guarda aquí los vídeos terminados si la eliges como carpeta de salida.";
+"NSRemovableVolumesUsageDescription" = "Dadumi abre vídeos y música de tarjetas SD y unidades externas, y guarda allí los vídeos terminados si eliges una como carpeta de salida.";
+"NSNetworkVolumesUsageDescription" = "Dadumi abre vídeos y música de unidades de red (NAS), y guarda allí los vídeos terminados si eliges una como carpeta de salida.";

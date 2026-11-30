@@ -58,13 +58,15 @@
       "errorHint": "Hãy chọn thư mục khác trong Thiết lập xuất > Lưu.",
       "writable": "Ghi được",
       "writableFree": "Ghi được · còn trống {{free}}",
-      "lowHint": "Video dài có thể không đủ dung lượng. Hãy giải phóng dung lượng hoặc chọn thư mục khác."
+      "lowHint": "Video dài có thể không đủ dung lượng. Hãy giải phóng dung lượng hoặc chọn thư mục khác.",
+      "deferred": "Không kiểm tra khi mở ứng dụng (macOS hỏi quyền truy cập vị trí này). Sẽ kiểm tra khi kiểm tra lại hoặc khi thêm vào hàng đợi"
     },
     "notify": {
       "title": "Thông báo hoàn tất",
       "allowed": "Đã cho phép",
       "off": "Tắt",
-      "hint": "Để nhận thông báo khi mã hóa xong, hãy cho phép trong Cài đặt hệ thống > Thông báo > Dadumi."
+      "hint": "Để nhận thông báo khi mã hóa xong, hãy cho phép trong Cài đặt hệ thống > Thông báo > Dadumi.",
+      "system": "Theo cài đặt macOS (ứng dụng không biết đang bật hay tắt)"
     }
   },
   "selfCheck": {
@@ -220,5 +222,9 @@
   "language": {
     "label": "Ngôn ngữ",
     "auto": "Tự động (ngôn ngữ hệ thống)"
+  },
+  "permission": {
+    "hint": "macOS đã chặn truy cập tệp hoặc thư mục này. Hãy cho phép Dadumi trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Tệp & Thư mục rồi thử lại.",
+    "open": "Mở Cài đặt"
   }
 }

@@ -91,6 +91,7 @@
     "colorFrame": "Échec de l'analyse colorimétrique : impossible de lire une image",
     "badName": "Nom non valide",
     "frameRender": "Impossible d'effectuer le rendu de l'image : {{error}}",
-    "badLanguage": "Langue non prise en charge : {{pref}}"
+    "badLanguage": "Langue non prise en charge : {{pref}}",
+    "driveNotConnected": "Le disque n'est pas connecté : {{volume}}"
   }
 }

@@ -58,13 +58,15 @@
       "errorHint": "Choisissez un autre dossier dans Réglages de sortie > Enregistrement.",
       "writable": "Accessible en écriture",
       "writableFree": "Accessible en écriture · {{free}} disponibles",
-      "lowHint": "L'espace pourrait manquer pour les vidéos longues. Libérez de l'espace ou choisissez un autre dossier."
+      "lowHint": "L'espace pourrait manquer pour les vidéos longues. Libérez de l'espace ou choisissez un autre dossier.",
+      "deferred": "Non vérifié au lancement (macOS demande l'accès à cet emplacement). Vérifié lors d'une nouvelle vérification ou de l'ajout à la file"
     },
     "notify": {
       "title": "Notifications de fin",
       "allowed": "Autorisées",
       "off": "Désactivées",
-      "hint": "Pour être averti à la fin de l'encodage, autorisez-les dans Réglages Système > Notifications > Dadumi."
+      "hint": "Pour être averti à la fin de l'encodage, autorisez-les dans Réglages Système > Notifications > Dadumi.",
+      "system": "Selon les réglages de macOS (l'app ne peut pas savoir si elles sont activées)"
     }
   },
   "selfCheck": {
@@ -236,5 +238,9 @@
   "language": {
     "label": "Langue",
     "auto": "Automatique (système)"
+  },
+  "permission": {
+    "hint": "macOS a bloqué l'accès à ce fichier ou dossier. Autorisez Dadumi dans Réglages Système > Confidentialité et sécurité > Fichiers et dossiers, puis réessayez.",
+    "open": "Ouvrir les réglages"
   }
 }

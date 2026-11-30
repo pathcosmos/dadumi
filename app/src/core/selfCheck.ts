@@ -1,4 +1,5 @@
 import type { UiSettings } from "./editor";
+import { isPermissionError } from "./permissions";
 import type { SystemInfo } from "./recommend";
 import { nsT } from "../i18n";
 
@@ -21,6 +22,11 @@ export interface CheckReport {
   outDir: string | null;
   outError: string | null;
   outFreeBytes: number | null;
+  /**
+   * 화면에서 덧붙임: 앱을 켤 때의 자동 점검에서 출력 폴더 확인을 미뤘음.
+   * 출력 폴더가 macOS가 허용을 묻는 곳(외장·네트워크 드라이브, 문서·데스크탑·다운로드)이면 켜자마자 묻지 않도록 건드리지 않는다
+   */
+  outDeferred?: boolean;
 }
 
 export type Level = "ok" | "info" | "warn" | "fail";
@@ -162,7 +168,15 @@ export function checkRows(r: CheckReport, opts: { askEachTime: boolean; notifica
     rows.push({ id: "aac", level: "warn", title: t("check.aac.title"), detail: t("check.aac.missing"), hint: t("check.aac.hint") });
 
   if (opts.askEachTime) rows.push({ id: "out", level: "info", title: t("check.out.title"), detail: t("check.out.askEachTime") });
-  else if (r.outError) rows.push({ id: "out", level: "fail", title: t("check.out.title"), detail: `${r.outDir ?? ""} · ${r.outError}`, hint: t("check.out.errorHint") });
+  else if (r.outDeferred) rows.push({ id: "out", level: "info", title: t("check.out.title"), detail: `${r.outDir ?? ""} · ${t("check.out.deferred")}` });
+  else if (r.outError)
+    rows.push({
+      id: "out",
+      level: "fail",
+      title: t("check.out.title"),
+      detail: `${r.outDir ?? ""} · ${r.outError}`,
+      hint: isPermissionError(r.outError) ? t("permission.hint") : t("check.out.errorHint"),
+    });
   else if (r.outDir) {
     const free = r.outFreeBytes;
     const low = free !== null && free < LOW_FREE_BYTES;
@@ -178,7 +192,8 @@ export function checkRows(r: CheckReport, opts: { askEachTime: boolean; notifica
   if (opts.notification !== null)
     rows.push(
       opts.notification
-        ? { id: "notify", level: "ok", title: t("check.notify.title"), detail: t("check.notify.allowed") }
+        ? // macOS에서는 알림 플러그인이 실제 설정과 상관없이 항상 "허용"이라고 답한다 (사용자가 꺼도 앱은 알 수 없음)
+          { id: "notify", level: "info", title: t("check.notify.title"), detail: t("check.notify.system"), hint: t("check.notify.hint") }
         : { id: "notify", level: "info", title: t("check.notify.title"), detail: t("check.notify.off"), hint: t("check.notify.hint") },
     );
   return rows;

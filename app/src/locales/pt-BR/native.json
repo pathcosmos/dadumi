@@ -91,6 +91,7 @@
     "colorFrame": "Falha na análise de cor: não foi possível ler um quadro",
     "badName": "Nome inválido",
     "frameRender": "Não foi possível renderizar o quadro: {{error}}",
-    "badLanguage": "Idioma não compatível: {{pref}}"
+    "badLanguage": "Idioma não compatível: {{pref}}",
+    "driveNotConnected": "A unidade não está conectada: {{volume}}"
   }
 }

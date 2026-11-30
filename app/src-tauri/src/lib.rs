@@ -1266,7 +1266,26 @@ fn load_current_project(app: AppHandle) -> Result<Option<String>, String> {
 /// 경로마다 파일이 있는지 (원본 없음 표시용: 외장 드라이브 분리, 삭제, 이동)
 #[tauri::command]
 fn paths_exist(paths: Vec<String>) -> Vec<bool> {
-    paths.iter().map(|p| std::path::Path::new(p).is_file()).collect()
+    paths.iter().map(|p| file_present(std::path::Path::new(p))).collect()
+}
+
+/// 파일이 있는지. macOS가 접근을 막아(개인정보 보호) 정보를 못 읽은 경우는 "있음"으로 본다:
+/// 없다고 하면 "원본 없음(드라이브 분리)"으로 잘못 보이고, 실제로 열 때 권한 안내가 나온다.
+fn file_present(p: &std::path::Path) -> bool {
+    match std::fs::metadata(p) {
+        Ok(m) => m.is_file(),
+        Err(e) => e.kind() == std::io::ErrorKind::PermissionDenied,
+    }
+}
+
+/// 시스템 설정의 개인정보 보호 > 파일 및 폴더 (macOS가 파일 접근을 막았을 때 안내 버튼)
+#[tauri::command]
+fn open_privacy_settings() -> Result<(), String> {
+    Command::new("open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_FilesAndFolders")
+        .status()
+        .map_err(|e| e.to_string())?;
+    Ok(())
 }
 
 /// 앱 메뉴: 카테고리별 구성. 앱 동작은 "menu-command" 이벤트로 화면에 전달한다.
@@ -1437,7 +1456,18 @@ fn ensure_dir(path: String) -> Result<(), String> {
     if !ok || path.contains("/../") {
         return Err(tr("error.outDirPlace", &[]));
     }
+    // /Volumes 아래 드라이브가 연결돼 있지 않으면 만들려다 "Permission denied"가 나므로 먼저 알려 준다
+    if let Some(vol) = unmounted_volume(&path) {
+        return Err(tr("error.driveNotConnected", &[("volume", &vol)]));
+    }
     std::fs::create_dir_all(&path).map_err(|e| tr("error.outDirCreate", &[("error", &e.to_string())]))
+}
+
+/// /Volumes/<이름>/… 경로인데 그 드라이브가 연결돼 있지 않으면 드라이브 이름
+fn unmounted_volume(path: &str) -> Option<String> {
+    let rest = path.strip_prefix("/Volumes/")?;
+    let name = rest.split('/').next().filter(|n| !n.is_empty())?;
+    (!std::path::Path::new("/Volumes").join(name).is_dir()).then(|| name.to_string())
 }
 
 /// Finder에서 파일 위치 보기
@@ -2008,7 +2038,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -2028,6 +2058,30 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn unmounted_volume_names_the_missing_drive() {
+        assert_eq!(super::unmounted_volume("/Volumes/dadumi-없는-드라이브/out"), Some("dadumi-없는-드라이브".to_string()));
+        assert_eq!(super::unmounted_volume("/Users/x/Movies/Dadumi"), None);
+        assert_eq!(super::unmounted_volume("/Volumes/"), None);
+        // 시동 디스크는 /Volumes 아래에 항상 있다
+        let boot = std::fs::read_dir("/Volumes").unwrap().flatten().next().map(|e| e.file_name().to_string_lossy().into_owned());
+        if let Some(b) = boot {
+            assert_eq!(super::unmounted_volume(&format!("/Volumes/{b}/x")), None);
+        }
+    }
+
+    #[test]
+    fn file_present_checks_files_only() {
+        let d = std::env::temp_dir().join(format!("dadumi-fp-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        let f = d.join("a.mp4");
+        std::fs::write(&f, b"x").unwrap();
+        assert!(super::file_present(&f));
+        assert!(!super::file_present(&d)); // 폴더는 파일이 아님
+        assert!(!super::file_present(&d.join("없음.mp4")));
+        std::fs::remove_dir_all(&d).unwrap();
+    }
+
     #[test]
     fn write_speed_measures_and_leaves_no_file() {
         let d = std::env::temp_dir().join(format!("dadumi-ws-{}", std::process::id()));

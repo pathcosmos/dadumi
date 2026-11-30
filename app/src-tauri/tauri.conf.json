@@ -43,7 +43,23 @@
     "resources": {
       "resources/bin/": "bin/",
       "resources/lib/": "lib/",
-      "resources/licenses/": "licenses/"
+      "resources/licenses/": "licenses/",
+      "lproj/ko.lproj/InfoPlist.strings": "ko.lproj/InfoPlist.strings",
+      "lproj/en.lproj/InfoPlist.strings": "en.lproj/InfoPlist.strings",
+      "lproj/ja.lproj/InfoPlist.strings": "ja.lproj/InfoPlist.strings",
+      "lproj/zh-Hans.lproj/InfoPlist.strings": "zh-Hans.lproj/InfoPlist.strings",
+      "lproj/zh-Hant.lproj/InfoPlist.strings": "zh-Hant.lproj/InfoPlist.strings",
+      "lproj/es.lproj/InfoPlist.strings": "es.lproj/InfoPlist.strings",
+      "lproj/fr.lproj/InfoPlist.strings": "fr.lproj/InfoPlist.strings",
+      "lproj/de.lproj/InfoPlist.strings": "de.lproj/InfoPlist.strings",
+      "lproj/pt-BR.lproj/InfoPlist.strings": "pt-BR.lproj/InfoPlist.strings",
+      "lproj/it.lproj/InfoPlist.strings": "it.lproj/InfoPlist.strings",
+      "lproj/ru.lproj/InfoPlist.strings": "ru.lproj/InfoPlist.strings",
+      "lproj/pl.lproj/InfoPlist.strings": "pl.lproj/InfoPlist.strings",
+      "lproj/nl.lproj/InfoPlist.strings": "nl.lproj/InfoPlist.strings",
+      "lproj/vi.lproj/InfoPlist.strings": "vi.lproj/InfoPlist.strings",
+      "lproj/th.lproj/InfoPlist.strings": "th.lproj/InfoPlist.strings",
+      "lproj/id.lproj/InfoPlist.strings": "id.lproj/InfoPlist.strings"
     },
     "macOS": {
       "minimumSystemVersion": "13.0",

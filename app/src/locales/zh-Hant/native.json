@@ -91,6 +91,7 @@
     "colorFrame": "顏色分析失敗：無法讀取影格",
     "badName": "名稱無效",
     "frameRender": "無法製作影格：{{error}}",
-    "badLanguage": "不支援的語言：{{pref}}"
+    "badLanguage": "不支援的語言：{{pref}}",
+    "driveNotConnected": "磁碟未連接：{{volume}}"
   }
 }

@@ -58,13 +58,15 @@
       "errorHint": "Scegli un'altra cartella in Impostazioni di output > Salvataggio.",
       "writable": "Scrivibile",
       "writableFree": "Scrivibile · {{free}} liberi",
-      "lowHint": "Per i video lunghi lo spazio potrebbe non bastare. Libera spazio o scegli un'altra cartella."
+      "lowHint": "Per i video lunghi lo spazio potrebbe non bastare. Libera spazio o scegli un'altra cartella.",
+      "deferred": "Non controllato all'avvio (macOS chiede l'accesso a questa posizione). Viene controllato quando ricontrolli o aggiungi alla coda"
     },
     "notify": {
       "title": "Notifiche di completamento",
       "allowed": "Consentite",
       "off": "Disattivate",
-      "hint": "Per ricevere una notifica al termine della codifica, consentila in Impostazioni di Sistema > Notifiche > Dadumi."
+      "hint": "Per ricevere una notifica al termine della codifica, consentila in Impostazioni di Sistema > Notifiche > Dadumi.",
+      "system": "Segue le impostazioni di macOS (l'app non può sapere se sono attive)"
     }
   },
   "selfCheck": {
@@ -236,5 +238,9 @@
   "language": {
     "label": "Lingua",
     "auto": "Automatica (sistema)"
+  },
+  "permission": {
+    "hint": "macOS ha bloccato l'accesso a questo file o cartella. Consenti Dadumi in Impostazioni di Sistema > Privacy e sicurezza > File e cartelle, poi riprova.",
+    "open": "Apri Impostazioni"
   }
 }

@@ -91,6 +91,7 @@
     "colorFrame": "颜色分析失败：无法读取帧",
     "badName": "名称无效",
     "frameRender": "无法生成帧：{{error}}",
-    "badLanguage": "不支持的语言：{{pref}}"
+    "badLanguage": "不支持的语言：{{pref}}",
+    "driveNotConnected": "驱动器未连接：{{volume}}"
   }
 }

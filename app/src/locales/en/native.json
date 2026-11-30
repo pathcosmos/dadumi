@@ -91,6 +91,7 @@
     "colorFrame": "Color analysis failed: couldn't read a frame",
     "badName": "Invalid name",
     "frameRender": "Couldn't render the frame: {{error}}",
-    "badLanguage": "Unsupported language: {{pref}}"
+    "badLanguage": "Unsupported language: {{pref}}",
+    "driveNotConnected": "The drive isn't connected: {{volume}}"
   }
 }

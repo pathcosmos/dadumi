@@ -91,6 +91,7 @@
     "colorFrame": "カラー分析に失敗しました: フレームを読み込めません",
     "badName": "無効な名前",
     "frameRender": "フレームを作成できません: {{error}}",
-    "badLanguage": "サポートされていない言語です: {{pref}}"
+    "badLanguage": "サポートされていない言語です: {{pref}}",
+    "driveNotConnected": "ドライブが接続されていません: {{volume}}"
   }
 }

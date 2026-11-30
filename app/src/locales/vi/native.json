@@ -91,6 +91,7 @@
     "colorFrame": "Phân tích màu thất bại: không đọc được khung hình",
     "badName": "Tên không hợp lệ",
     "frameRender": "Không kết xuất được khung hình: {{error}}",
-    "badLanguage": "Ngôn ngữ không được hỗ trợ: {{pref}}"
+    "badLanguage": "Ngôn ngữ không được hỗ trợ: {{pref}}",
+    "driveNotConnected": "Ổ đĩa chưa được kết nối: {{volume}}"
   }
 }

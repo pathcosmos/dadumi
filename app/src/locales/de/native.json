@@ -91,6 +91,7 @@
     "colorFrame": "Farbanalyse fehlgeschlagen: Ein Bild konnte nicht gelesen werden",
     "badName": "Ungültiger Name",
     "frameRender": "Das Bild konnte nicht gerendert werden: {{error}}",
-    "badLanguage": "Nicht unterstützte Sprache: {{pref}}"
+    "badLanguage": "Nicht unterstützte Sprache: {{pref}}",
+    "driveNotConnected": "Das Laufwerk ist nicht verbunden: {{volume}}"
   }
 }

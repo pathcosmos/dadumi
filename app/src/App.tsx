@@ -36,6 +36,7 @@ import { learnedSpeed, projectDuration } from "./core/eta";
 import { needsQuick, THUMB_STEP, usedRanges, withProgress, type ThumbSet } from "./core/thumbs";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
+import { isProtectedPath } from "./core/permissions";
 import { useTranslation } from "react-i18next";
 import { i18n, SUPPORTED } from "./i18n";
 import "./styles.css";
@@ -926,7 +927,12 @@ export default function App() {
     if (show) setCheckOpen(true);
     setCheckRunning(true);
     try {
-      const r = await invoke<CheckReport>("self_check", { outDir: settings.askEachTime ? null : outDir || null });
+      // 앱을 켤 때의 자동 점검은 macOS가 허용을 묻는 출력 폴더(외장·NAS, 문서 등)를 건드리지 않는다 (켜자마자 권한 창이 뜨지 않게).
+      // 그런 폴더는 "다시 점검"이나 큐에 넣을 때 확인한다
+      const target = settings.askEachTime ? null : outDir || null;
+      const defer = !show && target !== null && isProtectedPath(target);
+      const got = await invoke<CheckReport>("self_check", { outDir: defer ? null : target });
+      const r: CheckReport = defer ? { ...got, outDir: target, outDeferred: true } : got;
       setCheck(r);
       const n = await isPermissionGranted().catch(() => null);
       setNotifyOk(n);

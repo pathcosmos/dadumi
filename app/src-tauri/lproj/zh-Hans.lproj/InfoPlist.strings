@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "Dadumi 会打开你从此文件夹添加的视频、音乐和项目；如果你将其选为输出文件夹，完成的视频会保存在这里。";
+"NSDocumentsFolderUsageDescription" = "Dadumi 会打开你从此文件夹添加的视频、音乐和项目；如果你将其选为输出文件夹，完成的视频会保存在这里。";
+"NSDownloadsFolderUsageDescription" = "Dadumi 会打开你从此文件夹添加的视频、音乐和项目；如果你将其选为输出文件夹，完成的视频会保存在这里。";
+"NSRemovableVolumesUsageDescription" = "Dadumi 会打开 SD 卡和外置驱动器上的视频和音乐；如果你将其选为输出文件夹，完成的视频会保存在那里。";
+"NSNetworkVolumesUsageDescription" = "Dadumi 会打开网络驱动器（NAS）上的视频和音乐；如果你将其选为输出文件夹，完成的视频会保存在那里。";
