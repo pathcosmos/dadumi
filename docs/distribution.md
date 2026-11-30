@@ -98,8 +98,19 @@
 | Apple Development | 그 인증서로 서명, 개발용이라는 주의 출력 | 다른 Mac에서는 Gatekeeper가 막음 (내 Mac 시험용) |
 | Developer ID Application | 서명 + 공증 + dmg에 결과 붙이기 + Gatekeeper 확인 | 경고 없이 열림 |
 
-- **공증 조건 맞추기**: Tauri는 앱 실행 파일을 hardened runtime으로 서명하지만 `--timestamp`는 넘기지 않고 codesign 기본 동작에 맡긴다. Apple Development 서명에는 타임스탬프가 붙지 않았고 [확인], Developer ID 서명에는 기본으로 붙는다고 알려져 있다 [일반, 미확인]. 빠지면 아래 검사가 "보안 타임스탬프 없음"으로 멈춘다. 번들 ffmpeg·ffprobe는 지금까지 runtime 없이 서명했으므로, `bundle-ffmpeg.py --prebuilt`가 인증서로 서명할 때 `--options runtime --timestamp`를 넣게 했다. `build:release`는 Developer ID일 때 앱·ffmpeg·ffprobe 셋 다 Developer ID 서명·runtime·타임스탬프가 있는지 검사한다.
+- **공증 조건 맞추기**: Tauri는 앱 실행 파일을 hardened runtime으로 서명하지만 `--timestamp`는 넘기지 않고 codesign 기본 동작에 맡긴다. Apple Development 서명에는 타임스탬프가 붙지 않았고 [확인], Developer ID 서명에는 `--timestamp` 없이도 붙는다 [확인, 2026-11-30, 작은 실행 파일로 시험]. 빠지면 아래 검사가 "보안 타임스탬프 없음"으로 멈춘다. 번들 ffmpeg·ffprobe는 지금까지 runtime 없이 서명했으므로, `bundle-ffmpeg.py --prebuilt`가 인증서로 서명할 때 `--options runtime --timestamp`를 넣게 했다. `build:release`는 Developer ID일 때 앱·ffmpeg·ffprobe 셋 다 Developer ID 서명·runtime·타임스탬프가 있는지 검사한다.
 - **hardened runtime ffmpeg 동작**: Apple Development 인증서로 runtime·타임스탬프를 넣어 서명한 LGPL ffmpeg가 `verify-ffmpeg.sh`(하드웨어 HEVC·H.264 인코딩, VMAF, 디코딩)를 통과 [확인]. 앱에 엔타이틀먼트는 넣지 않았다.
 - **무엇을 공증하나**: dmg 하나를 서명해 제출하고 dmg에 결과를 붙인다(제출 1번). 안의 앱도 같은 공증에 포함되지만 앱 자체에는 결과가 붙지 않아, 앱을 꺼낸 뒤 처음 실행할 때 Gatekeeper가 온라인으로 확인한다 [일반].
 - **공증 계정**: 키체인 프로필(`notarytool store-credentials`)만 쓴다. Apple ID 암호를 환경변수로 넘기는 Tauri 자체 공증(`APPLE_ID`·`APPLE_PASSWORD`)은 쓰지 않는다.
-- **아직 확인 못 함**: Developer ID 인증서가 아직 이 Mac에 없어 실제 공증 제출과 Gatekeeper 결과는 [미확인].
+- **인증서**: Developer ID Application 인증서는 계정 소유자만 만들 수 있다(Xcode에서 Admin 역할로 만들면 "This operation can only be performed by the Account Holder"). 키체인 접근(최근 macOS에서는 숨김: `/System/Library/CoreServices/Applications/Keychain Access.app`) > 인증서 지원 > 인증 기관에서 인증서 요청으로 CSR을 만들고, developer.apple.com에서 받은 인증서를 같은 Mac에 넣었다 [확인, 2026-11-30]. 이 인증서로 hardened runtime·타임스탬프 서명 성공 [확인].
+- **공증 계정**: `notarytool store-credentials dadumi`가 처음에 401(Invalid credentials)로 실패했다가, appleid.apple.com에서 만든 앱 암호로 다시 해서 저장됐다 [확인].
+- **첫 공증 (2026-11-30)**: `APPLE_SIGNING_IDENTITY=<Developer ID> pnpm build:release`로 서명·공증·staple까지 통과 (제출 ID 34dd8b4b-d9ab-4cfc-a47f-c4ecdfb9c7c0). 격리 표시를 붙인 dmg 복사본과 그 안의 앱 모두 `spctl` 결과 "accepted, source=Notarized Developer ID" [확인].
+
+## 8. 릴리스 기록
+
+| 버전 | 날짜 | 기준 커밋 | 파일 | 서명 |
+|---|---|---|---|---|
+| [v0.1.0](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.0) | 2026-11-30 | `54c5d50` (PR #10 브랜치 끝, 앱 코드는 main과 같음) | `Dadumi_0.1.0_aarch64.dmg` 23MB, sha256 `f671389d…c94c142` | Developer ID + 공증 |
+
+- 저장소가 비공개라 릴리스는 저장소 멤버만 받을 수 있다.
+- 다른 Mac에서 설치·실행·인코딩까지 해 보는 것은 아직 [미확인].
