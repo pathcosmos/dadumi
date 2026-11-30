@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildCommand, moovReserve, outputFps, resolveSegments } from "./buildCommand";
+import { buildCommand, matchesOutput, moovReserve, normFilter, outputFps, resolveSegments } from "./buildCommand";
 import { DEFAULT_OUTPUT, type Project } from "./project";
 import { layoutMusic } from "./musicLayout";
 import * as E from "./editor";
@@ -11,6 +11,41 @@ const base = (): Project => ({
   ],
   music: [{ path: "/m1.mp3", duration: 20 }, { path: "/m2.mp3", duration: 30 }],
   output: { ...DEFAULT_OUTPUT, path: "/out.mp4" },
+});
+
+describe("원본이 이미 출력 규격이면 scale/pad를 건너뛴다", () => {
+  const o = { ...DEFAULT_OUTPUT, path: "/out.mp4" }; // 3840x2160
+  const fit = { width: 3840, height: 2160, colorRange: "tv" as const, sar: "1:1" };
+  it("같은 크기·리미티드 레인지·1:1이면 건너뛰고, 하나라도 다르거나 모르면 맞춘다", () => {
+    expect(matchesOutput(fit, o)).toBe(true);
+    expect(matchesOutput({ ...fit, rotation: 180 }, o)).toBe(true);
+    expect(matchesOutput(undefined, o)).toBe(false);
+    expect(matchesOutput({ ...fit, colorRange: undefined }, o)).toBe(false); // 예전에 넣은 파일
+    expect(matchesOutput({ ...fit, colorRange: "pc" }, o)).toBe(false); // 풀레인지 → 리미티드로 바꿔야 함
+    expect(matchesOutput({ ...fit, width: 1920, height: 1080 }, o)).toBe(false);
+    expect(matchesOutput({ ...fit, sar: "4:3" }, o)).toBe(false);
+    expect(matchesOutput({ ...fit, rotation: -90 }, o)).toBe(false); // 세로로 돌아가 크기가 바뀜
+  });
+  it("필터 체인: 건너뛸 때도 fps·format은 그대로", () => {
+    expect(normFilter(o, fit)).toBe("setsar=1,fps=29.97,format=yuv420p");
+    expect(normFilter(o)).toMatch(/^scale=3840:2160:.*out_range=limited,pad=3840:2160:/);
+  });
+  it("buildCommand: 클립마다 따로 판단", () => {
+    const p = base();
+    p.output.color = "none";
+    p.clips[0] = { ...p.clips[0], ...fit };
+    const g = buildCommand(p).args.join(" ");
+    expect(g).toContain("[0:v]setpts=PTS-STARTPTS,setsar=1,");
+    expect(g).toContain("[1:v]setpts=PTS-STARTPTS,setsar=1,");
+    expect(g).toContain("[2:v]setpts=PTS-STARTPTS,scale=");
+  });
+  it("toProject가 원본 규격을 넘기고, 다시 연결하면 예전 파일의 규격은 지운다", () => {
+    let clips = E.addClip([], { path: "/a.mp4", duration: 10, ...fit }, "a");
+    expect(E.toProject(clips, [], o).clips[0]).toMatchObject(fit);
+    clips = E.relinkClip(clips, "a", { path: "/b.mp4", duration: 10, width: 3840, height: 2160 });
+    expect(clips[0].colorRange).toBeUndefined();
+    expect(matchesOutput(E.toProject(clips, [], o).clips[0], o)).toBe(false);
+  });
 });
 
 describe("buildCommand", () => {

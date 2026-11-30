@@ -1,11 +1,13 @@
 import { HW_DECODE, normFilter, resolveSegments, VT_SPEED } from "./buildCommand";
-import type { OutputSettings, Project } from "./project";
+import { sourceFormat, type OutputSettings, type Project, type SourceFormat } from "./project";
 
 /** 화질 분석에 쓰는 원본의 짧은 구간 */
 export interface SamplePoint {
   path: string;
   start: number;
   duration: number;
+  /** 원본 규격: 실제 인코딩과 같은 필터를 쓰기 위해 */
+  src?: SourceFormat;
 }
 
 export interface Evaluation {
@@ -42,7 +44,8 @@ export function pickSamples(p: Project, n = 3, len = 3): SamplePoint[] {
         const tl = target.seg.end - target.seg.start;
         const d = Math.min(len, tl);
         const within = target === s ? Math.min(Math.max(0, t - acc), tl - d) : (tl - d) / 2;
-        const sp = { path: p.clips[target.clipIndex].path, start: Math.round((target.seg.start + within) * 1000) / 1000, duration: d };
+        const clip = p.clips[target.clipIndex];
+        const sp: SamplePoint = { path: clip.path, start: Math.round((target.seg.start + within) * 1000) / 1000, duration: d, src: sourceFormat(clip) };
         const key = `${sp.path}@${sp.start}`;
         if (!used.has(key)) {
           used.add(key);
@@ -60,7 +63,7 @@ export function pickSamples(p: Project, n = 3, len = 3): SamplePoint[] {
 export function sampleEncodeArgs(s: SamplePoint, q: number, o: OutputSettings, outPath: string): string[] {
   return [
     "-hide_banner", "-loglevel", "error", "-y", ...HW_DECODE, "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
-    "-vf", normFilter(o), "-an", "-c:v", "hevc_videotoolbox", "-q:v", String(q),
+    "-vf", normFilter(o, s.src), "-an", "-c:v", "hevc_videotoolbox", "-q:v", String(q),
     "-profile:v", "main10", "-pix_fmt", "p010le", "-color_range", "tv", "-tag:v", "hvc1", ...VT_SPEED, outPath,
   ];
 }
@@ -71,7 +74,7 @@ export function sampleVmafArgs(s: SamplePoint, o: OutputSettings, distPath: stri
   const pts = `setpts=N/(${o.fps})/TB`;
   return [
     "-hide_banner", "-i", distPath, ...HW_DECODE, "-ss", String(s.start), "-t", String(s.duration), "-i", s.path,
-    "-lavfi", `[0:v]${pts},format=yuv420p[d];[1:v]${normFilter(o)},${pts},format=yuv420p[r];[d][r]libvmaf=n_threads=${threads}:n_subsample=3`,
+    "-lavfi", `[0:v]${pts},format=yuv420p[d];[1:v]${normFilter(o, s.src)},${pts},format=yuv420p[r];[d][r]libvmaf=n_threads=${threads}:n_subsample=3`,
     "-f", "null", "-",
   ];
 }

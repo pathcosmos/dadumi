@@ -8,7 +8,30 @@ export interface Segment {
 
 import type { ClipColorStyle, ColorStats } from "./color";
 
-export interface ClipRef {
+/** 원본 영상 규격 (파일을 넣을 때 ffprobe로 확인). 출력 규격과 같으면 크기·색 범위 맞추기(scale/pad)를 건너뛴다 */
+export interface SourceFormat {
+  width?: number;
+  height?: number;
+  /** 색 범위: tv(리미티드) / pc(풀레인지). 모르면 없음 */
+  colorRange?: "tv" | "pc";
+  /** 화소 비율 (예: "1:1") */
+  sar?: string;
+  /** 표시 회전(도). ffmpeg가 이만큼 돌려서 디코딩한다 */
+  rotation?: number;
+}
+
+/** 원본 규격만 골라낸다 (없는 값은 넣지 않는다) */
+export function sourceFormat(c: SourceFormat): SourceFormat {
+  return {
+    ...(c.width !== undefined ? { width: c.width } : {}),
+    ...(c.height !== undefined ? { height: c.height } : {}),
+    ...(c.colorRange ? { colorRange: c.colorRange } : {}),
+    ...(c.sar ? { sar: c.sar } : {}),
+    ...(c.rotation !== undefined ? { rotation: c.rotation } : {}),
+  };
+}
+
+export interface ClipRef extends SourceFormat {
   path: string;
   /** 파일별 색 통계 (색 보정 "자동"일 때 이 값으로 고정 보정) */
   colorStats?: ColorStats;
