@@ -1615,14 +1615,32 @@ fn prune_thumbs(root: &std::path::Path, max_bytes: u64, max_age: u64, now: std::
 /// 키프레임만 읽어서(-discard nokey) 파일 전체를 읽지 않는다. 4K60 HEVC(키프레임 1초)에서 파일의 11%만 읽고
 /// 1분 영상에 1초쯤 걸린다(M6, 하드웨어 디코딩). 결과는 앱 캐시 폴더에 남겨 다음 실행에서 바로 쓴다.
 /// 인코딩과 겹쳐도 방해가 적도록 낮은 우선순위·스레드 하나로 돌린다.
+/// 만드는 중에는 그때까지 다 쓴 그림을 "thumbs-progress"로 알린다 (SD카드의 30분 원본은 20분 넘게 걸려서, 다 끝날 때까지 비워 두지 않게).
 #[tauri::command]
 async fn video_thumbs(app: AppHandle, path: String, step: f64) -> Result<Thumbs, String> {
     let root = thumbs_root(&app)?;
-    tauri::async_runtime::spawn_blocking(move || make_thumbs(&root, &path, step)).await.map_err(|e| e.to_string())?
+    tauri::async_runtime::spawn_blocking(move || {
+        make_thumbs(&root, &path, step, THUMB_PROGRESS_EVERY, &mut |t| {
+            let _ = app.emit("thumbs-progress", ThumbsProgress { path: path.clone(), dir: t.dir.clone(), times: t.times.clone() });
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
-/// video_thumbs의 본체: root 아래 파일별 폴더에 만들거나, 이미 있으면 그대로 돌려준다
-fn make_thumbs(root: &std::path::Path, path: &str, step: f64) -> Result<Thumbs, String> {
+#[derive(Clone, Serialize)]
+struct ThumbsProgress {
+    path: String,
+    dir: String,
+    times: Vec<f64>,
+}
+
+/// 만드는 중 알림 간격
+const THUMB_PROGRESS_EVERY: std::time::Duration = std::time::Duration::from_millis(1500);
+
+/// video_thumbs의 본체: root 아래 파일별 폴더에 만들거나, 이미 있으면 그대로 돌려준다.
+/// progress: 만드는 중에 그때까지 다 쓴 그림 (every마다, 새 그림이 있을 때만)
+fn make_thumbs(root: &std::path::Path, path: &str, step: f64, every: std::time::Duration, progress: &mut dyn FnMut(&Thumbs)) -> Result<Thumbs, String> {
     {
         let step = step.clamp(0.5, 600.0);
         let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
@@ -1646,7 +1664,8 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64) -> Result<Thumbs, 
         );
         let mut cmd = ffmpeg_cmd();
         cmd.args(["-hide_banner", "-nostdin", "-y", "-threads", "1", "-hwaccel", "videotoolbox", "-discard", "nokey", "-skip_frame", "nokey", "-i", path])
-            .args(["-an", "-sn", "-dn", "-vf", &vf, "-fps_mode", "passthrough", "-q:v", "5", &format!("{dir_s}/%04d.jpg")])
+            // atomic_writing: 임시 이름으로 쓰고 바꾼다 → 0001.jpg가 보이면 다 쓴 것 (만드는 중에 보여 줄 수 있게)
+            .args(["-an", "-sn", "-dn", "-vf", &vf, "-fps_mode", "passthrough", "-q:v", "5", "-atomic_writing", "1", &format!("{dir_s}/%04d.jpg")])
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
         #[cfg(unix)]
@@ -1657,15 +1676,46 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64) -> Result<Thumbs, 
                 Ok(())
             });
         }
-        let out = cmd.output().map_err(|e| e.to_string())?;
-        let log = String::from_utf8_lossy(&out.stderr);
-        let mut times = parse_showinfo_times(&log);
+        let mut child = cmd.spawn().map_err(|e| e.to_string())?;
+        // 앱을 끄면 함께 끝나게 (30분 원본은 20분 넘게 걸려, 그대로 두면 앱이 꺼진 뒤에도 원본을 읽는다)
+        spawn_reaper(std::process::id(), child.id(), &[]);
+        let stderr = child.stderr.take().ok_or("stderr")?;
+        let mut times: Vec<f64> = Vec::new();
+        // 다 쓴 그림 수: 그림은 0001.jpg부터 차례로 생긴다
+        let mut written = 0;
+        let advance = |written: &mut usize, n: usize| {
+            while *written < n && dir.join(format!("{:04}.jpg", *written + 1)).exists() {
+                *written += 1;
+            }
+        };
+        let mut sent = 0;
+        let mut last_sent = std::time::Instant::now();
+        let mut tail: std::collections::VecDeque<String> = std::collections::VecDeque::new();
+        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+            if let Some(t) = parse_showinfo_times(&line).first() {
+                times.push(*t);
+            } else {
+                if tail.len() == 3 {
+                    tail.pop_front();
+                }
+                tail.push_back(line);
+            }
+            if last_sent.elapsed() >= every {
+                advance(&mut written, times.len());
+                if written > sent {
+                    progress(&Thumbs { dir: dir_s.clone(), times: times[..written].to_vec() });
+                    sent = written;
+                }
+                last_sent = std::time::Instant::now();
+            }
+        }
+        let _ = child.wait();
         // 실제로 쓰인 그림 수만큼만 (중간에 실패했으면 앞부분만)
-        let written = (1..=times.len()).take_while(|i| dir.join(format!("{i:04}.jpg")).exists()).count();
+        advance(&mut written, times.len());
         times.truncate(written);
         if times.is_empty() {
             let _ = std::fs::remove_dir_all(&dir);
-            let tail: String = log.lines().rev().take(3).collect::<Vec<_>>().join(" / ");
+            let tail: String = tail.iter().rev().cloned().collect::<Vec<_>>().join(" / ");
             return Err(tr("error.frameRender", &[("error", &tail)]));
         }
         let t = Thumbs { dir: dir_s, times };
@@ -2146,15 +2196,27 @@ frame=    2 fps=0.0";
             .unwrap();
         assert!(st.success());
         let root = base.join("thumbs");
-        let t = make_thumbs(&root, src.to_str().unwrap(), 1.0).unwrap();
+        // 만드는 중 알림: 그때까지 다 쓴 그림만, 앞부분이 늘어나는 순서로
+        let mut seen: Vec<Vec<f64>> = Vec::new();
+        let t = make_thumbs(&root, src.to_str().unwrap(), 1.0, std::time::Duration::ZERO, &mut |p| {
+            assert!(std::path::Path::new(&p.dir).join(format!("{:04}.jpg", p.times.len())).exists());
+            seen.push(p.times.clone());
+        })
+        .unwrap();
+        assert!(!seen.is_empty());
+        assert!(seen.windows(2).all(|w| w[0].len() < w[1].len()), "{seen:?}");
+        assert!(seen.iter().all(|p| t.times.starts_with(p)), "{seen:?}");
+        // 임시 이름(atomic_writing)으로 쓴 파일이 남지 않는다
+        let names: Vec<String> = std::fs::read_dir(&t.dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().all(|n| n.ends_with(".jpg") || n == "index.json"), "{names:?}");
         // 키프레임 0.5초마다 → 1초마다 하나: 0,1,2,3,4,5
         assert_eq!(t.times.len(), 6, "{:?}", t.times);
         assert!(t.times.windows(2).all(|w| (w[1] - w[0] - 1.0).abs() < 0.05), "{:?}", t.times);
         assert!(std::path::Path::new(&t.dir).join("0006.jpg").exists());
         assert!(!std::path::Path::new(&t.dir).join("0007.jpg").exists());
-        let again = make_thumbs(&root, src.to_str().unwrap(), 1.0).unwrap();
+        let again = make_thumbs(&root, src.to_str().unwrap(), 1.0, std::time::Duration::ZERO, &mut |_| panic!("캐시가 있으면 알리지 않는다")).unwrap();
         assert_eq!(again, t);
-        assert!(make_thumbs(&root, base.join("없음.mp4").to_str().unwrap(), 1.0).is_err());
+        assert!(make_thumbs(&root, base.join("없음.mp4").to_str().unwrap(), 1.0, std::time::Duration::ZERO, &mut |_| ()).is_err());
         std::fs::remove_dir_all(&base).unwrap();
     }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stripTiles, thumbIndex, thumbPath } from "./thumbs";
+import { pickThumb, stripTiles, THUMB_STEP, thumbIndex, thumbPath, withProgress, type ThumbSet } from "./thumbs";
 
 describe("thumbIndex", () => {
   const times = [0, 2, 4, 6.1];
@@ -35,5 +35,27 @@ describe("thumbPath", () => {
   it("numbers files from 0001", () => {
     expect(thumbPath({ dir: "/c/k", times: [0] }, 0)).toBe("/c/k/0001.jpg");
     expect(thumbPath({ dir: "/c/k", times: [0] }, 1233)).toBe("/c/k/1234.jpg");
+  });
+});
+
+describe("pictures while they are still being made", () => {
+  const done: ThumbSet = { dir: "/c/a", times: [0, 2, 4, 6] };
+  const part: ThumbSet = { ...done, partial: true };
+  it("pickThumb leaves the part not made yet blank", () => {
+    expect(pickThumb(done, 99)).toBe(3);
+    expect(pickThumb(part, 5)).toBe(2);
+    expect(pickThumb(part, 6 + THUMB_STEP)).toBe(3);
+    expect(pickThumb(part, 6 + THUMB_STEP + 0.1)).toBe(-1);
+    expect(pickThumb({ dir: "/c/a", times: [] }, 0)).toBe(-1);
+  });
+  it("withProgress grows a partial set and never replaces a finished or failed one", () => {
+    const p1 = withProgress(undefined, { dir: "/c/a", times: [0, 2] });
+    expect(p1).toEqual({ dir: "/c/a", times: [0, 2], partial: true });
+    const p2 = withProgress(p1, { dir: "/c/a", times: [0, 2, 4] });
+    expect(p2?.times).toEqual([0, 2, 4]);
+    expect(withProgress(p2, { dir: "/c/a", times: [0, 2] })).toBe(p2); // 늦게 온 알림
+    expect(withProgress(done, { dir: "/c/a", times: [0] })).toBe(done);
+    expect(withProgress(null, { dir: "/c/a", times: [0] })).toBeNull();
+    expect(withProgress(undefined, { dir: "/c/a", times: [] })).toBeUndefined();
   });
 });

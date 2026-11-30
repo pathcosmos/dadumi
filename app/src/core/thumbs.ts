@@ -6,7 +6,28 @@
 /** 썸네일 간격(초). 파일 길이와 상관없이 같아서 캐시가 한 가지로 남는다. 1시간 영상이면 1800장, 15MB 안팎 */
 export const THUMB_STEP = 2;
 
-export type ThumbSet = { dir: string; times: number[] };
+/** partial: 아직 만드는 중 (times는 그때까지 다 쓴 그림만) */
+export type ThumbSet = { dir: string; times: number[]; partial?: boolean };
+
+/**
+ * 원본 시각 source에 보여 줄 그림의 번호. 없으면 -1.
+ * 만드는 중이면 아직 못 만든 뒷부분(마지막 그림 + THUMB_STEP 너머)에 마지막 그림을 늘어놓지 않고 비워 둔다.
+ */
+export function pickThumb(s: ThumbSet, source: number): number {
+  const i = thumbIndex(s.times, source);
+  if (i < 0 || (s.partial && source > s.times[s.times.length - 1] + THUMB_STEP)) return -1;
+  return i;
+}
+
+/**
+ * 만드는 중 알림(Rust "thumbs-progress")을 반영한 값. 이미 다 만들었거나(partial 아님) 실패로 끝난(null) 파일은 그대로:
+ * 알림이 끝난 결과보다 늦게 와도 덮어쓰지 않게.
+ */
+export function withProgress(cur: ThumbSet | null | undefined, p: { dir: string; times: number[] }): ThumbSet | null | undefined {
+  if (cur === null || (cur && !cur.partial) || !p.times.length) return cur;
+  if (cur && cur.dir === p.dir && cur.times.length >= p.times.length) return cur;
+  return { dir: p.dir, times: p.times, partial: true };
+}
 
 /** 그림 파일 경로 (i는 0부터) */
 export const thumbPath = (s: ThumbSet, i: number) => `${s.dir}/${String(i + 1).padStart(4, "0")}.jpg`;

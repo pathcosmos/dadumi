@@ -33,7 +33,7 @@ import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, m
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
-import { THUMB_STEP, type ThumbSet } from "./core/thumbs";
+import { THUMB_STEP, withProgress, type ThumbSet } from "./core/thumbs";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import { useTranslation } from "react-i18next";
@@ -354,6 +354,17 @@ export default function App() {
       .catch(() => setThumbs((m) => ({ ...m, [next.path]: null })))
       .finally(() => { thumbsBusy.current = false; setThumbTick((n) => n + 1); });
   }, [clips, thumbs, missing, thumbTick]);
+  // 만드는 중에도 그때까지 만든 그림을 보여 준다 (긴 원본은 다 만드는 데 몇십 분 걸릴 수 있다)
+  useEffect(() => {
+    const un = listen<{ path: string; dir: string; times: number[] }>("thumbs-progress", (e) => {
+      const { path, ...p } = e.payload;
+      setThumbs((m) => {
+        const next = withProgress(m[path], p);
+        return next === m[path] ? m : { ...m, [path]: next as ThumbSet };
+      });
+    });
+    return () => void un.then((f) => f());
+  }, []);
 
   const applyDoc = useCallback((doc: ProjectDoc, path: string | null, snapshot: string | null) => {
     const seeded = Object.fromEntries(doc.clips.filter((c) => c.colorStats).map((c) => [c.path, c.colorStats!]));
