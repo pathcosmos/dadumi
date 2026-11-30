@@ -43,6 +43,7 @@ export type Language = keyof typeof LANGUAGES;
 export const SUPPORTED = Object.keys(LANGUAGES) as Language[];
 /** 언어 설정: "auto" = macOS 언어를 따른다 */
 export type LanguagePref = Language | "auto";
+/** 테스트 기본 언어 (테스트는 한국어 문구를 확인한다) */
 export const DEFAULT_LANGUAGE: Language = "ko";
 /** macOS 언어가 지원 목록에 없을 때 */
 export const FALLBACK_LANGUAGE: Language = "en";
@@ -88,13 +89,21 @@ export function allResources(): Record<string, Record<string, Record<string, unk
 
 /** 지난번에 쓴 언어 (첫 화면을 그 언어로 그리려고 기억해 둔다. 실제 결정은 Rust get_language) */
 export const LANGUAGE_CACHE_KEY = "language";
+/** 기억해 둔 언어가 없을 때(첫 실행): 시스템 선호 언어, 지원하지 않으면 영어. 테스트에서는 한국어 */
+export function initialLanguage(cached: string | null, preferred: readonly string[], test: boolean): Language {
+  if (isLanguage(cached)) return cached;
+  return test ? DEFAULT_LANGUAGE : resolveLanguage(preferred);
+}
 function cachedLanguage(): Language {
+  let v: string | null = null;
   try {
-    const v = globalThis.localStorage?.getItem(LANGUAGE_CACHE_KEY);
-    return isLanguage(v) ? v : DEFAULT_LANGUAGE;
+    v = globalThis.localStorage?.getItem(LANGUAGE_CACHE_KEY) ?? null;
   } catch {
-    return DEFAULT_LANGUAGE;
+    /* 저장소를 못 읽으면 시스템 언어로 */
   }
+  const nav = globalThis.navigator;
+  const preferred = nav ? (nav.languages?.length ? nav.languages : [nav.language]) : [];
+  return initialLanguage(v, preferred, import.meta.env.MODE === "test");
 }
 
 export const i18n = i18next.createInstance();

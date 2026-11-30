@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { allResources, currentLanguage, i18n, NAMESPACES, resolveLanguage, SUPPORTED } from "./index";
+import { allResources, currentLanguage, i18n, initialLanguage, NAMESPACES, resolveLanguage, SUPPORTED } from "./index";
 
 /** 이름공간 파일 전부 (Rust 쪽 native 포함) */
 const ALL_NS = [...NAMESPACES, "native"];
@@ -97,6 +97,15 @@ describe("언어 고르기", () => {
     expect(resolveLanguage(["sv-SE", "de-AT"])).toBe("de");
     expect(resolveLanguage(["sv-SE"])).toBe("en");
     expect(resolveLanguage([])).toBe("en");
+  });
+
+  it("첫 실행은 시스템 언어, 없으면 영어 (기억한 언어가 우선)", () => {
+    expect(initialLanguage(null, ["ja-JP"], false)).toBe("ja");
+    expect(initialLanguage(null, ["sv-SE"], false)).toBe("en");
+    expect(initialLanguage(null, [], false)).toBe("en");
+    expect(initialLanguage("de", ["ja-JP"], false)).toBe("de");
+    expect(initialLanguage("xx", ["fr-FR"], false)).toBe("fr");
+    expect(initialLanguage(null, ["ja-JP"], true)).toBe("ko");
   });
 
   it("테스트에서는 한국어가 기본이다", () => {

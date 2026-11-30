@@ -5,7 +5,7 @@ import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from ".
 import { firstSong, layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
 import { dbToGain, fadeAt, musicAt, previewLevels } from "../core/musicPreview";
-import { stripTiles, thumbIndex, thumbPath, type ThumbSet } from "../core/thumbs";
+import { pickThumb, stripTiles, thumbPath, type ThumbSet } from "../core/thumbs";
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
 import { useTranslation } from "react-i18next";
@@ -633,7 +633,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     const p = pathOf(clipId);
     const set = p ? props.thumbs?.[p] : null;
     if (!set) return null;
-    const i = thumbIndex(set.times, source);
+    const i = pickThumb(set, source);
     return i < 0 ? null : convertFileSrc(thumbPath(set, i));
   }, [pathOf, props.thumbs]);
   /** 마우스를 올린 곳 (트랙 왼쪽 끝부터 px, 타임라인 시각) */
