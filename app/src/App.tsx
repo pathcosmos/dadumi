@@ -43,7 +43,33 @@ import "./styles.css";
 const VIDEO_EXT = /\.(mp4|mov|m4v|mkv|avi|mts|m2ts)$/i;
 const AUDIO_EXT = /\.(mp3|wav|m4a|aac|flac|ogg|aif|aiff)$/i;
 
-interface MediaInfo { duration: number; width?: number; height?: number; fps?: number; fps_expr?: string; has_audio: boolean }
+interface MediaInfo {
+  duration: number;
+  width?: number | null;
+  height?: number | null;
+  fps?: number | null;
+  fps_expr?: string | null;
+  has_audio: boolean;
+  color_range?: string | null;
+  sar?: string | null;
+  rotation?: number | null;
+}
+
+/** ffprobe 결과 → 클립 정보 (모르는 값은 넣지 않는다) */
+const clipInfo = (path: string, i: MediaInfo): E.ClipInfo => ({
+  path,
+  duration: i.duration,
+  ...(i.fps != null ? { fps: i.fps } : {}),
+  ...(i.fps_expr ? { fpsExpr: i.fps_expr } : {}),
+  hasAudio: i.has_audio,
+  ...E.sourceFormat({
+    width: i.width ?? undefined,
+    height: i.height ?? undefined,
+    colorRange: i.color_range === "tv" || i.color_range === "pc" ? i.color_range : undefined,
+    sar: i.sar ?? undefined,
+    rotation: i.rotation ?? undefined,
+  }),
+});
 
 /** 실행 취소 대상: 편집 내용(클립·구간·음악). 출력 설정은 대상이 아니다. */
 type EditDoc = { clips: E.Clips; music: E.MusicItem[] };
@@ -211,7 +237,7 @@ export default function App() {
         if (AUDIO_EXT.test(path)) {
           setMusic((m) => E.addMusic(m, { path, duration: info.duration }, id));
         } else {
-          setClips((cs) => E.addClip(cs, { path, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr, hasAudio: info.has_audio }, id));
+          setClips((cs) => E.addClip(cs, clipInfo(path, info), id));
         }
       } catch (e) {
         setError(`${E.basename(path)}: ${String(e).slice(0, 200)}`);
@@ -505,7 +531,7 @@ export default function App() {
     if (typeof r !== "string") return;
     try {
       const info = await invoke<MediaInfo>("probe", { path: r });
-      setClips((cs) => E.relinkClip(cs, id, { path: r, duration: info.duration, width: info.width, height: info.height, fps: info.fps, fpsExpr: info.fps_expr, hasAudio: info.has_audio }));
+      setClips((cs) => E.relinkClip(cs, id, clipInfo(r, info)));
     } catch (e) {
       setError(`${E.basename(r)}: ${String(e).slice(0, 200)}`);
     }

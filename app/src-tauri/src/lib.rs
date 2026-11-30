@@ -73,6 +73,21 @@ struct MediaInfo {
     fps: Option<f64>,
     /// r_frame_rate 원문 (예: "60000/1001") — 출력 fps를 원본과 정확히 맞추는 데 사용
     fps_expr: Option<String>,
+    /// 색 범위: "tv"(리미티드) / "pc"(풀레인지, yuvj 포함). 모르면 None — 출력 규격과 같은 원본은 scale/pad를 건너뛰는 데 사용
+    color_range: Option<String>,
+    /// 화소 비율 (예: "1:1"). 없으면 None
+    sar: Option<String>,
+    /// 표시 회전(도, 예: -90). ffmpeg는 이만큼 돌려서 디코딩한다
+    rotation: Option<f64>,
+}
+
+/// ffprobe 영상 스트림의 색 범위: color_range가 없으면 yuvj 화소 형식은 풀레인지로 본다
+fn color_range_of(s: &serde_json::Value) -> Option<String> {
+    match s["color_range"].as_str() {
+        Some(r @ ("tv" | "pc")) => Some(r.to_string()),
+        _ if s["pix_fmt"].as_str().is_some_and(|p| p.starts_with("yuvj")) => Some("pc".into()),
+        _ => None,
+    }
 }
 
 #[tauri::command]
@@ -100,6 +115,12 @@ fn probe(path: String) -> Result<MediaInfo, String> {
             let (n, d) = r.split_once('/')?;
             let (n, d): (f64, f64) = (n.parse().ok()?, d.parse().ok()?);
             if d > 0.0 { Some(n / d) } else { None }
+        }),
+        color_range: video.and_then(color_range_of),
+        sar: video.and_then(|s| s["sample_aspect_ratio"].as_str()).map(String::from),
+        rotation: video.and_then(|s| {
+            let side = s["side_data_list"].as_array().and_then(|l| l.iter().find_map(|d| d["rotation"].as_f64()));
+            side.or_else(|| s["tags"]["rotate"].as_str()?.parse().ok())
         }),
     })
 }
