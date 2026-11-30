@@ -1,17 +1,17 @@
-import type { ClipRef, ColorMode, MusicRef, OutputSettings, Project, Segment, VideoCodec } from "./project";
+import { sourceFormat, type ClipRef, type ColorMode, type MusicRef, type OutputSettings, type Project, type Segment, type SourceFormat, type VideoCodec } from "./project";
+
+export { sourceFormat };
 import type { ClipColorStyle, ColorStats } from "./color";
 import { nsT } from "../i18n";
 
 const tr = nsT("editor");
 
 /** 편집 화면 상태. Project로 변환되기 전의 UI용 모델. */
-export interface EditorClip {
+export interface EditorClip extends SourceFormat {
   id: string;
   path: string;
   name: string;
   duration: number;
-  width?: number;
-  height?: number;
   fps?: number;
   /** ffprobe r_frame_rate 원문 (예: "60000/1001") */
   fpsExpr?: string;
@@ -43,9 +43,12 @@ const r3 = (n: number) => Math.round(n * 1000) / 1000;
 
 export const basename = (p: string) => p.split(/[\\/]/).pop() ?? p;
 
+/** 파일을 넣거나 다시 연결할 때 ffprobe로 얻는 정보 */
+export type ClipInfo = { path: string; duration: number; fps?: number; fpsExpr?: string; hasAudio?: boolean } & SourceFormat;
+
 export function addClip(
   clips: Clips,
-  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string; hasAudio?: boolean },
+  info: ClipInfo,
   id: string,
 ): Clips {
   if (clips.some((c) => c.path === info.path)) return clips; // 같은 파일 중복 방지
@@ -100,7 +103,7 @@ export function updateSegment(clips: Clips, id: string, index: number, start: nu
 export function relinkClip(
   clips: Clips,
   id: string,
-  info: { path: string; duration: number; width?: number; height?: number; fps?: number; fpsExpr?: string; hasAudio?: boolean },
+  info: ClipInfo,
 ): Clips {
   const target = clips.find((c) => c.id === id)?.path;
   // 같은 파일이 컴파운드 경계로 여러 항목에 나뉘어 있으면 모두 다시 연결
@@ -109,7 +112,9 @@ export function relinkClip(
     const segments = c.segments
       .filter((x) => x.start < info.duration - MIN_SEGMENT)
       .map((x) => ({ start: x.start, end: Math.min(x.end, r3(info.duration)) }));
-    return { ...c, ...info, name: basename(info.path), segments };
+    // 예전 파일의 규격이 남지 않게 (새 파일에서 확인 못 한 값은 비워 두어 scale/pad를 건너뛰지 않는다)
+    const { width: _w, height: _h, colorRange: _r, sar: _s, rotation: _o, ...rest } = c;
+    return { ...rest, ...info, name: basename(info.path), segments };
   });
 }
 
@@ -166,6 +171,7 @@ export function toProject(clips: Clips, music: MusicRef[], output: OutputSetting
     ...(c.colorStyle ? { colorStyle: c.colorStyle } : {}),
     ...(c.compound ? { compound: c.compound } : {}),
     ...(c.hasAudio !== undefined ? { hasAudio: c.hasAudio } : {}),
+    ...sourceFormat(c),
   }));
   return { clips: refs, music, output };
 }

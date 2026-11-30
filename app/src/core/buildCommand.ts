@@ -1,4 +1,4 @@
-import type { MusicRef, OutputSettings, Project, Segment } from "./project";
+import type { MusicRef, OutputSettings, Project, Segment, SourceFormat } from "./project";
 import { firstSong, layoutMusic } from "./musicLayout";
 import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
 import { nsT } from "../i18n";
@@ -73,12 +73,27 @@ function clipColorFilter(o: OutputSettings, clip: Project["clips"][number], stat
   return null;
 }
 
-/** 각 구간을 출력 규격(해상도, fps, 리미티드 레인지)으로 맞추는 필터 체인 — 샘플 분석에서도 동일하게 사용 */
-export function normFilter(o: Pick<OutputSettings, "width" | "height" | "fps" | "fpsExpr">): string {
-  return (
-    `scale=${o.width}:${o.height}:force_original_aspect_ratio=decrease:out_range=limited,` +
-    `pad=${o.width}:${o.height}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${o.fpsExpr ?? f(o.fps)},format=yuv420p`
-  );
+/**
+ * 원본이 이미 출력 규격인지: 크기가 같고, 리미티드 레인지로 확인됐고, 화소 비율 1:1이고, 가로세로가 바뀌는 회전이 없음.
+ * 이때 scale/pad는 크기도 색 범위도 바꾸지 않으므로 건너뛰어도 결과가 같다(4K 프레임마다 도는 CPU 작업이 준다).
+ * 모르는 값이 하나라도 있으면(예전에 넣은 파일 등) 맞추는 쪽을 택한다.
+ */
+export function matchesOutput(src: SourceFormat | undefined, o: Pick<OutputSettings, "width" | "height">): boolean {
+  if (!src || src.width !== o.width || src.height !== o.height || src.colorRange !== "tv") return false;
+  if (src.sar && src.sar !== "1:1" && src.sar !== "0:1") return false;
+  return !src.rotation || Math.abs(src.rotation) % 180 === 0;
+}
+
+/**
+ * 각 구간을 출력 규격(해상도, fps, 리미티드 레인지)으로 맞추는 필터 체인 — 샘플 분석에서도 동일하게 사용.
+ * src: 원본 규격. 이미 출력 규격이면 scale/pad를 뺀다.
+ */
+export function normFilter(o: Pick<OutputSettings, "width" | "height" | "fps" | "fpsExpr">, src?: SourceFormat): string {
+  const fit = matchesOutput(src, o)
+    ? ""
+    : `scale=${o.width}:${o.height}:force_original_aspect_ratio=decrease:out_range=limited,` +
+      `pad=${o.width}:${o.height}:(ow-iw)/2:(oh-ih)/2,`;
+  return `${fit}setsar=1,fps=${o.fpsExpr ?? f(o.fps)},format=yuv420p`;
 }
 
 /**
@@ -269,12 +284,11 @@ export function buildCommand(p: Project, opts: BuildOptions = {}): BuiltCommand 
   const graph = (withAudio: boolean): string => {
     const filters: string[] = [];
     const n = segs.length;
-    const norm = normFilter(o);
     const statsOf = unitStats(p.clips, (c) => c.colorStats);
     for (let i = 0; i < n; i++) {
       const clip = p.clips[segs[i].clipIndex];
       const cf = clipColorFilter(o, clip, statsOf(clip), `${L}c${i}`);
-      filters.push(`[${off + i}:v]setpts=PTS-STARTPTS,${norm}${cf ? `,${cf}` : ""}[${L}v${i}]`);
+      filters.push(`[${off + i}:v]setpts=PTS-STARTPTS,${normFilter(o, clip)}${cf ? `,${cf}` : ""}[${L}v${i}]`);
     }
     const vIn = Array.from({ length: n }, (_, i) => `[${L}v${i}]`).join("");
     filters.push(`${vIn}concat=n=${n}:v=1:a=0${vout}`);
