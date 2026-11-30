@@ -840,7 +840,10 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
             const left = b.offset + (tr?.edge === "start" ? tr.delta : 0);
             const width = b.length + (tr ? (tr.edge === "start" ? -tr.delta : tr.delta) : 0);
             const set = props.thumbs?.[c.path];
-            const tiles = set && total > 0 ? stripTiles(b.start + (tr?.edge === "start" ? tr.delta : 0), Math.max(0.01, width), (Math.max(0.01, width) / total) * trackBox.w, tileW) : [];
+            // 아직 그림이 없는 칸은 빼서 그 자리는 클립 색 막대 그대로 (만드는 중에 어두운 빈칸이 되지 않게)
+            const tiles = (set && total > 0 ? stripTiles(b.start + (tr?.edge === "start" ? tr.delta : 0), Math.max(0.01, width), (Math.max(0.01, width) / total) * trackBox.w, tileW) : [])
+              .map((tile) => ({ ...tile, src: thumbAt(c.id, tile.source) }))
+              .filter((tile): tile is { x: number; source: number; src: string } => !!tile.src);
             return (
               <div
                 key={i}
@@ -858,7 +861,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
                 {tiles.length > 0 && (
                   <div className="cthumbs" aria-hidden>
                     {tiles.map((tile) => (
-                      <img key={tile.x} src={thumbAt(c.id, tile.source) ?? undefined} alt="" draggable={false} decoding="async" style={{ left: tile.x, width: tileW }} />
+                      <img key={tile.x} src={tile.src} alt="" draggable={false} decoding="async" style={{ left: tile.x, width: tileW }} />
                     ))}
                   </div>
                 )}

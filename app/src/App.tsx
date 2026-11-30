@@ -33,7 +33,7 @@ import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, m
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
-import { THUMB_STEP, withProgress, type ThumbSet } from "./core/thumbs";
+import { needsQuick, THUMB_STEP, usedRanges, withProgress, type ThumbSet } from "./core/thumbs";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import { useTranslation } from "react-i18next";
@@ -158,6 +158,14 @@ export default function App() {
   const peaksBusy = useRef(false);
   const [thumbs, setThumbs] = useState<Record<string, ThumbSet | null>>({});
   const thumbsBusy = useRef(false);
+  /** 차례로 다 만드는 중인 파일 (그 파일은 먼저 만들기를 하지 않는다) */
+  const thumbsFull = useRef<string | null>(null);
+  /** 쓰는 구간을 먼저 만드는 중 */
+  const quickBusy = useRef(false);
+  /** 먼저 만들기에 실패한 파일 (다시 시도하지 않고 차례로 만들기만) */
+  const quickFailed = useRef(new Set<string>());
+  /** 차례로 만들기에 실패한 파일 (다시 시도하지 않는다) */
+  const fullFailed = useRef(new Set<string>());
   /** 썸네일 하나가 끝날 때마다 올려서 다음 파일로 넘어가게 한다 */
   const [thumbTick, setThumbTick] = useState(0);
   const peakKey = (m: { path: string; duration: number }) => `wave2:${m.path}:${Math.round(m.duration)}`;
@@ -370,24 +378,52 @@ export default function App() {
       .finally(() => setAnalyzing(null));
   }, [clips, colorCache, missing, analyzing]);
 
-  // 필름스트립 썸네일: 아직 없는 파일을 하나씩 백그라운드로 (키프레임만 읽어서 2초마다 하나, 결과는 앱 캐시에 남는다)
+  // 필름스트립 썸네일 (결과는 앱 캐시에 남는다). 두 단계:
+  // 1) 타임라인에서 쓰는 구간의 그림을 먼저: 원본의 그 시각으로 바로 건너가 몇십 장 (SD카드 4K 원본도 파일마다 30초 안팎)
+  // 2) 그다음 파일 전체를 차례로 2초마다 (키프레임만 읽지만 SD카드의 30분 원본은 20분 넘게 걸린다)
+  const ranges = useMemo(() => usedRanges(clips), [clips]);
+  useEffect(() => {
+    if (quickBusy.current) return;
+    const next = clips.find(
+      (c) => !missing.has(c.path) && !quickFailed.current.has(c.path) && thumbsFull.current !== c.path && needsQuick(thumbs[c.path], ranges[c.path]),
+    );
+    if (!next) return;
+    quickBusy.current = true;
+    const path = next.path;
+    void invoke<ThumbSet>("video_thumbs_quick", { path, step: THUMB_STEP, ranges: ranges[path] })
+      .then((set) => setThumbs((m) => (m[path] === null || (m[path] && !m[path]!.partial) ? m : { ...m, [path]: set })))
+      .catch(() => quickFailed.current.add(path))
+      .finally(() => { quickBusy.current = false; setThumbTick((n) => n + 1); });
+  }, [clips, thumbs, missing, ranges, thumbTick]);
   useEffect(() => {
     if (thumbsBusy.current) return;
-    const next = clips.find((c) => !(c.path in thumbs) && !missing.has(c.path));
+    // 먼저 만들 것이 남아 있으면 기다린다: 같은 원본을 둘이 함께 읽으면 SD카드에서는 먼저 만들기가 두 배 느려진다
+    const quickLeft = (c: (typeof clips)[number]) =>
+      !missing.has(c.path) && !quickFailed.current.has(c.path) && thumbsFull.current !== c.path && needsQuick(thumbs[c.path], ranges[c.path]);
+    if (quickBusy.current || clips.some(quickLeft)) return;
+    const next = clips.find((c) => {
+      const s = thumbs[c.path];
+      return !missing.has(c.path) && !fullFailed.current.has(c.path) && s !== null && (s === undefined || s.partial);
+    });
     if (!next) return;
     thumbsBusy.current = true;
-    void invoke<ThumbSet>("video_thumbs", { path: next.path, step: THUMB_STEP })
-      .then((set) => setThumbs((m) => ({ ...m, [next.path]: set })))
-      // 실패하면 다시 시도하지 않는다 (그 파일은 썸네일 없이 색 막대로)
-      .catch(() => setThumbs((m) => ({ ...m, [next.path]: null })))
-      .finally(() => { thumbsBusy.current = false; setThumbTick((n) => n + 1); });
-  }, [clips, thumbs, missing, thumbTick]);
-  // 만드는 중에도 그때까지 만든 그림을 보여 준다 (긴 원본은 다 만드는 데 몇십 분 걸릴 수 있다)
+    const path = next.path;
+    thumbsFull.current = path;
+    void invoke<ThumbSet>("video_thumbs", { path, step: THUMB_STEP })
+      .then((set) => setThumbs((m) => ({ ...m, [path]: set })))
+      // 실패하면 다시 시도하지 않는다 (그 파일은 먼저 만든 그림까지만, 없으면 색 막대로)
+      .catch(() => {
+        fullFailed.current.add(path);
+        setThumbs((m) => (m[path] ? m : { ...m, [path]: null }));
+      })
+      .finally(() => { thumbsBusy.current = false; thumbsFull.current = null; setThumbTick((n) => n + 1); });
+  }, [clips, thumbs, missing, ranges, thumbTick]);
+  // 만드는 중에도 그때까지 만든 그림을 보여 준다
   useEffect(() => {
-    const un = listen<{ path: string; dir: string; times: number[] }>("thumbs-progress", (e) => {
-      const { path, ...p } = e.payload;
+    const un = listen<{ path: string; set: ThumbSet }>("thumbs-progress", (e) => {
+      const { path, set } = e.payload;
       setThumbs((m) => {
-        const next = withProgress(m[path], p);
+        const next = withProgress(m[path], set);
         return next === m[path] ? m : { ...m, [path]: next as ThumbSet };
       });
     });
