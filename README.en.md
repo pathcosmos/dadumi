@@ -212,23 +212,40 @@ security find-identity -v -p codesigning
 APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
 ```
 
-Distribution builds work the same way (give `APPLE_SIGNING_IDENTITY=<SHA-1>` to both `bundle-ffmpeg.py --prebuilt` and `tauri build`).
+Distribution builds work the same way (`APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release`).
 An Apple Development certificate is for development on your own Mac. To distribute to other people you need a Developer ID certificate and notarization ([docs/distribution.md](docs/distribution.md)).
 Check: `codesign -dvv app/src-tauri/target/release/bundle/macos/Dadumi.app` should show `Authority=Apple Development: …` and a `TeamIdentifier`.
 
-**Distribution build (macOS 13 or later, LGPL ffmpeg)**: add the `dadumi-ffmpeg-<version>-lgpl-arm64.tar.gz` made by the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`) and build the app. The checked file is in the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1); verify it with the `.sha256` next to the archive.
+**Distribution build (macOS 13 or later, LGPL ffmpeg)**: build the app and dmg for a GitHub release with one command.
 
 ```bash
-gh release download ffmpeg-9.0.2-1 -R pathcosmos/dadumi
+pnpm build:release
 ```
 
-```bash
-python3 scripts/bundle-ffmpeg.py --prebuilt dadumi-ffmpeg-9.0.2-lgpl-arm64.tar.gz
-```
+What `scripts/build-release.py` does:
+- Downloads the LGPL ffmpeg from the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1), verifies it with its `.sha256`, and adds it. The file comes from the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`). To use a file you already have, pass `--prebuilt <tar.gz>`.
+- Builds the app and dmg in `app/src-tauri/target/dist/release/bundle/`, apart from dev builds. It does not overwrite a running dev build, and it puts the dev ffmpeg (`src-tauri/resources`) back when it is done.
+- Checks that the bundle signature is intact, that ffmpeg is LGPL and uses only system libraries, that the minimum macOS is 13, and that the licenses are included. If any check fails, it lists the problems and exits with an error.
+
+Without a certificate, the whole bundle gets an ad-hoc signature (`signingIdentity: "-"` in `tauri.conf.json`). Because it is not notarized, people who download it must click **System Settings > Privacy & Security > Open Anyway** once.
+
+**Developer ID signing and notarization (after joining the Apple Developer Program, recommended)**: makes a dmg that opens without warnings.
+
+1. Certificate (once): Xcode > Settings > Accounts > select the team > Manage Certificates… > + > **Developer ID Application**. Only the Account Holder can create it.
+2. Notary account (once): create an app-specific password at appleid.apple.com > Sign-In and Security > App-Specific Passwords, then store it in the keychain (it asks for the password). Your Team ID is under developer.apple.com > Account > Membership.
 
 ```bash
-pnpm tauri build --bundles app
+xcrun notarytool store-credentials dadumi --apple-id <Apple ID> --team-id <Team ID>
 ```
+
+3. Build, passing the SHA-1 of the `Developer ID Application: …` certificate:
+
+```bash
+APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
+```
+
+The app and the bundled ffmpeg are signed with the hardened runtime and a secure timestamp (both required for notarization), and the notary profile is checked before the build starts. If the checks pass, the dmg is signed, submitted for notarization (usually a few minutes), stapled, and checked with Gatekeeper for "Notarized Developer ID". If Apple rejects it, the script prints Apple's log and exits. Use `--notary-profile` for a different profile name, or `--no-notarize` to test signing only.
+Do not distribute an app built with `pnpm build:app` (local dev, GPL).
 
 The LGPL build has no x264 or x265, so the "Software 2-pass" mode is hidden. The default mode (hardware HEVC auto quality) is not affected.
 

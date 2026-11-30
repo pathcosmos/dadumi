@@ -1,4 +1,4 @@
-import type { MusicRef, OutputSettings, Project, Segment, SourceFormat } from "./project";
+import { safeFpsExpr, type MusicRef, type OutputSettings, type Project, type Segment, type SourceFormat } from "./project";
 import { firstSong, layoutMusic } from "./musicLayout";
 import { escapeFilterPath, styleFilter, unitStats, type ColorStats } from "./color";
 import { nsT } from "../i18n";
@@ -93,7 +93,7 @@ export function normFilter(o: Pick<OutputSettings, "width" | "height" | "fps" | 
     ? ""
     : `scale=${o.width}:${o.height}:force_original_aspect_ratio=decrease:out_range=limited,` +
       `pad=${o.width}:${o.height}:(ow-iw)/2:(oh-ih)/2,`;
-  return `${fit}setsar=1,fps=${o.fpsExpr ?? f(o.fps)},format=yuv420p`;
+  return `${fit}setsar=1,fps=${safeFpsExpr(o.fpsExpr) ?? f(o.fps)},format=yuv420p`;
 }
 
 /**

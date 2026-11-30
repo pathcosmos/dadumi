@@ -1,23 +1,23 @@
 # Dadumi 배포 안내 (GitHub 릴리스 → App Store)
 
-작성일: 2026-11-26 · 이 Mac에서 직접 확인한 것은 **[확인]**, 문서나 일반 규칙 기준은 **[일반]**, 확인하지 못한 것은 **[미확인]**으로 표시했습니다.
+작성일: 2026-11-26 (2026-11-30 다시 확인, 1절과 6절) · 이 Mac에서 직접 확인한 것은 **[확인]**, 문서나 일반 규칙 기준은 **[일반]**, 확인하지 못한 것은 **[미확인]**으로 표시했습니다.
 
 ## 1. 지금 상태 (확인 결과)
 
 | 항목 | 결과 |
 |---|---|
-| 릴리스 빌드 | `pnpm tauri build --bundles app,dmg` 성공. 앱 42MB, dmg 18MB, 실행 정상 [확인] |
-| 서명 | 임시(ad-hoc) 서명, 그마저 번들 서명이 불완전(`code has no resources but signature indicates they must be present`) → 받은 사람에게 "손상된 앱"으로 보일 수 있음 [확인] |
+| 릴리스 빌드 | `pnpm build:release` (LGPL ffmpeg를 넣고 검사까지): 앱 48MB, dmg 22MB [확인, 2026-11-30]. 만든 앱을 다른 Mac에서 실행해 보는 것은 아직 [미확인] |
+| 서명 | ~~번들 서명이 불완전(`code has no resources but signature indicates they must be present`) → "손상된 앱"~~ → `tauri.conf.json`에 `signingIdentity: "-"`를 넣어 번들 전체를 임시 서명. `codesign --verify --deep --strict` 통과 [확인, 2026-11-30] |
 | 번들 전체를 제대로 임시 서명하면 | 서명 검증 통과(손상 경고는 사라짐). 그러나 격리 표시가 붙은 상태에서 Gatekeeper는 여전히 "rejected" [확인] |
 | 키체인의 인증서 | "Apple Development"뿐 (2026-11-28에 사용자 본인 것 추가, 5절) — 개발용이라 외부 배포(공증)에 못 씀. "Developer ID Application" 없음 [확인] |
 | 공증 도구 | `xcrun notarytool` 있음 (계정과 인증서가 생기면 바로 사용 가능) [확인] |
-| 번들 ffmpeg | `--enable-gpl --enable-version3`, libx264·libx265 포함 → GPLv3 바이너리 [확인] |
+| 번들 ffmpeg | 개발 빌드(`build:app`)는 Homebrew GPLv3. 배포 빌드(`build:release`)는 LGPL, 시스템 라이브러리만, 최소 macOS 13.0 [확인, 2026-11-30] |
 | 배포용 ffmpeg | LGPL·macOS 13+·외부 라이브러리 없는 빌드를 만드는 스크립트와 CI 준비됨: `bundle-ffmpeg.py --prebuilt`로 넣음 (`docs/runtime-deps.md` 6절) [확인] |
-| 최소 macOS | 번들 ffmpeg와 라이브러리가 macOS 26.0 이상용(Homebrew 빌드). 앱 표시는 10.13 → 26 미만 Mac에서는 인코딩 실패 예상 [확인 / 실제 구형 OS 실행은 미확인] |
+| 최소 macOS | 배포 빌드는 앱·ffmpeg 모두 13.0 [확인]. 13~15에서 실제 실행은 [미확인] |
 | 아키텍처 | arm64만 (Intel Mac 불가) [확인] |
 | 저장소 | 비공개 GitHub 저장소 `dadumi`(main, 이전 이름 dadumi)로 올림 [확인] |
 | 설치에 필요한 것 | 사용자가 따로 설치할 구성요소 없음(ffmpeg 번들). 배포용 ffmpeg 빌드 방식은 `docs/runtime-deps.md` 참고 |
-| 앱 정보 | Cargo `authors = ["you"]`, `description = "A Tauri App"` 그대로 [확인] |
+| 앱 정보 | Cargo `authors`·`description` 정리됨. 버전 0.1.0 [확인, 2026-11-30] |
 
 ## 2. GitHub 릴리스로 배포 — 가능, 단 두 가지 수준
 
@@ -68,3 +68,38 @@
   `APPLE_SIGNING_IDENTITY`가 있으면 Tauri가 hardened runtime(`flags=runtime`)으로 서명한다. 번들 ffmpeg는 runtime 없이 같은 인증서로 서명한다.
 - **키체인의 다른 Apple Development 인증서**: 다른 개발자 계정(팀 ID가 다름)의 것이라 쓰지 않는다. 외부 배포(공증)나 App Store에는 Apple Development 인증서를 쓸 수 없다.
 - **배포(GitHub 정식, App Store)**: 본인(또는 회사) 명의 Apple Developer Program 가입 필요. 개인은 2단계 인증이 켜진 Apple ID로 가입, 회사는 D-U-N-S 번호 필요 [일반].
+
+## 6. 2026-11-30 배포 전 점검 (GitHub 릴리스)
+
+**배포를 막던 것과 고친 것**
+
+| 문제 | 조치 |
+|---|---|
+| 기본 빌드의 번들 서명이 깨져 받은 사람에게 "손상된 앱"으로 나옴 | `signingIdentity: "-"`로 번들 전체 임시 서명. `APPLE_SIGNING_IDENTITY`가 있으면 그 인증서가 우선 |
+| `build:app`은 GPL·macOS 26 이상용 ffmpeg를 넣어, 그대로 올리면 라이선스·호환성 문제 | `pnpm build:release` 추가: LGPL ffmpeg를 넣고 따로 빌드한 뒤 서명·라이선스·최소 macOS를 검사, 개발용 ffmpeg는 되돌림 |
+| 로컬에서 dmg 만들기가 Finder AppleScript 단계에서 실패 | `build:release`가 `CI=true`로 Finder 창 꾸미기를 건너뜀 |
+
+**보안 점검**
+
+- **고침 (중간)**: 조작한 `.dadumi` 파일의 클립 `fpsExpr`가 ffmpeg 필터 그래프 `fps=…`에 그대로 들어가, 다른 필터(예: `metadata=…:file=<경로>`로 파일 쓰기)를 덧붙일 수 있었다.
+  → `safeFpsExpr`로 숫자 모양(`60000/1001`)만 받고(`parseProject`, `normFilter` 둘 다), 프로젝트·저장된 설정·프리셋의 설정은 `sanitizeSettings`로 타입과 허용 값을 검사한다. 원본 경로는 절대 경로만 받는다(`http:`·`concat:` 같은 ffmpeg 프로토콜 주소 차단).
+- **문제없음**: 화면에 HTML을 그대로 넣는 곳(`innerHTML`, `eval`)과 외부 URL 없음. 파일 삭제·임시 파일·프로젝트 저장 명령은 경로·확장자 검사. 감시 셸 스크립트는 인자를 따로 넘김. concat 목록·LUT 경로·출력 파일명은 이스케이프 또는 정리. git 전체 기록에 키·인증서·비밀번호 없음.
+- **보강하면 좋은 것 (낮음)**: `csp: null`과 asset 범위 `"/**"`. 외부 콘텐츠를 읽지 않아 지금은 위험이 낮지만, 화면이 뚫리면 `run_ffmpeg`로 아무 인자나 실행할 수 있는 구조라 좁히는 게 좋다. 검증용 `DADUMI_SMOKE_*` 훅은 환경변수가 있을 때만 동작한다.
+
+**공개 전에 정할 것**: 저장소 공개 여부와 Dadumi 코드 라이선스(LICENSE 파일 없음). 번들의 `BUILDINFO.txt`가 ffmpeg 빌드 스크립트 위치로 이 저장소를 가리키므로, 비공개로 두면 빌드 스크립트를 릴리스에 함께 올리는 것이 좋다. 앱은 arm64 전용이다.
+
+## 7. Developer ID 서명과 공증 (2026-11-30)
+
+`pnpm build:release`가 `APPLE_SIGNING_IDENTITY`의 인증서 종류를 보고 다르게 동작한다 (사용법은 README 빌드 절).
+
+| 인증서 | 하는 일 | 받은 사람 |
+|---|---|---|
+| 없음 | 번들 전체 임시 서명 | 처음 한 번 "그래도 열기" |
+| Apple Development | 그 인증서로 서명, 개발용이라는 주의 출력 | 다른 Mac에서는 Gatekeeper가 막음 (내 Mac 시험용) |
+| Developer ID Application | 서명 + 공증 + dmg에 결과 붙이기 + Gatekeeper 확인 | 경고 없이 열림 |
+
+- **공증 조건 맞추기**: Tauri는 앱 실행 파일을 hardened runtime으로 서명하지만 `--timestamp`는 넘기지 않고 codesign 기본 동작에 맡긴다. Apple Development 서명에는 타임스탬프가 붙지 않았고 [확인], Developer ID 서명에는 기본으로 붙는다고 알려져 있다 [일반, 미확인]. 빠지면 아래 검사가 "보안 타임스탬프 없음"으로 멈춘다. 번들 ffmpeg·ffprobe는 지금까지 runtime 없이 서명했으므로, `bundle-ffmpeg.py --prebuilt`가 인증서로 서명할 때 `--options runtime --timestamp`를 넣게 했다. `build:release`는 Developer ID일 때 앱·ffmpeg·ffprobe 셋 다 Developer ID 서명·runtime·타임스탬프가 있는지 검사한다.
+- **hardened runtime ffmpeg 동작**: Apple Development 인증서로 runtime·타임스탬프를 넣어 서명한 LGPL ffmpeg가 `verify-ffmpeg.sh`(하드웨어 HEVC·H.264 인코딩, VMAF, 디코딩)를 통과 [확인]. 앱에 엔타이틀먼트는 넣지 않았다.
+- **무엇을 공증하나**: dmg 하나를 서명해 제출하고 dmg에 결과를 붙인다(제출 1번). 안의 앱도 같은 공증에 포함되지만 앱 자체에는 결과가 붙지 않아, 앱을 꺼낸 뒤 처음 실행할 때 Gatekeeper가 온라인으로 확인한다 [일반].
+- **공증 계정**: 키체인 프로필(`notarytool store-credentials`)만 쓴다. Apple ID 암호를 환경변수로 넘기는 Tauri 자체 공증(`APPLE_ID`·`APPLE_PASSWORD`)은 쓰지 않는다.
+- **아직 확인 못 함**: Developer ID 인증서가 아직 이 Mac에 없어 실제 공증 제출과 Gatekeeper 결과는 [미확인].
