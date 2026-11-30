@@ -182,6 +182,26 @@ pnpm build:app
 
 `build:app`은 `scripts/bundle-ffmpeg.py`로 Homebrew ffmpeg와 필요한 라이브러리를 `src-tauri/resources`에 복사한 뒤 앱을 빌드합니다(로컬 개발용, GPL). 결과: `app/src-tauri/target/release/bundle/macos/Dadumi.app`.
 
+**고정 서명 (권장)**: 서명 없이 빌드하면 임시(ad-hoc) 서명이 되어, macOS가 빌드마다 다른 앱으로 볼 수 있습니다.
+키체인에 코드 서명 인증서가 있으면 `APPLE_SIGNING_IDENTITY`에 그 SHA-1(또는 이름)을 주고 빌드합니다.
+앱(`tauri build`)과 번들 ffmpeg·라이브러리(`bundle-ffmpeg.py`)가 같은 인증서로 서명되고, 앱의 지정 요구 사항이
+"번들 ID + 인증서 이름"이 되어 다시 빌드해도 같은 앱으로 인식됩니다.
+
+1. 인증서 만들기 (한 번): Xcode > Settings > Accounts에서 자기 Apple ID로 로그인 → 팀 선택 → Manage Certificates… → + → Apple Development. 무료 Apple ID로 됩니다.
+2. SHA-1 확인: 아래 명령의 목록에서 `Apple Development: <이름> (<ID>)` 줄의 40자리 값. 같은 이름이 둘 이상이면 이름 대신 SHA-1을 써야 합니다.
+
+```bash
+security find-identity -v -p codesigning
+```
+
+```bash
+APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
+```
+
+배포용 빌드도 같은 방법입니다 (`APPLE_SIGNING_IDENTITY=<SHA-1>`를 `bundle-ffmpeg.py --prebuilt`와 `tauri build` 둘 다에 줍니다).
+Apple Development 인증서는 내 Mac에서 쓰는 개발용입니다. 다른 사람에게 배포하려면 Developer ID 인증서와 공증이 필요합니다 ([docs/distribution.md](docs/distribution.md)).
+확인: `codesign -dvv app/src-tauri/target/release/bundle/macos/Dadumi.app`에 `Authority=Apple Development: …`와 `TeamIdentifier`가 나오면 됩니다.
+
 **배포용 빌드 (macOS 13 이상, LGPL ffmpeg)**: GitHub Actions의 "Build ffmpeg" 워크플로(또는 `scripts/build-ffmpeg.sh`)가 만든 `dadumi-ffmpeg-<버전>-lgpl-arm64.tar.gz`를 넣고 앱을 빌드합니다. 검사를 마친 파일이 릴리스 [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1)에 있고, 압축 파일 옆의 `.sha256`으로 검증합니다.
 
 ```bash

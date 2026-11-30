@@ -569,17 +569,22 @@ fn measure_write(dir: &std::path::Path) -> Result<f64, String> {
     })();
     let secs = t.elapsed().as_secs_f64();
     let _ = std::fs::remove_file(&p);
+    clean_test_dir_soon(dir, &name);
+    res.map_err(|e| e.to_string())?;
+    Ok(64.0 / secs.max(1e-3))
+}
+
+/// dir 안의 시험 폴더 name과 그 짝 파일(`._name`)을 지운다. SMB가 아직 놓지 않았으면 잠시 뒤에 다시 지운다 (앱을 기다리게 하지 않음).
+fn clean_test_dir_soon(dir: &std::path::Path, name: &str) {
+    let sub = dir.join(name);
     let sidecar = dir.join(format!("._{name}"));
     if !clean_test_dir(&sub, &sidecar, 15) {
-        // SMB가 아직 놓지 않았으면 잠시 뒤에 다시 지운다 (앱을 기다리게 하지 않음)
         std::thread::spawn(move || {
             if !clean_test_dir(&sub, &sidecar, 24 * 5) {
-                eprintln!("write_speed: 시험 폴더를 지우지 못함 {}", sub.display());
+                eprintln!("시험 폴더를 지우지 못함 {}", sub.display());
             }
         });
     }
-    res.map_err(|e| e.to_string())?;
-    Ok(64.0 / secs.max(1e-3))
 }
 
 /// 쓰기 시험 폴더를 지운다. 안의 것은 모두 이 시험이 만든 것이다: 시험 파일, SMB가 확장 속성을 담는 짝 파일(`._t`),
@@ -994,17 +999,27 @@ fn parse_vmaf_score(text: &str) -> Option<f64> {
     text.lines().find_map(|l| l.split("VMAF score:").nth(1)).and_then(|v| v.trim().parse().ok())
 }
 
-/// 출력 폴더에 시험 파일을 썼다 지우고, 남은 용량을 잰다
+/// 출력 폴더에 시험 파일을 썼다 지우고, 남은 용량을 잰다.
+/// 시험 파일은 숨은 하위 폴더 안에 쓰고 폴더째 지운다: Finder 등으로 띄운 앱이 쓴 파일에는 macOS가
+/// `com.apple.provenance` 확장 속성을 붙이고, SMB 볼륨은 그것을 짝 파일(`._이름`)에 담는데, 파일을 지워도 짝 파일이 남는다 (encode-optimization-plan.md 16절).
 fn check_out_dir(dir: &str) -> (Option<String>, Option<u64>) {
     if let Err(e) = ensure_dir(dir.to_string()) {
         return (Some(e), None);
     }
-    let probe = std::path::Path::new(dir).join(format!(".dadumi-check-{}", std::process::id()));
-    if let Err(e) = std::fs::write(&probe, b"ok") {
+    if let Err(e) = write_probe(std::path::Path::new(dir)) {
         return (Some(tr("error.notWritable", &[("error", &e.to_string())])), None);
     }
-    let _ = std::fs::remove_file(&probe);
     (None, free_bytes(dir))
+}
+
+/// base 안의 숨은 시험 폴더에 작은 파일을 쓰고, 폴더째(짝 파일까지) 지운다
+fn write_probe(base: &std::path::Path) -> std::io::Result<()> {
+    let name = format!(".dadumi-check-{}", std::process::id());
+    let res = std::fs::create_dir(base.join(&name))
+        .or_else(|e| if e.kind() == std::io::ErrorKind::AlreadyExists { Ok(()) } else { Err(e) })
+        .and_then(|_| std::fs::write(base.join(&name).join("t"), b"ok"));
+    clean_test_dir_soon(base, &name);
+    res
 }
 
 fn free_bytes(dir: &str) -> Option<u64> {
@@ -1618,6 +1633,18 @@ mod tests {
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 0);
         assert!(measure_write(&d.join("없음")).is_err());
         std::fs::remove_dir(&d).unwrap();
+    }
+
+    #[test]
+    fn write_probe_leaves_no_file() {
+        let d = std::env::temp_dir().join(format!("dadumi-oc-{}", std::process::id()));
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("사용자 파일.mp4"), b"x").unwrap();
+        write_probe(&d).unwrap();
+        assert!(write_probe(&d.join("없음")).is_err());
+        let left: Vec<_> = std::fs::read_dir(&d).unwrap().flatten().map(|e| e.file_name()).collect();
+        assert_eq!(left, vec![std::ffi::OsString::from("사용자 파일.mp4")]);
+        std::fs::remove_dir_all(&d).unwrap();
     }
 
     /// 네트워크 볼륨에서: DADUMI_TEST_WRITE_DIR=<NAS 폴더> cargo test write_speed_on_dir (없으면 건너뜀)

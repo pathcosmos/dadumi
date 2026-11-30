@@ -9,7 +9,7 @@
 | 릴리스 빌드 | `pnpm tauri build --bundles app,dmg` 성공. 앱 42MB, dmg 18MB, 실행 정상 [확인] |
 | 서명 | 임시(ad-hoc) 서명, 그마저 번들 서명이 불완전(`code has no resources but signature indicates they must be present`) → 받은 사람에게 "손상된 앱"으로 보일 수 있음 [확인] |
 | 번들 전체를 제대로 임시 서명하면 | 서명 검증 통과(손상 경고는 사라짐). 그러나 격리 표시가 붙은 상태에서 Gatekeeper는 여전히 "rejected" [확인] |
-| 키체인의 인증서 | "Apple Development" 2개뿐 — 개발용이라 외부 배포(공증)에 못 씀. "Developer ID Application" 없음 [확인] |
+| 키체인의 인증서 | "Apple Development"뿐 (2026-11-28에 사용자 본인 것 추가, 5절) — 개발용이라 외부 배포(공증)에 못 씀. "Developer ID Application" 없음 [확인] |
 | 공증 도구 | `xcrun notarytool` 있음 (계정과 인증서가 생기면 바로 사용 가능) [확인] |
 | 번들 ffmpeg | `--enable-gpl --enable-version3`, libx264·libx265 포함 → GPLv3 바이너리 [확인] |
 | 배포용 ffmpeg | LGPL·macOS 13+·외부 라이브러리 없는 빌드를 만드는 스크립트와 CI 준비됨: `bundle-ffmpeg.py --prebuilt`로 넣음 (`docs/runtime-deps.md` 6절) [확인] |
@@ -60,6 +60,11 @@
 
 ## 5. Apple 인증서 관련 정리
 
-- **내 Mac에서만 쓰면서 권한 질문만 없애기**: 가입 불필요. 키체인 접근 > 인증서 지원 > 인증서 생성(유형: 코드 서명)으로 자체 서명 인증서를 만들어 `tauri.conf.json`의 서명 설정에 지정하면 빌드해도 같은 앱으로 인식됩니다.
-- **지금 키체인의 Apple Development 인증서 2개**: 다른 개발자 계정(팀 ID가 다름)에 속한 개발용 인증서입니다. 해당 계정이 사용자 본인 또는 소속 팀 것이면 개발용 고정 서명에는 쓸 수 있지만, 외부 배포(공증)나 App Store에는 쓸 수 없습니다.
+- **내 Mac에서만 쓰면서 권한 질문만 없애기 (적용함, 2026-11-28)**: 가입 불필요. Xcode > Settings > Accounts에서 자기 Apple ID(무료)로
+  "Apple Development" 인증서를 만들고, `APPLE_SIGNING_IDENTITY=<SHA-1>`로 빌드한다 (README 빌드 절). 앱과 번들 ffmpeg·dylib가 같은 인증서로 서명되고
+  지정 요구 사항이 `identifier "com.pathcosmos.dadumi" and anchor apple generic and certificate leaf[subject.CN] = "Apple Development: …"`가 되어
+  다시 빌드해도(코드 해시가 달라도) 같은 앱으로 인식된다. 확인 결과는 encode-optimization-plan.md 16절.
+  키체인 접근의 자체 서명 인증서도 되지만 macOS가 덜 신뢰해 Apple Development 쪽을 권장한다.
+  `APPLE_SIGNING_IDENTITY`가 있으면 Tauri가 hardened runtime(`flags=runtime`)으로 서명한다. 번들 ffmpeg는 runtime 없이 같은 인증서로 서명한다.
+- **키체인의 다른 Apple Development 인증서**: 다른 개발자 계정(팀 ID가 다름)의 것이라 쓰지 않는다. 외부 배포(공증)나 App Store에는 Apple Development 인증서를 쓸 수 없다.
 - **배포(GitHub 정식, App Store)**: 본인(또는 회사) 명의 Apple Developer Program 가입 필요. 개인은 2단계 인증이 켜진 Apple ID로 가입, 회사는 D-U-N-S 번호 필요 [일반].

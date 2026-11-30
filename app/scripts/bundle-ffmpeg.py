@@ -6,7 +6,7 @@
    → 옆의 .sha256 파일(또는 --sha256)로 검증, 외부 라이브러리 없음 확인, 서명, verify-ffmpeg.sh 검사.
    결과: resources/bin/{ffmpeg,ffprobe}, resources/licenses/{LICENSE.md,BUILDINFO.txt}
 
-2) 로컬 개발용: Homebrew에 설치된 ffmpeg와 의존 dylib를 복사하고 @loader_path로 경로를 바꾼 뒤 ad-hoc 서명한다.
+2) 로컬 개발용: Homebrew에 설치된 ffmpeg와 의존 dylib를 복사하고 @loader_path로 경로를 바꾼 뒤 서명한다 (아래 SIGN_ID).
    python3 scripts/bundle-ffmpeg.py
    → GPL이고 이 Mac의 macOS 버전 이상에서만 동작하므로 배포에 쓰지 않는다.
    결과: resources/bin/{ffmpeg,ffprobe}, resources/lib/*.dylib
@@ -20,6 +20,15 @@ BIN, LIB, LIC = os.path.join(OUT, "bin"), os.path.join(OUT, "lib"), os.path.join
 
 def run(*a):
     subprocess.run(a, check=True, capture_output=True)
+
+
+# APPLE_SIGNING_IDENTITY(인증서 이름 또는 SHA-1)가 있으면 그 인증서로, 없으면 ad-hoc으로 서명한다.
+# tauri build도 같은 환경변수로 앱을 서명하므로, 앱과 번들 ffmpeg가 같은 인증서로 서명된다.
+SIGN_ID = os.environ.get("APPLE_SIGNING_IDENTITY") or "-"
+
+
+def sign(path):
+    run("codesign", "-f", "-s", SIGN_ID, path)
 
 
 def deps(path):
@@ -72,7 +81,7 @@ def prebuilt(archive, sha256):
     if bad:
         sys.exit(f"외부 라이브러리를 참조합니다: {bad}")
     for n in ("ffmpeg", "ffprobe"):
-        run("codesign", "-f", "-s", "-", os.path.join(BIN, n))
+        sign(os.path.join(BIN, n))
     r = subprocess.run([os.path.join(ROOT, "scripts", "verify-ffmpeg.sh"), BIN])
     if r.returncode != 0:
         sys.exit("검사 실패 (위 결과 참고)")
@@ -124,7 +133,7 @@ def homebrew():
         run("install_name_tool", "-id", f"@loader_path/{f}", p)
         relink(p, "@loader_path")
     for p in [os.path.join(LIB, f) for f in os.listdir(LIB)] + [os.path.join(BIN, n) for n in srcs]:
-        run("codesign", "-f", "-s", "-", p)
+        sign(p)
 
     # 외부 경로가 남아 있지 않은지 검증
     bad = []

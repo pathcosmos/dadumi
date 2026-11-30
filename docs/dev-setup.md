@@ -87,6 +87,17 @@ pnpm build:app
 
 결과: `app/src-tauri/target/release/bundle/macos/Dadumi.app`. 측정·시험은 이 빌드로 한다.
 
+고정 서명 (권장, README 빌드 절): 이 Mac의 키체인에 자기 "Apple Development" 인증서를 만들고(Xcode > Settings > Accounts) 그 SHA-1로 빌드한다.
+인증서는 Mac마다 새로 만들거나 내보내 가져온다. 아래 배포용 빌드에도 같은 환경변수를 준다.
+
+```bash
+security find-identity -v -p codesigning
+```
+
+```bash
+APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
+```
+
 ### 배포용 앱 (LGPL ffmpeg, 릴리스 `ffmpeg-9.0.2-1`)
 
 작업이 배포용 ffmpeg에서도 동작하는지 확인할 때 쓴다. `app/` 에서:
@@ -124,7 +135,7 @@ cd app/src-tauri && cargo test
 새로 받은 저장소에서는 `cargo test` 전에 `pnpm bundle:ffmpeg`(또는 `pnpm build:app`)를 한 번 한다.
 `src-tauri/resources/`가 없으면 빌드 스크립트가 "resource path `resources/lib` doesn't exist"로 실패한다.
 
-**이 Mac에서의 정상 결과 (2026-11-28):** vitest 25개 파일 중 18개 통과·7개 건너뜀, 테스트 187개 통과·9개 건너뜀. cargo 23개 통과.
+**이 Mac에서의 정상 결과 (2026-11-30):** vitest 28개 파일 중 21개 통과·7개 건너뜀, 테스트 244개 통과·9개 건너뜀. cargo 31개 통과.
 
 - 몇몇 테스트는 PATH의 `ffmpeg`로 실제 인코딩을 한다 (`parallel.test.ts`의 동시 인코딩·59.94fps 이음새, `e2e-music`, `e2e-audio`).
   **ffmpeg가 없거나 VideoToolbox HEVC가 없으면 건너뛰어 통과처럼 보인다.** 건너뜀 수가 9보다 많으면 2절의 ffmpeg 확인부터 한다.
@@ -196,12 +207,12 @@ DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<�
 
 ## 6. 새 Mac에서 주의할 것
 
-- **권한**: 개발 빌드는 임시(ad-hoc) 서명이라 **빌드할 때마다** macOS가 다른 앱으로 보고 이동식 볼륨(SD카드)·네트워크 볼륨·알림 권한을 다시 묻는다.
-  화면이 잠겨 있으면 답할 수 없어, 앱이 띄운 ffmpeg가 원본을 열다 "Interrupted system call"로 실패한다
-  (encode-optimization-plan.md 11절 끝). 새로 빌드한 뒤에는 화면 앞에서 한 번 실행해 허용한다.
-  - 화면을 못 보는 상태에서 시험해야 하면, 이미 권한이 있는 터미널에서 실행 파일을 직접 띄우면 권한을 물려받는다:
+- **권한**: 서명 없이 빌드하면 임시(ad-hoc) 서명이라 macOS가 빌드마다 다른 앱으로 볼 수 있다. 화면이 잠긴 동안 새 빌드가 SD카드 원본을
+  열지 못하고 "Interrupted system call"로 실패한 적이 있다 (encode-optimization-plan.md 11절 끝, 원인은 추정).
+  - **고정 서명으로 빌드한다** (위 3절, README). 고정 서명한 빌드 두 개를 화면이 잠긴 채 `open`으로 띄워 SD카드 원본 확인·인코딩과 NAS 쓰기가 됐다 (encode-optimization-plan.md 16절). 서명 없는 빌드도 잠근 지 18분에는 됐으니, 11절의 실패 원인은 아직 추정이다.
+  - 서명하지 않은 빌드로 화면을 못 보는 상태에서 시험해야 하면, 이미 권한이 있는 터미널에서 실행 파일을 직접 띄우면 권한을 물려받는다:
     `DADUMI_SMOKE_DIR=<폴더> app/src-tauri/target/release/bundle/macos/Dadumi.app/Contents/MacOS/dadumi`
-  - 묻지 않게 하려면 자체 서명 인증서로 고정 서명한다 ([distribution.md](distribution.md)).
+  - `open`이나 Finder로 띄운 앱이 쓴 파일에는 macOS가 `com.apple.provenance` 확장 속성을 붙인다. SMB 볼륨에서는 그것이 `._이름` 짝 파일이 된다 (encode-optimization-plan.md 16절).
 - **기기 프로필**: 첫 실행 때(또는 도움말 > 환경 점검…) 14~19초 동안 하드웨어 인코더 1·2·3개, 디코더 1·2개를 잰다.
   인코딩 중에는 재지 않는다. 다른 칩이면 고르는 나눔 수가 이 Mac(2개)과 다를 수 있다 — 그게 12절에서 확인할 것이다.
 - **측정 규칙**: Dadumi가 인코딩 중이면 측정하지 않는다. 다른 하드웨어 인코딩(편집 프로그램, 화면 녹화)도 끈다
@@ -214,7 +225,7 @@ DADUMI_SMOKE_DIR=<출력 폴더> DADUMI_SMOKE_SCENARIO=long DADUMI_SMOKE_LOG=<�
 - [ ] `xcode-select -p` 경로가 나온다
 - [ ] `node -v`, `pnpm -v`, `cargo -V`, `python3 -V`, `ffmpeg -version`, `gh auth status`
 - [ ] `ffmpeg -encoders`에 `hevc_videotoolbox`, `-filters`에 `libvmaf`
-- [ ] `cd app && pnpm install && pnpm vitest run` — 187 통과, 건너뜀 9
-- [ ] `cd app/src-tauri && cargo test` — 23 통과
+- [ ] `cd app && pnpm install && pnpm vitest run` — 244 통과, 건너뜀 9
+- [ ] `cd app/src-tauri && cargo test` — 31 통과
 - [ ] `pnpm build:app` 후 앱을 열어 환경 점검이 모두 통과하고 기기 프로필이 잡힌다
 - [ ] (필요하면) 배포용 LGPL ffmpeg로 빌드해 `verify-ffmpeg.sh` 통과

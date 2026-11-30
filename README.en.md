@@ -182,6 +182,26 @@ pnpm build:app
 
 `build:app` copies Homebrew ffmpeg and the libraries it needs into `src-tauri/resources` with `scripts/bundle-ffmpeg.py`, then builds the app (local development, GPL). Result: `app/src-tauri/target/release/bundle/macos/Dadumi.app`.
 
+**Fixed signing (recommended)**: a build without a certificate gets an ad-hoc signature, so macOS may treat each build as a different app.
+If your keychain has a code signing certificate, pass its SHA-1 (or name) in `APPLE_SIGNING_IDENTITY` when you build.
+The app (`tauri build`) and the bundled ffmpeg and libraries (`bundle-ffmpeg.py`) are signed with the same certificate, and the app's designated requirement
+becomes "bundle ID + certificate name", so a rebuilt app is recognized as the same app.
+
+1. Make a certificate (once): in Xcode > Settings > Accounts, sign in with your Apple ID → choose the team → Manage Certificates… → + → Apple Development. A free Apple ID works.
+2. Find the SHA-1: the 40-character value on the `Apple Development: <name> (<ID>)` line of the command below. If two certificates share a name, use the SHA-1 instead of the name.
+
+```bash
+security find-identity -v -p codesigning
+```
+
+```bash
+APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:app
+```
+
+Distribution builds work the same way (give `APPLE_SIGNING_IDENTITY=<SHA-1>` to both `bundle-ffmpeg.py --prebuilt` and `tauri build`).
+An Apple Development certificate is for development on your own Mac. To distribute to other people you need a Developer ID certificate and notarization ([docs/distribution.md](docs/distribution.md)).
+Check: `codesign -dvv app/src-tauri/target/release/bundle/macos/Dadumi.app` should show `Authority=Apple Development: …` and a `TeamIdentifier`.
+
 **Distribution build (macOS 13 or later, LGPL ffmpeg)**: add the `dadumi-ffmpeg-<version>-lgpl-arm64.tar.gz` made by the "Build ffmpeg" GitHub Actions workflow (or `scripts/build-ffmpeg.sh`) and build the app. The checked file is in the release [ffmpeg-9.0.2-1](https://github.com/pathcosmos/dadumi/releases/tag/ffmpeg-9.0.2-1); verify it with the `.sha256` next to the archive.
 
 ```bash
