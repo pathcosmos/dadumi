@@ -340,7 +340,7 @@ User-visible features by date (newest first). The full history is in the [Korean
 
 ## License and notices
 
-- The license for Dadumi's code hasn't been decided yet.
+- Dadumi's code is under the [MIT License](LICENSE).
 - The FFmpeg included with the app runs as a separate program. Distribution builds use **LGPL** ffmpeg and include the license text and build information (`Contents/Resources/licenses/`). The Homebrew ffmpeg in local development builds is **GPLv3** with x264 and x265, so it isn't used for distribution.
 - Dadumi is not affiliated with Blackmagic Design or DaVinci Resolve.
 
