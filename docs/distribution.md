@@ -111,7 +111,9 @@
 | 버전 | 날짜 | 기준 커밋 | 파일 | 서명 |
 |---|---|---|---|---|
 | [v0.1.0](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.0) | 2026-11-30 | `54c5d50` (PR #10 브랜치 끝, 앱 코드는 main과 같음) | `Dadumi_0.1.0_aarch64.dmg` 23MB, sha256 `f671389d…c94c142` | Developer ID + 공증 |
+| [v0.1.1](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.1) | 2026-11-30 | 이 기록을 합친 main 커밋 (빌드는 `a18d647`, 앱 코드 같음) | `Dadumi_0.1.1_aarch64.dmg` 23MB, sha256 `d5f6790f…5df78305` | Developer ID + 공증 (제출 ID fcf1c71d-…), 격리 표시 복사본 Gatekeeper 통과 |
 
+- v0.1.1: 처음 설치할 때의 권한 안내(PR #12).
 - 저장소가 비공개라 릴리스는 저장소 멤버만 받을 수 있다.
 - 다른 Mac에서 설치·실행·인코딩까지 해 보는 것은 아직 [미확인].
 
