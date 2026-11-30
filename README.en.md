@@ -8,6 +8,14 @@
 
 **Join several videos, cut out what you don't need, lay music over them instead of the original sound, match colors automatically and encode — all on one screen, in a lightweight macOS video editor.**
 
+<p align="center">
+  <a href="https://github.com/pathcosmos/dadumi/releases/latest"><img src="https://img.shields.io/github/v/release/pathcosmos/dadumi?label=download&style=for-the-badge" alt="Download the latest version"></a>
+</p>
+
+<p align="center"><b><a href="https://github.com/pathcosmos/dadumi/releases/latest">⬇ Download the latest version (.dmg)</a></b><br>Apple Silicon Mac · macOS 13 or later · signed with Developer ID and notarized by Apple · free (MIT)</p>
+
+On the release page, download `Dadumi_<version>_aarch64.dmg` under **Assets**. ffmpeg is included in the app, so there's nothing else to install. For installing and the permissions asked on first launch, see [Install and first launch](#install-and-first-launch).
+
 Dadumi was made for the repetitive job of turning "many recorded files → one video ready to upload", such as travel or driving footage. The steps you would repeat every time in a heavy editor — making a compound clip, cutting, deleting the voice track, joining music and fitting it to the video's length, auto color correction, adding to the render queue — come down to a few clicks.
 
 ![Dadumi main window](docs/images/main.jpg)
@@ -111,7 +119,8 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 - **Project files (`.dadumi`)**: save the editing state, music and output settings and open them again. Recent projects list. `.minicut` files from the earlier name (MiniCut) still open.
 - **Autosave**: even without saving, the last editing state is kept, so you can continue when you reopen the app.
-- **Missing sources**: if a source file is gone because an external drive was unplugged or the file was moved, it's marked and "Relink…" lets you point to its new location.
+- **Missing sources**: if a source file is gone because an external drive was unplugged or the file was moved, it's marked and "Relink…" lets you point to its new location. A file that macOS blocked is not shown as missing; opening it tells you where to allow access.
+- **Project file checks**: opening a project file checks the source paths (absolute paths only), frame rates and output settings, so a project file you got from someone else can't slip other commands into video processing (ffmpeg).
 - **Presets**: save output settings and the music list under a name.
 - **Output file protection**: while encoding, Dadumi writes to a temporary file (`.part`) and renames it to the final name only on success. Even if the app is force-quit, leftover ffmpeg processes and temporary files are cleaned up. Quitting while encoding asks for confirmation.
 
@@ -121,7 +130,17 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 > The screen of a local development build (Homebrew ffmpeg 9.1). In the LGPL distribution build the software encoders (x265 · x264) show as unavailable
 
-On first launch (and any time from Help > System Check…), the app actually tests the components it uses: running ffmpeg and ffprobe, hardware H.265/H.264 test encodes, quality analysis (VMAF), writing to the output folder and free space, notification permission, and encoding performance (hardware decoder and encoder throughput). Encoding methods that can't be used on this Mac are blocked in the options, and the recommended settings are adjusted to match.
+On first launch (and any time from Help > System Check…), the app actually tests the components it uses: running ffmpeg and ffprobe, hardware H.265/H.264 test encodes, quality analysis (VMAF), writing to the output folder and free space, and encoding performance (hardware decoder and encoder throughput). Encoding methods that can't be used on this Mac are blocked in the options, and the recommended settings are adjusted to match.
+
+- **Output folder**: if the output folder is on an external or NAS drive, or in the Documents, Desktop or Downloads folder, the automatic check at launch leaves it alone so no permission prompt appears right at launch. Such folders are checked when you run the check again or add to the queue. If the drive isn't connected, it says "The drive isn't connected".
+- **Completion notifications**: turned on and off in macOS System Settings > Notifications > Dadumi. The app can't tell whether they're on, so it points you there.
+
+### 7. macOS permissions
+
+- **The only permission needed is file and folder access**: the Desktop, Documents and Downloads folders, SD cards and external drives (removable volumes), and NAS (network volumes). Dadumi doesn't use Full Disk Access, Photos, camera, microphone, screen recording or local network permissions.
+- **Prompts that say why**: when macOS asks for access, it shows why Dadumi needs it (to open the videos and music you add, and to save results to an output folder you choose), in 16 languages.
+- **Fix it right away**: when something fails because access was blocked, the error banner, the encoding queue and the system check show where to allow it and an **"Open Settings"** button, which opens System Settings > Privacy & Security > Files and Folders.
+- **Kept across updates**: every version is signed with the same Developer ID, so installing a new version over the old one keeps the permissions you granted.
 
 ---
 
@@ -131,7 +150,7 @@ The UI is available in 16 languages: 한국어 (default) · English · 日本語
 
 - At first Dadumi follows the **macOS language** (the first language in System Settings > General > Language & Region). If that language isn't supported, it uses English.
 - To change it, pick a language from the **language menu in the top bar**, or from **View > Language** in the menu bar. It changes right away (including the app menus) and is remembered for next time. Choose **Auto (System Language)** to follow the macOS language again.
-- Parts drawn by macOS itself, such as the buttons in Open and Save panels, follow the macOS language.
+- Parts drawn by macOS itself, such as the buttons in Open and Save panels, follow the macOS language. The reasons shown in macOS's folder and drive access prompts are included in all 16 languages too, so they appear in the macOS language.
 - Notes and error messages of jobs that were already in the queue stay in the language they were created in.
 - The translations are in `app/src/locales/<language>/*.json`; Korean (`ko`) is the source. Translations other than Korean haven't been reviewed by native speakers yet. When you change wording, every language must have the same keys; the catalog test in `npx vitest run` catches missing keys and placeholders.
 
