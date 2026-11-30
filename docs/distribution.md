@@ -87,3 +87,19 @@
 - **보강하면 좋은 것 (낮음)**: `csp: null`과 asset 범위 `"/**"`. 외부 콘텐츠를 읽지 않아 지금은 위험이 낮지만, 화면이 뚫리면 `run_ffmpeg`로 아무 인자나 실행할 수 있는 구조라 좁히는 게 좋다. 검증용 `DADUMI_SMOKE_*` 훅은 환경변수가 있을 때만 동작한다.
 
 **공개 전에 정할 것**: 저장소 공개 여부와 Dadumi 코드 라이선스(LICENSE 파일 없음). 번들의 `BUILDINFO.txt`가 ffmpeg 빌드 스크립트 위치로 이 저장소를 가리키므로, 비공개로 두면 빌드 스크립트를 릴리스에 함께 올리는 것이 좋다. 앱은 arm64 전용이다.
+
+## 7. Developer ID 서명과 공증 (2026-11-30)
+
+`pnpm build:release`가 `APPLE_SIGNING_IDENTITY`의 인증서 종류를 보고 다르게 동작한다 (사용법은 README 빌드 절).
+
+| 인증서 | 하는 일 | 받은 사람 |
+|---|---|---|
+| 없음 | 번들 전체 임시 서명 | 처음 한 번 "그래도 열기" |
+| Apple Development | 그 인증서로 서명, 개발용이라는 주의 출력 | 다른 Mac에서는 Gatekeeper가 막음 (내 Mac 시험용) |
+| Developer ID Application | 서명 + 공증 + dmg에 결과 붙이기 + Gatekeeper 확인 | 경고 없이 열림 |
+
+- **공증 조건 맞추기**: Tauri는 앱 실행 파일을 hardened runtime으로 서명하지만 `--timestamp`는 넘기지 않고 codesign 기본 동작에 맡긴다. Apple Development 서명에는 타임스탬프가 붙지 않았고 [확인], Developer ID 서명에는 기본으로 붙는다고 알려져 있다 [일반, 미확인]. 빠지면 아래 검사가 "보안 타임스탬프 없음"으로 멈춘다. 번들 ffmpeg·ffprobe는 지금까지 runtime 없이 서명했으므로, `bundle-ffmpeg.py --prebuilt`가 인증서로 서명할 때 `--options runtime --timestamp`를 넣게 했다. `build:release`는 Developer ID일 때 앱·ffmpeg·ffprobe 셋 다 Developer ID 서명·runtime·타임스탬프가 있는지 검사한다.
+- **hardened runtime ffmpeg 동작**: Apple Development 인증서로 runtime·타임스탬프를 넣어 서명한 LGPL ffmpeg가 `verify-ffmpeg.sh`(하드웨어 HEVC·H.264 인코딩, VMAF, 디코딩)를 통과 [확인]. 앱에 엔타이틀먼트는 넣지 않았다.
+- **무엇을 공증하나**: dmg 하나를 서명해 제출하고 dmg에 결과를 붙인다(제출 1번). 안의 앱도 같은 공증에 포함되지만 앱 자체에는 결과가 붙지 않아, 앱을 꺼낸 뒤 처음 실행할 때 Gatekeeper가 온라인으로 확인한다 [일반].
+- **공증 계정**: 키체인 프로필(`notarytool store-credentials`)만 쓴다. Apple ID 암호를 환경변수로 넘기는 Tauri 자체 공증(`APPLE_ID`·`APPLE_PASSWORD`)은 쓰지 않는다.
+- **아직 확인 못 함**: Developer ID 인증서가 아직 이 Mac에 없어 실제 공증 제출과 Gatekeeper 결과는 [미확인].

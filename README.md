@@ -226,6 +226,23 @@ pnpm build:release
 - 번들 서명이 온전한지, ffmpeg가 LGPL이고 시스템 라이브러리만 쓰는지, 최소 macOS 13인지, 라이선스가 들어 있는지 검사합니다. 하나라도 틀리면 문제를 적고 오류로 끝납니다.
 
 인증서가 없으면 번들 전체를 임시(ad-hoc) 서명합니다(`tauri.conf.json`의 `signingIdentity: "-"`). 공증 전이라 받은 사람은 처음 한 번 **시스템 설정 > 개인정보 보호 및 보안 > 그래도 열기**를 눌러야 합니다.
+
+**Developer ID 서명과 공증 (Apple Developer Program 가입 후, 권장)**: 받은 사람이 경고 없이 여는 dmg를 만듭니다.
+
+1. 인증서 (한 번): Xcode > Settings > Accounts > 팀 선택 > Manage Certificates… > + > **Developer ID Application**. 계정 소유자만 만들 수 있습니다.
+2. 공증 계정 (한 번): appleid.apple.com > 로그인 및 보안 > 앱 암호에서 암호를 만들고, 키체인에 저장합니다(앱 암호를 물어봄). 팀 ID는 developer.apple.com > Account > Membership에 있습니다.
+
+```bash
+xcrun notarytool store-credentials dadumi --apple-id <Apple ID> --team-id <팀 ID>
+```
+
+3. 빌드: `Developer ID Application: …` 인증서의 SHA-1을 줍니다.
+
+```bash
+APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
+```
+
+앱과 번들 ffmpeg를 hardened runtime·보안 타임스탬프로 서명하고(공증 조건), 빌드 전에 공증 프로필부터 확인합니다. 검사를 통과하면 dmg를 서명해 공증에 제출하고(보통 몇 분), 결과를 dmg에 붙인 뒤(`stapler`) Gatekeeper가 "Notarized Developer ID"로 받아들이는지 확인합니다. 거절되면 Apple의 기록을 보여 주고 끝납니다. 프로필 이름을 바꾸려면 `--notary-profile`, 서명만 시험하려면 `--no-notarize`.
 `pnpm build:app`(로컬 개발용, GPL)으로 만든 앱은 배포하지 않습니다.
 
 LGPL 빌드에는 x264·x265가 없어 "소프트웨어 2-pass" 방식은 숨겨집니다. 기본 방식(하드웨어 HEVC 자동 화질)에는 영향이 없습니다.

@@ -27,8 +27,11 @@ def run(*a):
 SIGN_ID = os.environ.get("APPLE_SIGNING_IDENTITY") or "-"
 
 
-def sign(path):
-    run("codesign", "-f", "-s", SIGN_ID, path)
+def sign(path, release=False):
+    """release: 배포용(--prebuilt)을 인증서로 서명할 때는 공증 조건(hardened runtime, 보안 타임스탬프)을 맞춘다.
+    로컬 개발용 Homebrew 복사본은 그대로 둔다 (dylib가 많아 타임스탬프 서버를 매번 부르면 느림)."""
+    extra = ["--options", "runtime", "--timestamp"] if release and SIGN_ID != "-" else []
+    run("codesign", "-f", *extra, "-s", SIGN_ID, path)
 
 
 def deps(path):
@@ -81,7 +84,7 @@ def prebuilt(archive, sha256):
     if bad:
         sys.exit(f"외부 라이브러리를 참조합니다: {bad}")
     for n in ("ffmpeg", "ffprobe"):
-        sign(os.path.join(BIN, n))
+        sign(os.path.join(BIN, n), release=True)
     r = subprocess.run([os.path.join(ROOT, "scripts", "verify-ffmpeg.sh"), BIN])
     if r.returncode != 0:
         sys.exit("검사 실패 (위 결과 참고)")
