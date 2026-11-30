@@ -58,13 +58,13 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 ![Timeline filmstrip and position preview](docs/images/timeline-preview.jpg)
 
-> The video track shows a filmstrip with the scene at each spot of each piece (the two files of compound 1), with the music track and its waveform below. The scene and time (13:50.74) under the mouse pointer appear right above the timeline
+> Each piece on the video track shows a filmstrip of the scenes at that spot (file color band on top, the selected compound outlined in white), with the music track and its waveform below. The scene and time (0:55.21) under the mouse pointer appear right above the timeline
 
 ### 2. Music — replace or mix the original sound, fitted to length
 
 ![Music panel and timeline](docs/images/music.jpg)
 
-> Shuffle with a start song (song 2), the actual play order, repeat information, and the music track with waveforms on the timeline
+> Shuffle with a start song (song 1), the actual play order (1 → 2), per-song loudness matching (LUFS), the note that song 2 is cut at 4:09 and song 3 isn't used, and the music track with waveforms on the timeline
 
 - By default the video's original sound is removed and only music is added. Turn on **Keep original video sound** to keep the original sound and mix it with the music; set the volume of each from 0–200% (double-click a slider for 100%). You can also keep only the original sound without music. Parts from source files without sound are filled with silence.
 - Songs are joined in list order, and if the music is shorter than the video it **repeats from the first song to fill it** (can be turned off).
@@ -83,13 +83,13 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 ![Listening to a song in the music list](docs/images/music-listen.jpg)
 
-> Song 1 playing: the ■ button, the waveform progress bar (white line = position, orange line = 0:30 where the video's end cuts it) and the "Hear the cut at 0:30" button
+> Hearing where song 2 is cut: the Stop button and the waveform progress bar (white line = position 4:02, orange line = 4:09 where the video's end cuts it, dimmed after that)
 
 ### 3. Color — automatic correction analyzed per clip
 
 ![Color style comparison](docs/images/color-compare.jpg)
 
-> A blue-sky scene compared between the original and the 6 styles, rendered with the exact encoding filters. "Suggested" picked Clear Day for this file. Since the output mode is "One per clip", you can choose what it applies to (this file only / everything)
+> A driving scene with blue sky compared between the original and the 6 styles, rendered with the exact encoding filters. "Suggested" picked Clear Day for this file. Since the output mode is "One per clip", you can choose what it applies to (this file only / everything)
 
 - When you add a file, Dadumi measures the brightness range, average brightness and saturation at several points and builds a **fixed correction** (contrast, brightness, saturation) for that file. It doesn't flicker from scene to scene, and it has limits against over-correction. **A compound clip uses one correction that weighs its files' measurements by how long each is used.**
 - **6 styles**: Suggested (auto) · Natural · Standard · Vivid · Clear Day · Night. "Suggested" picks Night for dark clips (it doesn't raise brightness, which keeps noise down), Clear Day when blue sky is clearly visible in the upper part of the frame, and Standard for the rest.
@@ -102,7 +102,7 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 ![Encoding queue](docs/images/queue.jpg)
 
-> Three jobs added with "One per clip": each job shows where it came from (project · One per clip n/3 · clip), progress, time left, estimated size and the auto quality result
+> Three jobs added with "One per clip": each job shows where it came from (project · One per clip n/3 · clip), progress, time left, estimated size, whether it is split for parallel encoding, and the auto quality result (VMAF 93.9, target met)
 
 - **By default the output has the same resolution and frame rate as the source** (fractional rates such as 60000/1001 are kept as is). You can change to 4K, 1080p, 720p or another frame rate if needed.
 - **Auto quality (default)**: uses the Apple Silicon hardware HEVC (10-bit) encoder. When a job starts, Dadumi test-encodes a few parts of the video and finds settings that reach the target quality using the **VMAF quality score**. Quality levels: Balanced (VMAF 93, average cap 60 Mbps) / High quality (VMAF 96, cap 90 Mbps).
@@ -132,7 +132,7 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 
 ![System check](docs/images/self-check.jpg)
 
-> The screen of a local development build (Homebrew ffmpeg 9.1). In the LGPL distribution build the software encoders (x265 · x264) show as unavailable
+> The release build (v0.1.1, LGPL ffmpeg 9.0.2). The software encoders (x265 · x264) aren't included, so only that method is hidden, and completion notifications are shown as following macOS settings
 
 On first launch (and any time from Help > System Check…), the app actually tests the components it uses: running ffmpeg and ffprobe, hardware H.265/H.264 test encodes, quality analysis (VMAF), writing to the output folder and free space, and encoding performance (hardware decoder and encoder throughput). Encoding methods that can't be used on this Mac are blocked in the options, and the recommended settings are adjusted to match.
 
