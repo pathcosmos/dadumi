@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "Dadumi otwiera filmy, muzykę i projekty dodane z tego folderu oraz zapisuje tu gotowe filmy, jeśli wybierzesz go jako folder wyjściowy.";
+"NSDocumentsFolderUsageDescription" = "Dadumi otwiera filmy, muzykę i projekty dodane z tego folderu oraz zapisuje tu gotowe filmy, jeśli wybierzesz go jako folder wyjściowy.";
+"NSDownloadsFolderUsageDescription" = "Dadumi otwiera filmy, muzykę i projekty dodane z tego folderu oraz zapisuje tu gotowe filmy, jeśli wybierzesz go jako folder wyjściowy.";
+"NSRemovableVolumesUsageDescription" = "Dadumi otwiera filmy i muzykę z kart SD i dysków zewnętrznych oraz zapisuje tam gotowe filmy, jeśli wybierzesz taki dysk jako folder wyjściowy.";
+"NSNetworkVolumesUsageDescription" = "Dadumi otwiera filmy i muzykę z dysków sieciowych (NAS) oraz zapisuje tam gotowe filmy, jeśli wybierzesz taki dysk jako folder wyjściowy.";

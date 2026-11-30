@@ -91,6 +91,7 @@
     "colorFrame": "วิเคราะห์สีไม่สำเร็จ: อ่านเฟรมไม่ได้",
     "badName": "ชื่อไม่ถูกต้อง",
     "frameRender": "เรนเดอร์เฟรมไม่ได้: {{error}}",
-    "badLanguage": "ไม่รองรับภาษานี้: {{pref}}"
+    "badLanguage": "ไม่รองรับภาษานี้: {{pref}}",
+    "driveNotConnected": "ไม่ได้เชื่อมต่อไดรฟ์: {{volume}}"
   }
 }

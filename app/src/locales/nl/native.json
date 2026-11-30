@@ -91,6 +91,7 @@
     "colorFrame": "Kleuranalyse mislukt: kan een beeld niet lezen",
     "badName": "Ongeldige naam",
     "frameRender": "Kan het beeld niet renderen: {{error}}",
-    "badLanguage": "Niet-ondersteunde taal: {{pref}}"
+    "badLanguage": "Niet-ondersteunde taal: {{pref}}",
+    "driveNotConnected": "De schijf is niet verbonden: {{volume}}"
   }
 }

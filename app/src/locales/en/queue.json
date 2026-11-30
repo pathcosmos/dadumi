@@ -58,13 +58,15 @@
       "errorHint": "Choose another folder in Output settings > Save.",
       "writable": "Writable",
       "writableFree": "Writable · {{free}} free",
-      "lowHint": "Long videos may run out of space. Free up space or choose another folder."
+      "lowHint": "Long videos may run out of space. Free up space or choose another folder.",
+      "deferred": "Not checked at launch (macOS asks for access to this location). Checked when you run the check again or add to the queue"
     },
     "notify": {
       "title": "Completion notifications",
       "allowed": "Allowed",
       "off": "Off",
-      "hint": "To be notified when encoding finishes, allow it in System Settings > Notifications > Dadumi."
+      "hint": "To be notified when encoding finishes, allow it in System Settings > Notifications > Dadumi.",
+      "system": "Follows macOS settings (the app can't tell whether they're on or off)"
     }
   },
   "selfCheck": {
@@ -228,5 +230,9 @@
   "language": {
     "label": "Language",
     "auto": "Auto (System Language)"
+  },
+  "permission": {
+    "hint": "macOS blocked access to this file or folder. Allow Dadumi in System Settings > Privacy & Security > Files and Folders, then try again.",
+    "open": "Open Settings"
   }
 }

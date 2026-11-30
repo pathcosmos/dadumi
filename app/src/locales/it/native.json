@@ -91,6 +91,7 @@
     "colorFrame": "Analisi del colore non riuscita: impossibile leggere un fotogramma",
     "badName": "Nome non valido",
     "frameRender": "Impossibile eseguire il rendering del fotogramma: {{error}}",
-    "badLanguage": "Lingua non supportata: {{pref}}"
+    "badLanguage": "Lingua non supportata: {{pref}}",
+    "driveNotConnected": "L'unità non è collegata: {{volume}}"
   }
 }

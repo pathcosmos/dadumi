@@ -91,6 +91,7 @@
     "colorFrame": "Analiza kolorów nie powiodła się: nie można odczytać klatki",
     "badName": "Nieprawidłowa nazwa",
     "frameRender": "Nie można wyrenderować klatki: {{error}}",
-    "badLanguage": "Nieobsługiwany język: {{pref}}"
+    "badLanguage": "Nieobsługiwany język: {{pref}}",
+    "driveNotConnected": "Dysk nie jest podłączony: {{volume}}"
   }
 }

@@ -58,13 +58,15 @@
       "errorHint": "Wybierz inny folder w ustawieniach Wyjście > Zachowywanie.",
       "writable": "Zapisywalny",
       "writableFree": "Zapisywalny · wolne: {{free}}",
-      "lowHint": "Przy długich wideo może zabraknąć miejsca. Zwolnij miejsce lub wybierz inny folder."
+      "lowHint": "Przy długich wideo może zabraknąć miejsca. Zwolnij miejsce lub wybierz inny folder.",
+      "deferred": "Nie sprawdzane przy uruchomieniu (macOS pyta o dostęp do tego miejsca). Sprawdzane przy ponownym sprawdzeniu lub dodaniu do kolejki"
     },
     "notify": {
       "title": "Powiadomienia o zakończeniu",
       "allowed": "Dozwolone",
       "off": "Wyłączone",
-      "hint": "Aby otrzymywać powiadomienie po zakończeniu kodowania, zezwól na nie w Ustawieniach systemowych > Powiadomienia > Dadumi."
+      "hint": "Aby otrzymywać powiadomienie po zakończeniu kodowania, zezwól na nie w Ustawieniach systemowych > Powiadomienia > Dadumi.",
+      "system": "Zgodnie z ustawieniami macOS (aplikacja nie wie, czy są włączone)"
     }
   },
   "selfCheck": {
@@ -244,5 +246,9 @@
   "language": {
     "label": "Język",
     "auto": "Automatycznie (systemowy)"
+  },
+  "permission": {
+    "hint": "macOS zablokował dostęp do tego pliku lub folderu. Zezwól Dadumi w Ustawieniach systemowych > Prywatność i ochrona > Pliki i foldery, a potem spróbuj ponownie.",
+    "open": "Otwórz ustawienia"
   }
 }

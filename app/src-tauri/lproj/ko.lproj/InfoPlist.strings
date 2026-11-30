@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "Dadumi는 이 폴더에서 추가한 영상·음악·프로젝트를 열고, 출력 폴더로 고르면 완성한 영상을 여기에 저장합니다.";
+"NSDocumentsFolderUsageDescription" = "Dadumi는 이 폴더에서 추가한 영상·음악·프로젝트를 열고, 출력 폴더로 고르면 완성한 영상을 여기에 저장합니다.";
+"NSDownloadsFolderUsageDescription" = "Dadumi는 이 폴더에서 추가한 영상·음악·프로젝트를 열고, 출력 폴더로 고르면 완성한 영상을 여기에 저장합니다.";
+"NSRemovableVolumesUsageDescription" = "Dadumi는 SD 카드와 외장 드라이브의 영상·음악을 열고, 출력 폴더로 고르면 완성한 영상을 그곳에 저장합니다.";
+"NSNetworkVolumesUsageDescription" = "Dadumi는 네트워크 드라이브(NAS)의 영상·음악을 열고, 출력 폴더로 고르면 완성한 영상을 그곳에 저장합니다.";

@@ -58,13 +58,15 @@
       "errorHint": "Pilih folder lain di Pengaturan Output > Simpan.",
       "writable": "Dapat ditulis",
       "writableFree": "Dapat ditulis · {{free}} kosong",
-      "lowHint": "Video panjang mungkin kehabisan ruang. Kosongkan ruang atau pilih folder lain."
+      "lowHint": "Video panjang mungkin kehabisan ruang. Kosongkan ruang atau pilih folder lain.",
+      "deferred": "Tidak diperiksa saat aplikasi dibuka (macOS meminta izin akses ke lokasi ini). Diperiksa saat memeriksa ulang atau menambah ke antrean"
     },
     "notify": {
       "title": "Notifikasi selesai",
       "allowed": "Diizinkan",
       "off": "Mati",
-      "hint": "Agar diberi tahu saat enkode selesai, izinkan di Pengaturan Sistem > Notifikasi > Dadumi."
+      "hint": "Agar diberi tahu saat enkode selesai, izinkan di Pengaturan Sistem > Notifikasi > Dadumi.",
+      "system": "Mengikuti pengaturan macOS (aplikasi tidak tahu apakah aktif)"
     }
   },
   "selfCheck": {
@@ -220,5 +222,9 @@
   "language": {
     "label": "Bahasa",
     "auto": "Otomatis (bahasa sistem)"
+  },
+  "permission": {
+    "hint": "macOS memblokir akses ke file atau folder ini. Izinkan Dadumi di Pengaturan Sistem > Privasi & Keamanan > File & Folder, lalu coba lagi.",
+    "open": "Buka Pengaturan"
   }
 }

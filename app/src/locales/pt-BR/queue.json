@@ -58,13 +58,15 @@
       "errorHint": "Escolha outra pasta em Ajustes de saída > Salvar.",
       "writable": "Gravável",
       "writableFree": "Gravável · {{free}} livres",
-      "lowHint": "Vídeos longos podem ficar sem espaço. Libere espaço ou escolha outra pasta."
+      "lowHint": "Vídeos longos podem ficar sem espaço. Libere espaço ou escolha outra pasta.",
+      "deferred": "Não verificado ao abrir o app (o macOS pede acesso a este local). Verificado ao checar de novo ou ao adicionar à fila"
     },
     "notify": {
       "title": "Notificações de conclusão",
       "allowed": "Permitidas",
       "off": "Desativadas",
-      "hint": "Para ser notificado quando a codificação terminar, permita em Ajustes do Sistema > Notificações > Dadumi."
+      "hint": "Para ser notificado quando a codificação terminar, permita em Ajustes do Sistema > Notificações > Dadumi.",
+      "system": "Segue os ajustes do macOS (o app não sabe se estão ativadas)"
     }
   },
   "selfCheck": {
@@ -236,5 +238,9 @@
   "language": {
     "label": "Idioma",
     "auto": "Automático (Sistema)"
+  },
+  "permission": {
+    "hint": "O macOS bloqueou o acesso a este arquivo ou pasta. Permita o Dadumi em Ajustes do Sistema > Privacidade e Segurança > Arquivos e Pastas e tente de novo.",
+    "open": "Abrir Ajustes"
   }
 }

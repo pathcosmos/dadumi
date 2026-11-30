@@ -114,3 +114,12 @@
 
 - 저장소가 비공개라 릴리스는 저장소 멤버만 받을 수 있다.
 - 다른 Mac에서 설치·실행·인코딩까지 해 보는 것은 아직 [미확인].
+
+## 9. 처음 설치할 때의 권한 (2026-11-30 점검과 수정)
+
+- **쓰는 권한**: 파일 및 폴더(데스크탑·문서·다운로드, 이동식 볼륨, 네트워크 볼륨)만. 전체 디스크 접근·사진·카메라·마이크·화면 기록·로컬 네트워크·자동화는 쓰지 않는다 [코드 확인]. 엔타이틀먼트 없이 hardened runtime으로 동작한다.
+- **사용자가 고른 파일**(열기 창, 끌어 놓기)은 macOS가 허용한 것으로 보지만, 실제로 읽는 ffprobe·ffmpeg(자식 프로세스)에도 그대로 적용되는지는 [미확인]. 앱이 스스로 여는 경로(시작할 때 자동 보관 프로젝트 복원, 필름스트립·파형, 출력 폴더 쓰기 시험, 큐 재개)는 처음 열 때 macOS가 묻는다.
+- **고친 것**: Info.plist에 폴더·볼륨 접근 이유 5개 키(영어)와 16개 언어 `InfoPlist.strings`(`app/src-tauri/lproj/`, 번들 `Contents/Resources/<언어>.lproj/`). "Operation not permitted"(os error 1) 오류에 시스템 설정 > 파일 및 폴더 안내와 "설정 열기" 버튼(`PermissionHint`, `open_privacy_settings`). 시작할 때의 자동 점검은 보호된 출력 폴더를 건드리지 않음(`isProtectedPath`). `paths_exist`가 권한 거부를 "없음"으로 보지 않음. 연결되지 않은 `/Volumes/…` 출력 폴더는 "드라이브가 연결되어 있지 않습니다". 알림 플러그인은 macOS에서 늘 "허용"이라고 답하므로(`tauri-plugin-notification` desktop.rs) 환경 점검의 알림 항목은 시스템 설정 안내(info)로.
+- **업데이트**: 배포 앱의 지정 요구 사항은 `identifier "com.pathcosmos.dadumi" and anchor apple generic and … certificate leaf[subject.OU] = R4DW6S5WZ7` [확인] → 같은 팀으로 서명하는 한 허용이 유지된다. 개발 빌드(Apple Development·임시 서명)는 같은 번들 ID라 이 Mac에서 번갈아 실행하면 다시 물을 수 있다.
+- **새 Mac·새 사용자 계정에서 확인할 것** [미확인]: 다운로드·문서 폴더에서 고른 파일을 ffprobe가 읽을 때 묻는지, SD·NAS 허용 창이 언제 어떤 이름으로 뜨는지(이유 문구가 보이는지), 거부 뒤 "설정 열기" 버튼, 첫 알림, dmg에서 바로 실행.
+

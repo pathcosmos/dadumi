@@ -58,13 +58,15 @@
       "errorHint": "Wählen Sie unter Ausgabeeinstellungen > Sichern einen anderen Ordner.",
       "writable": "Beschreibbar",
       "writableFree": "Beschreibbar · {{free}} frei",
-      "lowHint": "Für lange Videos reicht der Speicherplatz möglicherweise nicht. Geben Sie Speicherplatz frei oder wählen Sie einen anderen Ordner."
+      "lowHint": "Für lange Videos reicht der Speicherplatz möglicherweise nicht. Geben Sie Speicherplatz frei oder wählen Sie einen anderen Ordner.",
+      "deferred": "Beim Start nicht geprüft (macOS fragt nach Zugriff auf diesen Ort). Wird beim erneuten Prüfen oder beim Hinzufügen zur Warteschlange geprüft"
     },
     "notify": {
       "title": "Mitteilungen bei Abschluss",
       "allowed": "Erlaubt",
       "off": "Aus",
-      "hint": "Um bei Abschluss der Codierung benachrichtigt zu werden, erlauben Sie dies unter Systemeinstellungen > Mitteilungen > Dadumi."
+      "hint": "Um bei Abschluss der Codierung benachrichtigt zu werden, erlauben Sie dies unter Systemeinstellungen > Mitteilungen > Dadumi.",
+      "system": "Folgt den macOS-Einstellungen (die App kann nicht erkennen, ob sie an sind)"
     }
   },
   "selfCheck": {
@@ -228,5 +230,9 @@
   "language": {
     "label": "Sprache",
     "auto": "Automatisch (System)"
+  },
+  "permission": {
+    "hint": "macOS hat den Zugriff auf diese Datei oder diesen Ordner blockiert. Erlaube Dadumi unter Systemeinstellungen > Datenschutz & Sicherheit > Dateien und Ordner und versuche es erneut.",
+    "open": "Einstellungen öffnen"
   }
 }

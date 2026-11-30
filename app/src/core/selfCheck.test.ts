@@ -23,9 +23,10 @@ const info: SystemInfo = { chip: "Apple M4", cores: 10, memoryGb: 16, appleSilic
 const level = (r: CheckReport, id: string, o = opts) => checkRows(r, o).find((x) => x.id === id)?.level;
 
 describe("환경 점검", () => {
-  it("모두 정상이면 전부 ok", () => {
+  it("모두 정상이면 알림 안내(info) 말고는 전부 ok", () => {
     const rows = checkRows(good, opts);
-    expect(worstLevel(rows)).toBe("ok");
+    expect(worstLevel(rows.filter((r) => r.id !== "notify"))).toBe("ok");
+    expect(worstLevel(rows)).toBe("info");
     expect(rows.find((r) => r.id === "ffmpeg")?.detail).toBe("앱에 포함됨 · 8.0.1");
     expect(rows.find((r) => r.id === "out")?.detail).toBe("쓰기 가능 · 남은 용량 500GB");
   });
@@ -78,8 +79,23 @@ describe("환경 점검", () => {
     expect(level(good, "out", { askEachTime: true, notification: true })).toBe("info");
   });
 
+  it("macOS가 막은 출력 폴더는 시스템 설정 안내, 시작할 때 미룬 출력 폴더는 info", () => {
+    const denied = checkRows({ ...good, outError: "쓸 수 없습니다: Operation not permitted (os error 1)" }, opts).find((r) => r.id === "out");
+    expect(denied?.level).toBe("fail");
+    expect(denied?.hint).toContain("파일 및 폴더");
+    const other = checkRows({ ...good, outError: "쓸 수 없습니다: Read-only file system (os error 30)" }, opts).find((r) => r.id === "out");
+    expect(other?.hint).toContain("다른 폴더");
+    const deferred = checkRows({ ...good, outDir: "/Volumes/NAS/out", outError: null, outFreeBytes: null, outDeferred: true }, opts).find((r) => r.id === "out");
+    expect(deferred?.level).toBe("info");
+    expect(deferred?.detail).toContain("/Volumes/NAS/out");
+  });
+
   it("알림이 꺼져 있으면 안내, 시스템 설치본 ffmpeg는 경고, AAC 없으면 경고", () => {
     expect(level(good, "notify", { askEachTime: false, notification: false })).toBe("info");
+    // macOS에서는 플러그인이 항상 "허용"이라고 답하므로 "허용됨"으로 보이지 않고 시스템 설정 안내만
+    const n = checkRows(good, opts).find((r) => r.id === "notify");
+    expect(n?.level).toBe("info");
+    expect(n?.hint).toContain("시스템 설정");
     expect(checkRows(good, { askEachTime: false, notification: null }).some((r) => r.id === "notify")).toBe(false);
     expect(level({ ...good, bundled: false }, "ffmpeg")).toBe("warn");
     expect(level({ ...good, encoders: ["hevc_videotoolbox", "h264_videotoolbox"] }, "aac")).toBe("warn");

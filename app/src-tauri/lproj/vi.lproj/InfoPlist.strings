@@ -1,0 +1,6 @@
+/* macOS 개인정보 보호 창에 보이는 접근 이유 (Info.plist의 같은 키를 이 언어로) */
+"NSDesktopFolderUsageDescription" = "Dadumi mở video, nhạc và dự án bạn thêm từ thư mục này, và lưu video hoàn chỉnh vào đây nếu bạn chọn làm thư mục xuất.";
+"NSDocumentsFolderUsageDescription" = "Dadumi mở video, nhạc và dự án bạn thêm từ thư mục này, và lưu video hoàn chỉnh vào đây nếu bạn chọn làm thư mục xuất.";
+"NSDownloadsFolderUsageDescription" = "Dadumi mở video, nhạc và dự án bạn thêm từ thư mục này, và lưu video hoàn chỉnh vào đây nếu bạn chọn làm thư mục xuất.";
+"NSRemovableVolumesUsageDescription" = "Dadumi mở video và nhạc từ thẻ SD và ổ đĩa ngoài, và lưu video hoàn chỉnh vào đó nếu bạn chọn làm thư mục xuất.";
+"NSNetworkVolumesUsageDescription" = "Dadumi mở video và nhạc từ ổ đĩa mạng (NAS), và lưu video hoàn chỉnh vào đó nếu bạn chọn làm thư mục xuất.";

@@ -91,6 +91,7 @@
     "colorFrame": "Analisis warna gagal: bingkai tidak dapat dibaca",
     "badName": "Nama tidak valid",
     "frameRender": "Bingkai tidak dapat dirender: {{error}}",
-    "badLanguage": "Bahasa tidak didukung: {{pref}}"
+    "badLanguage": "Bahasa tidak didukung: {{pref}}",
+    "driveNotConnected": "Drive tidak terhubung: {{volume}}"
   }
 }
