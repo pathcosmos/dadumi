@@ -103,4 +103,14 @@
 - **무엇을 공증하나**: dmg 하나를 서명해 제출하고 dmg에 결과를 붙인다(제출 1번). 안의 앱도 같은 공증에 포함되지만 앱 자체에는 결과가 붙지 않아, 앱을 꺼낸 뒤 처음 실행할 때 Gatekeeper가 온라인으로 확인한다 [일반].
 - **공증 계정**: 키체인 프로필(`notarytool store-credentials`)만 쓴다. Apple ID 암호를 환경변수로 넘기는 Tauri 자체 공증(`APPLE_ID`·`APPLE_PASSWORD`)은 쓰지 않는다.
 - **인증서**: Developer ID Application 인증서는 계정 소유자만 만들 수 있다(Xcode에서 Admin 역할로 만들면 "This operation can only be performed by the Account Holder"). 키체인 접근(최근 macOS에서는 숨김: `/System/Library/CoreServices/Applications/Keychain Access.app`) > 인증서 지원 > 인증 기관에서 인증서 요청으로 CSR을 만들고, developer.apple.com에서 받은 인증서를 같은 Mac에 넣었다 [확인, 2026-11-30]. 이 인증서로 hardened runtime·타임스탬프 서명 성공 [확인].
-- **아직 확인 못 함**: 공증 프로필을 저장하기 전이라 실제 공증 제출과 Gatekeeper 결과는 [미확인].
+- **공증 계정**: `notarytool store-credentials dadumi`가 처음에 401(Invalid credentials)로 실패했다가, appleid.apple.com에서 만든 앱 암호로 다시 해서 저장됐다 [확인].
+- **첫 공증 (2026-11-30)**: `APPLE_SIGNING_IDENTITY=<Developer ID> pnpm build:release`로 서명·공증·staple까지 통과 (제출 ID 34dd8b4b-d9ab-4cfc-a47f-c4ecdfb9c7c0). 격리 표시를 붙인 dmg 복사본과 그 안의 앱 모두 `spctl` 결과 "accepted, source=Notarized Developer ID" [확인].
+
+## 8. 릴리스 기록
+
+| 버전 | 날짜 | 기준 커밋 | 파일 | 서명 |
+|---|---|---|---|---|
+| [v0.1.0](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.0) | 2026-11-30 | `54c5d50` (PR #10 브랜치 끝, 앱 코드는 main과 같음) | `Dadumi_0.1.0_aarch64.dmg` 23MB, sha256 `f671389d…c94c142` | Developer ID + 공증 |
+
+- 저장소가 비공개라 릴리스는 저장소 멤버만 받을 수 있다.
+- 다른 Mac에서 설치·실행·인코딩까지 해 보는 것은 아직 [미확인].
