@@ -5,6 +5,7 @@ import { blockAt, boundaries, pieceKey, unitName, units, type PieceKey } from ".
 import { firstSong, layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
 import { dbToGain, fadeAt, musicAt, previewLevels } from "../core/musicPreview";
+import { stripTiles, thumbIndex, thumbPath, type ThumbSet } from "../core/thumbs";
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
 import { useTranslation } from "react-i18next";
@@ -72,6 +73,8 @@ export interface EditorProps {
   musicFadeOut: number;
   /** 음악 파형 (경로 → 곡 전체의 최대 소리 크기) */
   peaks?: Record<string, Uint8Array>;
+  /** 필름스트립 썸네일 (경로 → 키프레임 그림들, 만들 수 없었으면 null) */
+  thumbs?: Record<string, ThumbSet | null>;
   /** 원본 소리를 유지하는지 (음악 트랙 이름에 표시) */
   keepOriginal?: boolean;
   /** 미리보기 재생의 소리 크기 (인코딩과 같게): 원본·음악 크기, 곡마다 크기 맞추기(dB, 경로별) */
@@ -577,6 +580,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       clearTimeout(settle.current);
       goTo(at(ev), false);
       setScrubbing(false);
+      // 놓으면 미리보기 그림을 닫는다 (마우스를 다시 움직이면 그 자리 그림이 다시 뜬다). 놓은 뒤 바로 창 밖으로 나가면
+      // WebKit이 mouseleave를 보내지 않아 그림이 남기 때문 (앱에서 확인)
+      setHover(null);
     };
     window.addEventListener("mousemove", move);
     window.addEventListener("mouseup", up, { once: true });
@@ -608,6 +614,54 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     el.addEventListener("wheel", onWheel, { passive: false });
     return () => el.removeEventListener("wheel", onWheel);
   }, [hasTimeline]);
+
+  // ───────── 필름스트립·마우스 미리보기: 파일마다 2초 간격 키프레임 그림 (core/thumbs) ─────────
+  const [trackBox, setTrackBox] = useState({ w: 0, h: 0, left: 0 });
+  useLayoutEffect(() => {
+    const el = track.current;
+    if (!el) return;
+    const read = () => setTrackBox({ w: el.clientWidth, h: el.clientHeight, left: el.offsetLeft });
+    read();
+    const ro = new ResizeObserver(read);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [hasTimeline]);
+  /** 그림 한 칸의 너비(px): 조각 높이(위아래 3px 빼고 위쪽 색 띠 3px 빼고)에 16:9 */
+  const tileW = Math.max(24, Math.round(((trackBox.h || 44) - 9) * 16 / 9));
+  /** 파일 clipId의 원본 시각 source에 가장 가까운 그림 (없으면 null) */
+  const thumbAt = useCallback((clipId: string, source: number) => {
+    const p = pathOf(clipId);
+    const set = p ? props.thumbs?.[p] : null;
+    if (!set) return null;
+    const i = thumbIndex(set.times, source);
+    return i < 0 ? null : convertFileSrc(thumbPath(set, i));
+  }, [pathOf, props.thumbs]);
+  /** 마우스를 올린 곳 (트랙 왼쪽 끝부터 px, 타임라인 시각) */
+  const [hover, setHover] = useState<{ x: number; t: number } | null>(null);
+  const onHover = (e: React.MouseEvent) => {
+    const r = track.current?.getBoundingClientRect();
+    if (!r || !r.width) return;
+    const x = Math.min(r.width, Math.max(0, e.clientX - r.left));
+    setHover({ x, t: (x / r.width) * total });
+  };
+  // 포인터가 페이지를 떠나거나 창이 포커스를 잃으면 미리보기 그림을 지운다
+  useEffect(() => {
+    const clear = () => setHover(null);
+    const out = (e: MouseEvent) => { if (!e.relatedTarget) clear(); };
+    document.addEventListener("mouseout", out);
+    window.addEventListener("blur", clear);
+    return () => {
+      document.removeEventListener("mouseout", out);
+      window.removeEventListener("blur", clear);
+    };
+  }, []);
+  /** 미리보기 그림: 끄는 중에는 재생 위치(영상이 따라오기 전에 바로 보이게), 아니면 마우스 위치 */
+  const peek = scrubbing ? { x: (t / Math.max(total, 1e-9)) * trackBox.w, t } : hover;
+  const peekImg = useMemo(() => {
+    if (!peek || !blocks.length) return null;
+    const b = blocks[Math.max(0, blockAt(blocks, peek.t))];
+    return thumbAt(b.clipId, b.start + Math.max(0, Math.min(b.length, peek.t - b.offset)));
+  }, [peek?.t, blocks, thumbAt]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 우클릭 메뉴: 창 아래·오른쪽 끝에 걸리면 위·왼쪽으로 펼친다
   const menuEl = useRef<HTMLDivElement>(null);
@@ -743,9 +797,19 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           {range ? ` · ${tl("editor.range", { a: formatTime(range.a), b: formatTime(range.b) })}` : markIn != null ? ` · ${tl("editor.markIn", { time: formatTime(markIn) })}` : ""}
         </span>
       </div>
-      <div className={`tl ${scrubbing ? "scrubbing" : ""}`} ref={tlEl}>
+      <div className={`tl ${scrubbing ? "scrubbing" : ""}`} ref={tlEl} onMouseLeave={() => setHover(null)}>
+        {peek && trackBox.w > 0 && (
+          <div
+            className={`tl-peek ${peekImg ? "" : "bare"}`}
+            style={{ left: trackBox.left + Math.min(trackBox.w - 82, Math.max(82, peek.x)) }}
+            aria-hidden
+          >
+            {peekImg && <img src={peekImg} alt="" draggable={false} />}
+            <span>{formatTime(peek.t)}</span>
+          </div>
+        )}
         <div className="tl-label dim small">{tl("editor.trackTime")}</div>
-        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} title={tl("editor.scrubTip")}>
+        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} onMouseMove={onHover} title={tl("editor.scrubTip")}>
           {boundaries(blocks).map((x, i) => <div key={i} className={`cbound ${x.kind}`} style={{ left: pct(x.at) }} />)}
           {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
           <div className="scrub-head" style={{ left: pct(t) }} />
@@ -755,6 +819,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           className="ctrack"
           ref={track}
           aria-label={tl("editor.videoTrack")}
+          onMouseMove={onHover}
           onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
         >
           {unitInfo.spans.map((sp) => (
@@ -766,13 +831,15 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
             const tr = trim && trim.i === i ? trim : null;
             const left = b.offset + (tr?.edge === "start" ? tr.delta : 0);
             const width = b.length + (tr ? (tr.edge === "start" ? -tr.delta : tr.delta) : 0);
+            const set = props.thumbs?.[c.path];
+            const tiles = set && total > 0 ? stripTiles(b.start + (tr?.edge === "start" ? tr.delta : 0), Math.max(0.01, width), (Math.max(0.01, width) / total) * trackBox.w, tileW) : [];
             return (
               <div
                 key={i}
                 role="button"
                 aria-label={tl("editor.pieceAria", { n: i + 1, name: c.name, start: formatTime(b.start), end: formatTime(b.end) })}
                 aria-pressed={picked.has(i)}
-                className={`cpiece ${ui?.compound ? "in-comp" : ""} ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""}`}
+                className={`cpiece ${ui?.compound ? "in-comp" : ""} ${picked.has(i) ? "picked" : ""} ${tr ? "trimming" : ""} ${tiles.length ? "has-thumbs" : ""}`}
                 style={{ left: pct(left), width: pct(Math.max(0.01, width)), background: color(ui?.index ?? 0) }}
                 title={`${ui?.compound ? `${ui.name} · ` : ""}${c.name}  ${formatTime(b.start)} → ${formatTime(b.end)}\n${tl("editor.pieceHelp")}`}
                 onMouseDown={(e) => {
@@ -780,6 +847,13 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
                   startScrub(e, track.current!);
                 }}
               >
+                {tiles.length > 0 && (
+                  <div className="cthumbs" aria-hidden>
+                    {tiles.map((tile) => (
+                      <img key={tile.x} src={thumbAt(c.id, tile.source) ?? undefined} alt="" draggable={false} decoding="async" style={{ left: tile.x, width: tileW }} />
+                    ))}
+                  </div>
+                )}
                 <div className="h h-start" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "start", x0: e.clientX, delta: 0 }); }} />
                 <span>{ui?.compound ? <>▣ {ui.name} <span className="dim">{c.name}</span></> : <>{c.name} <span className="dim">{formatTime(b.start)}</span></>}</span>
                 <div className="h h-end" onMouseDown={(e) => { e.stopPropagation(); setPicked(new Set([i])); setTrim({ i, edge: "end", x0: e.clientX, delta: 0 }); }} />
@@ -789,7 +863,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
         <div className="tl-label dim small" title={props.keepOriginal ? tl("editor.keepOriginalTip") : undefined}>{tl("editor.trackMusic")}</div>
-        <div className="mtrack" aria-label={tl("editor.musicTrack")} onMouseDown={(e) => startScrub(e, e.currentTarget)}>
+        <div className="mtrack" aria-label={tl("editor.musicTrack")} onMouseDown={(e) => startScrub(e, e.currentTarget)} onMouseMove={onHover}>
           {music.length === 0 && <span className="empty small">{props.keepOriginal ? tl("editor.noMusicKeep") : tl("editor.noMusicSilent")}</span>}
           {musicLayout.placements.map((p, i) => (
             <div

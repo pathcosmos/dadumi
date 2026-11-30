@@ -279,3 +279,14 @@ button.startq.ready { background: #3b6fe0; border-color: #4f84f5; color: #fff; f
 .enqsteps li .spinner { width: 9px; height: 9px; margin: 0; }
 .enqsteps li .when { white-space: nowrap; }
 .enqsteps li progress { grid-column: 2 / -1; width: 100%; height: 5px; }
+/* 필름스트립: 조각 위쪽 3px은 파일 색 띠로 남기고 아래에 키프레임 그림을 깐다 */
+.tl { position: relative; }
+.cpiece .cthumbs { position: absolute; left: 0; right: 0; top: 3px; bottom: 0; overflow: hidden; pointer-events: none; background: #111318; }
+.cpiece .cthumbs img { position: absolute; top: 0; height: 100%; object-fit: cover; box-shadow: inset -1px 0 0 #0006; }
+.cpiece.has-thumbs > span { position: relative; z-index: 1; color: #f4f6fa; background: #0d0f13b3; padding: 0 4px; border-radius: 2px; }
+.cpiece.has-thumbs > span .dim { color: #b8bfcc; }
+/* 마우스를 올린 곳(끄는 중에는 재생 위치)의 그림과 시각: 타임라인 바로 위에 */
+.tl-peek { position: absolute; bottom: calc(100% + 6px); transform: translateX(-50%); z-index: 20; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px; background: #0d0f13e6; border: 1px solid #3a3f4b; border-radius: 5px; box-shadow: 0 4px 14px #0008; }
+.tl-peek img { display: block; height: 90px; width: auto; max-width: 160px; object-fit: contain; border-radius: 3px; background: #000; }
+.tl-peek span { font-size: 11px; color: #e8ebf2; font-variant-numeric: tabular-nums; }
+.tl-peek.bare { padding: 1px 5px; }

@@ -1537,6 +1537,143 @@ async fn render_frame(path: String, time: f64, filter: String, name: String) -> 
     Ok(out_s)
 }
 
+/// 썸네일 형식이 바뀌면 올린다 (예전 캐시는 다른 폴더가 되어 정리 때 지워진다)
+const THUMB_VERSION: u32 = 1;
+/// 썸네일 높이(px). 타임라인 칸(38px)과 마우스 미리보기(90px)를 레티나에서 또렷하게
+const THUMB_HEIGHT: u32 = 144;
+/// 썸네일 캐시 한도: 이보다 크면 오래 안 쓴 파일 것부터 지운다. 1시간 영상(2초마다)이 15MB 안팎
+const THUMB_CACHE_MAX: u64 = 1 << 30;
+/// 이만큼 안 쓴 썸네일은 지운다 (초)
+const THUMB_MAX_AGE: u64 = 60 * 24 * 3600;
+
+#[derive(Serialize, Deserialize, Debug, PartialEq)]
+struct Thumbs {
+    /// 그림 폴더: 0001.jpg부터 times 순서대로
+    dir: String,
+    /// 그림마다 원본 시각(초): 그 자리의 키프레임
+    times: Vec<f64>,
+}
+
+fn thumbs_root(app: &AppHandle) -> Result<std::path::PathBuf, String> {
+    Ok(app.path().app_cache_dir().map_err(|e| e.to_string())?.join("thumbs"))
+}
+
+/// 캐시 폴더 이름: 경로·크기·수정 시각·간격이 같으면 같은 이름 (파일이 바뀌면 새로 만든다)
+fn thumb_key(path: &str, len: u64, mtime: u64, step: f64) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    (THUMB_VERSION, path, len, mtime, (step * 1000.0).round() as u64).hash(&mut h);
+    format!("{:016x}", h.finish())
+}
+
+/// ffmpeg showinfo 로그에서 내보낸 그림마다의 시각(pts_time)을 순서대로 읽는다
+fn parse_showinfo_times(log: &str) -> Vec<f64> {
+    log.lines()
+        .filter(|l| l.contains("Parsed_showinfo") && l.contains(" n:"))
+        .filter_map(|l| l.split("pts_time:").nth(1)?.split_whitespace().next()?.parse().ok())
+        .collect()
+}
+
+/// 썸네일 캐시 정리: 다 못 만든 폴더(index.json 없음)는 하루, 다 만든 것은 마지막으로 쓴 지 60일이 지나면 지운다.
+/// 남은 것이 한도보다 크면 오래 안 쓴 것부터 지운다. 지운 폴더 수를 돌려준다
+fn prune_thumbs(root: &std::path::Path, max_bytes: u64, max_age: u64, now: std::time::SystemTime) -> usize {
+    let Ok(rd) = std::fs::read_dir(root) else { return 0 };
+    let mut kept: Vec<(std::time::SystemTime, u64, std::path::PathBuf)> = Vec::new();
+    let mut removed = 0;
+    for e in rd.flatten() {
+        let dir = e.path();
+        if !dir.is_dir() {
+            continue;
+        }
+        let index = std::fs::metadata(dir.join("index.json")).and_then(|m| m.modified()).ok();
+        let used = index.or_else(|| e.metadata().and_then(|m| m.modified()).ok()).unwrap_or(now);
+        let age = now.duration_since(used).map(|d| d.as_secs()).unwrap_or(0);
+        if age > if index.is_some() { max_age } else { 24 * 3600 } {
+            if std::fs::remove_dir_all(&dir).is_ok() {
+                removed += 1;
+            }
+            continue;
+        }
+        let size = std::fs::read_dir(&dir).map(|r| r.flatten().filter_map(|f| f.metadata().ok()).map(|m| m.len()).sum()).unwrap_or(0);
+        kept.push((used, size, dir));
+    }
+    kept.sort_by_key(|k| k.0);
+    let mut total: u64 = kept.iter().map(|k| k.1).sum();
+    for (_, size, dir) in kept {
+        if total <= max_bytes {
+            break;
+        }
+        if std::fs::remove_dir_all(&dir).is_ok() {
+            removed += 1;
+            total -= size;
+        }
+    }
+    removed
+}
+
+/// 타임라인 필름스트립과 마우스를 올렸을 때 보이는 작은 그림: step초마다 키프레임 하나를 144px 높이 JPG로.
+/// 키프레임만 읽어서(-discard nokey) 파일 전체를 읽지 않는다. 4K60 HEVC(키프레임 1초)에서 파일의 11%만 읽고
+/// 1분 영상에 1초쯤 걸린다(M6, 하드웨어 디코딩). 결과는 앱 캐시 폴더에 남겨 다음 실행에서 바로 쓴다.
+/// 인코딩과 겹쳐도 방해가 적도록 낮은 우선순위·스레드 하나로 돌린다.
+#[tauri::command]
+async fn video_thumbs(app: AppHandle, path: String, step: f64) -> Result<Thumbs, String> {
+    let root = thumbs_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || make_thumbs(&root, &path, step)).await.map_err(|e| e.to_string())?
+}
+
+/// video_thumbs의 본체: root 아래 파일별 폴더에 만들거나, 이미 있으면 그대로 돌려준다
+fn make_thumbs(root: &std::path::Path, path: &str, step: f64) -> Result<Thumbs, String> {
+    {
+        let step = step.clamp(0.5, 600.0);
+        let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+        let mtime = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+        let dir = root.join(thumb_key(path, meta.len(), mtime, step));
+        let index = dir.join("index.json");
+        if let Ok(text) = std::fs::read_to_string(&index) {
+            if let Ok(t) = serde_json::from_str::<Thumbs>(&text) {
+                // 마지막으로 쓴 때 (캐시 정리 기준)
+                let _ = std::fs::File::options().append(true).open(&index).and_then(|f| f.set_modified(std::time::SystemTime::now()));
+                return Ok(t);
+            }
+        }
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+        let dir_s = dir.to_string_lossy().into_owned();
+        // 키프레임 간격이 step보다 촘촘하면 step마다 하나만 남긴다 (5% 여유: 키프레임 시각이 조금 어긋나도 건너뛰지 않게)
+        let vf = format!(
+            "select='isnan(prev_selected_t)+gte(t-prev_selected_t,{:.3})',scale=-2:{THUMB_HEIGHT},showinfo",
+            step * 0.95
+        );
+        let mut cmd = ffmpeg_cmd();
+        cmd.args(["-hide_banner", "-nostdin", "-y", "-threads", "1", "-hwaccel", "videotoolbox", "-discard", "nokey", "-skip_frame", "nokey", "-i", path])
+            .args(["-an", "-sn", "-dn", "-vf", &vf, "-fps_mode", "passthrough", "-q:v", "5", &format!("{dir_s}/%04d.jpg")])
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        #[cfg(unix)]
+        unsafe {
+            use std::os::unix::process::CommandExt;
+            cmd.pre_exec(|| {
+                libc::nice(10);
+                Ok(())
+            });
+        }
+        let out = cmd.output().map_err(|e| e.to_string())?;
+        let log = String::from_utf8_lossy(&out.stderr);
+        let mut times = parse_showinfo_times(&log);
+        // 실제로 쓰인 그림 수만큼만 (중간에 실패했으면 앞부분만)
+        let written = (1..=times.len()).take_while(|i| dir.join(format!("{i:04}.jpg")).exists()).count();
+        times.truncate(written);
+        if times.is_empty() {
+            let _ = std::fs::remove_dir_all(&dir);
+            let tail: String = log.lines().rev().take(3).collect::<Vec<_>>().join(" / ");
+            return Err(tr("error.frameRender", &[("error", &tail)]));
+        }
+        let t = Thumbs { dir: dir_s, times };
+        std::fs::write(&index, serde_json::to_string(&t).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        Ok(t)
+    }
+}
+
 /// 실행 인자로 받은 파일 경로 (예: `open -a Dadumi --args 파일.mp4`)
 #[tauri::command]
 fn startup_files() -> Vec<String> {
@@ -1570,6 +1707,10 @@ pub fn run() {
             i18n::apply(pref);
             let menu = build_menu(h, pref)?;
             app.set_menu(menu)?;
+            // 썸네일 캐시 정리 (오래됐거나 한도를 넘은 것)
+            if let Ok(root) = thumbs_root(h) {
+                std::thread::spawn(move || prune_thumbs(&root, THUMB_CACHE_MAX, THUMB_MAX_AGE, std::time::SystemTime::now()));
+            }
             Ok(())
         })
         .on_menu_event(|app, event| {
@@ -1604,7 +1745,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, system_info, self_check, save_queue, load_queue, get_language, set_language
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, video_thumbs, system_info, self_check, save_queue, load_queue, get_language, set_language
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -1937,5 +2078,83 @@ mod tests {
         spawn_reaper(std::process::id(), child.id(), &[]);
         let st = child.wait().unwrap();
         assert!(st.success()); // 부모(테스트)가 살아 있으면 정상 종료까지 둔다
+    }
+
+    #[test]
+    fn showinfo_times_are_read_in_order() {
+        let log = "[Parsed_showinfo_2 @ 0x1] config in time_base: 1/15360\n\
+[Parsed_showinfo_2 @ 0x1] n:   0 pts:      0 pts_time:0       duration:256\n\
+[Parsed_showinfo_2 @ 0x1] color_range:tv\n\
+[Parsed_showinfo_2 @ 0x1] n:   1 pts:  30720 pts_time:2.0167  duration:256\n\
+frame=    2 fps=0.0";
+        assert_eq!(parse_showinfo_times(log), vec![0.0, 2.0167]);
+    }
+
+    #[test]
+    fn thumb_key_changes_with_the_file() {
+        let a = thumb_key("/a.mp4", 10, 5, 2.0);
+        assert_eq!(a, thumb_key("/a.mp4", 10, 5, 2.0));
+        assert_ne!(a, thumb_key("/a.mp4", 11, 5, 2.0));
+        assert_ne!(a, thumb_key("/a.mp4", 10, 6, 2.0));
+        assert_ne!(a, thumb_key("/a.mp4", 10, 5, 4.0));
+    }
+
+    #[test]
+    fn prune_thumbs_drops_old_partial_and_oversize() {
+        use std::time::{Duration, SystemTime};
+        let root = std::env::temp_dir().join(format!("dadumi-thumbs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        let mk = |name: &str, bytes: usize, done: bool| {
+            let d = root.join(name);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("0001.jpg"), vec![0u8; bytes]).unwrap();
+            if done {
+                std::fs::write(d.join("index.json"), "{}").unwrap();
+            }
+        };
+        mk("old", 10, true);
+        mk("partial", 10, false);
+        mk("a", 600, true);
+        mk("b", 600, true);
+        let now = SystemTime::now();
+        let ago = |s: u64| now - Duration::from_secs(s);
+        let touch = |p: std::path::PathBuf, t: SystemTime| std::fs::File::options().append(true).open(p).unwrap().set_modified(t).unwrap();
+        touch(root.join("old/index.json"), ago(100 * 24 * 3600));
+        touch(root.join("a/index.json"), ago(3600));
+        touch(root.join("b/index.json"), ago(60));
+        // 다 못 만든 폴더는 폴더 시각으로 본다: 이틀 전
+        std::fs::File::open(root.join("partial")).unwrap().set_modified(ago(2 * 24 * 3600)).unwrap();
+        // 한도 1000바이트: old·partial은 나이로, a(더 오래 안 씀)는 크기로 지워지고 b만 남는다
+        assert_eq!(prune_thumbs(&root, 1000, 60 * 24 * 3600, now), 3);
+        let left: Vec<_> = std::fs::read_dir(&root).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
+        assert_eq!(left, vec!["b".to_string()]);
+        std::fs::remove_dir_all(&root).unwrap();
+    }
+
+    /// 실제 ffmpeg로 작은 영상의 썸네일을 만들고, 두 번째는 캐시에서 바로 돌려주는지
+    #[test]
+    fn make_thumbs_writes_keyframes_once() {
+        let base = std::env::temp_dir().join(format!("dadumi-mkthumbs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let src = base.join("in.mp4");
+        let st = ffmpeg_cmd()
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=6"])
+            .args(["-c:v", "libx264", "-g", "15", "-pix_fmt", "yuv420p"])
+            .arg(&src)
+            .status()
+            .unwrap();
+        assert!(st.success());
+        let root = base.join("thumbs");
+        let t = make_thumbs(&root, src.to_str().unwrap(), 1.0).unwrap();
+        // 키프레임 0.5초마다 → 1초마다 하나: 0,1,2,3,4,5
+        assert_eq!(t.times.len(), 6, "{:?}", t.times);
+        assert!(t.times.windows(2).all(|w| (w[1] - w[0] - 1.0).abs() < 0.05), "{:?}", t.times);
+        assert!(std::path::Path::new(&t.dir).join("0006.jpg").exists());
+        assert!(!std::path::Path::new(&t.dir).join("0007.jpg").exists());
+        let again = make_thumbs(&root, src.to_str().unwrap(), 1.0).unwrap();
+        assert_eq!(again, t);
+        assert!(make_thumbs(&root, base.join("없음.mp4").to_str().unwrap(), 1.0).is_err());
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }

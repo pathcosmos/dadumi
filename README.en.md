@@ -42,6 +42,7 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 - **Ripple delete (`Delete`)**: deleting the selected piece pulls the following pieces forward so they play right after.
 - **Cut a range (`I` / `O`)**: mark a start and an end and delete just that range in one go.
 - **Trim pieces**: drag either end of a piece to change its length.
+- **Filmstrip**: each piece on the video track shows small pictures of its scenes (the thin strip on top keeps the file's color). Hover over the timeline to see the scene and time at that spot just above it; it also shows while you drag, so you see where you are before the 4K source catches up. Pictures are made in the background when you add a file, one keyframe every 2 seconds (only keyframes are read, about 1 second per minute of 4K), and kept in the app's cache folder (`~/Library/Caches/com.pathcosmos.dadumi/thumbs`) so they show at once next time. Ones unused for 60 days, and anything over 1 GB, are removed when the app starts.
 - **Compound clip**: groups the chosen pieces (even across several files) or the whole timeline into one clip. It shows as one row in the list on the left and is moved, removed and color-corrected as one unit. Splitting and deleting inside it still work, and running "Make Compound" again joins split pieces. It's a final merge for encoding, so it **can't be ungrouped** (only a compound you just made can be undone); Dadumi explains what will change and asks you to confirm first.
 - **Output mode**: with two or more clips, choose above the list on the left between **Join into one** (the whole timeline as one video) and **One per clip** (one video per clip with the same music and settings). It's saved in the project file, and "Add to Queue" creates jobs this way. Each queue job shows which project it came from and how (for One per clip, which clip it is).
 - Click a piece to select it, `Shift`/`⌘`-click to select several, right-click for a menu.
@@ -61,7 +62,7 @@ Dadumi was made for the repetitive job of turning "many recorded files → one v
 - Turn on **Match loudness of each song** to measure each song's loudness and bring them all to -16 LUFS. The list shows how much each song is raised or lowered, and loud peaks in raised songs are limited so they don't clip (up to +15 dB).
 - If the music is longer than the video, the music panel tells you **which song is cut at what time** and which songs aren't used (each song is marked "Cut at …" or "Not used"). If it's shorter, it tells you how many rounds it repeats, or, with repeat turned off, how many seconds of silence are left at the end.
 - The music track below the timeline shows how far each song runs and its **waveform (loudness)**. A song that gets cut has an orange line at its right end. Waveforms take a few seconds to make the first time and are then saved.
-- Preview playback plays only the original video sound. Check the mix with music in the encoded result.
+- When you add music, **preview playback plays it too**: the songs laid on the timeline's music track play at their places, with the same fades, music volume and per-song loudness matching as the encode. If the original sound is removed you hear only the music; if it's kept you hear both mixed. Without music you hear the original sound. (Settings above 100% are scaled down together in the preview so the balance stays the same; peak limiting is only in the encoded result.)
 
 ### 3. Color — automatic correction analyzed per clip
 
@@ -131,8 +132,11 @@ The UI is available in 16 languages: 한국어 (default) · English · 日本語
 | Key | Action |
 |---|---|
 | `Space` | Play / Pause (also the ⏮ ▶ ⏭ buttons below the preview) |
-| Press and drag left/right on the timeline | Move the playhead (anywhere on the time ruler, video or music track) |
-| `←` / `→` | Move one frame (with `Shift`: 5 seconds) |
+| Press and drag left/right on the timeline | Move the playhead (anywhere on the time ruler, video or music track). Snaps to boundaries, start, end and I/O marks |
+| Drag with `⌥` / with `⌘` | Fine movement at 1/10 speed / no snapping |
+| Two-finger swipe left/right on the trackpad | Nudge the playhead (with `⌥`: finer) |
+| Hover over the timeline | See the scene (thumbnail) and time at that spot |
+| `←` / `→` | Move one frame (at the source fps; with `Shift`: 5 seconds) |
 | `Home` / `End` | Go to start / end |
 | `B` | Split at the playhead |
 | `Delete` | Delete the selected pieces (what follows moves up) |
@@ -265,6 +269,9 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite and [
 User-visible features by date (newest first). The full history is in the [Korean README](README.md#변경-이력).
 
 ### 2026-11-29
+- **Filmstrip**: pieces on the video track show scene pictures, and hovering over or dragging on the timeline shows the scene and time at that spot. Pictures are made from keyframes in the background and kept in the app cache.
+- **Dragging the playhead**: big moves show the nearest keyframe first so even 4K sources follow right away, and stopping or releasing settles on the exact frame. It snaps to boundaries, start, end and I/O marks (`⌘`: off), `⌥` gives 1/10-speed fine movement, and a trackpad swipe nudges it. An arrow key step is one frame at the source fps.
+- **Music in preview**: with music added, playback plays the set music instead of the original sound (or mixed with it when kept), at the same places, levels and fades as the encode.
 - **Languages**: the UI is available in 16 languages, follows the macOS language by default, and can be switched in the top bar or under View > Language.
 - **Output mode**: each project chooses "Join into one / One per clip", and "Add to Queue" follows it.
 - **Color styles**: per-clip styles are chosen only with "One per clip". Join into one uses one style, with only "No correction" per clip.
