@@ -20,7 +20,7 @@ describe("음악 길이 안내", () => {
     expect(musicFit(m(60), 150, true, 3).kind).toBe("repeat");
     expect(musicFit(m(60), 150, true, 3).text).toContain("3바퀴 반복");
     expect(musicFit(m(60), 150, false, 3).kind).toBe("short");
-    expect(musicFit([], 150, true, 3)).toEqual({ kind: "none", text: "", marks: {}, order: "" });
+    expect(musicFit([], 150, true, 3)).toEqual({ kind: "none", text: "", marks: {}, order: "", cutPlay: null });
   });
 });
 
@@ -39,5 +39,15 @@ describe("시작곡 안내", () => {
   it("목록 순서여도 시작곡이 있으면 재생 순서를 보여 준다", () => {
     const l = m(100, 100, 100).map((x, i) => (i === 2 ? { ...x, first: true } : x));
     expect(musicFit(l, 250, true, 3).order).toBe("재생 순서: 3 → 1 → 2");
+  });
+});
+
+describe("잘리는 곳 듣기", () => {
+  const song = (id: string, duration: number) => ({ id, name: `${id}.mp3`, path: `/m/${id}.mp3`, duration });
+  it("길면 영상 끝에서 잘리는 곡과 지점", () => {
+    expect(musicFit([song("a", 100), song("b", 80)], 150, true, 3).cutPlay).toEqual({ index: 1, from: 40, to: 50, fadeFrom: 47 });
+  });
+  it("짧고 반복하지 않으면 없음", () => {
+    expect(musicFit([song("a", 60)], 150, false, 3).cutPlay).toBeNull();
   });
 });

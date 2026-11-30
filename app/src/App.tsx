@@ -164,6 +164,8 @@ export default function App() {
   // 타임라인 편집기: 이동 요청과 메뉴에서 부르는 동작
   const [editorSeek, setEditorSeek] = useState<{ time: number; nonce: number } | null>(null);
   const editor = useRef<EditorHandle>(null);
+  /** 가운데 미리보기가 재생 중인지 (음악 목록 미리듣기와 동시에 소리 나지 않게) */
+  const [editorPlaying, setEditorPlaying] = useState(false);
   const [settings, setSettings] = useState<E.UiSettings>(() => ({ ...E.DEFAULT_SETTINGS, ...load("settings", {}) }));
   const [presets, setPresets] = useState<Preset[]>(() => parsePresets(localStorage.getItem("presets")));
   // 큐는 넣는다고 바로 시작하지 않는다: "인코딩 시작"을 눌러야 진행하고, 다 끝나면 다시 멈춘다
@@ -1354,6 +1356,9 @@ export default function App() {
           loudness={loudness}
           onAudioChange={(a) => setSettings((st) => ({ ...st, ...a }))}
           peaksReady={music.filter((m) => !peaks[m.path] && !missing.has(m.path)).length}
+          peaks={peaks}
+          editorPlaying={editorPlaying}
+          onListPlay={() => editor.current?.pause()}
         />
       </div>
       <main className="center">
@@ -1382,6 +1387,7 @@ export default function App() {
           canMergeAll={canCompoundAll(clips)}
           onCutRange={(a, b) => setClips((cs) => removeRange(cs, a, b))}
           onTrim={(key, st, en) => setClips((cs) => trimPiece(cs, key, st, en))}
+          onPlayingChange={setEditorPlaying}
         />
       </main>
       <div className="right">

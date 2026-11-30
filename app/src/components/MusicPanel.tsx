@@ -1,8 +1,12 @@
 import { formatTime, musicTotal, type MusicItem } from "../core/editor";
 import { firstSong, layoutMusic } from "../core/musicLayout";
 import { MUSIC_TARGET_LUFS, normalizeGainDb } from "../core/buildCommand";
+import { cutPreview, seekAt, trackLevels } from "../core/trackPreview";
+import { useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { nsT } from "../i18n";
+import { useTrackPreview } from "./useTrackPreview";
+import { Wave } from "./Wave";
 
 const tf = nsT("output");
 
@@ -80,12 +84,20 @@ export function musicFit(
       : seq.length > SHOW
         ? tf("fit.orderMore", { seq: shown, count: seq.length })
         : tf("fit.order", { seq: shown });
-  return { kind, text, marks, order };
+  // 영상 끝에서 잘리는 곡 (잘리는 곳 듣기)
+  const cutPlay = cutPreview(layout.placements, Math.min(Math.max(0, fadeOut), Math.max(0, videoTotal)));
+  return { kind, text, marks, order, cutPlay };
 }
+
+/** 미리듣기 위치 표시 (분:초) */
+const mmss = (s: number) => {
+  const t = Math.max(0, Math.floor(s));
+  return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, "0")}`;
+};
 
 export function MusicPanel({
   music, videoTotal, onAdd, onRemove, onMove, busy, missing, repeat, onRepeatChange, fadeOut, audio, onAudioChange, peaksReady, loudness = {},
-  shuffle, seed, onShuffleChange, onReshuffle, onFirst,
+  shuffle, seed, onShuffleChange, onReshuffle, onFirst, peaks, editorPlaying = false, onListPlay,
 }: {
   music: MusicItem[];
   videoTotal: number;
@@ -112,6 +124,12 @@ export function MusicPanel({
   onReshuffle: () => void;
   /** 시작곡 정하기 (null = 해제) */
   onFirst: (id: string | null) => void;
+  /** 곡 파형 (경로 → 곡 전체의 소리 크기): 미리듣기 진행 막대에 그린다 */
+  peaks?: Record<string, Uint8Array>;
+  /** 가운데 미리보기가 재생 중이면 목록 미리듣기를 멈춘다 */
+  editorPlaying?: boolean;
+  /** 목록에서 곡을 듣기 시작할 때 (가운데 미리보기를 멈추게) */
+  onListPlay?: () => void;
 }) {
   const { t } = useTranslation("output");
   const total = musicTotal(music);
@@ -126,6 +144,32 @@ export function MusicPanel({
     if (l === undefined) return missing.has(path) ? null : t("music.measuringOne");
     const g = normalizeGainDb(l);
     return `${l.toFixed(1)} LUFS → ${g === 0 ? t("music.gainSame") : `${g > 0 ? "+" : ""}${g.toFixed(1)}dB`}`;
+  };
+
+  // ───────── 곡 미리듣기: 목록에서 한 곡씩 (크기 맞추기를 켰으면 맞춘 크기로) ─────────
+  const levels = useMemo(() => {
+    const gainDb: Record<string, number> = {};
+    if (norm) for (const m of music) gainDb[m.path] = normalizeGainDb(loudness[m.path]);
+    const lv = trackLevels(music.map((m) => m.path), gainDb);
+    return Object.fromEntries(music.map((m, i) => [m.id, lv[i]]));
+  }, [music, norm, loudness]);
+  const levelOf = useCallback((id: string) => levels[id] ?? 1, [levels]);
+  const pv = useTrackPreview(levelOf);
+  const { stop } = pv;
+  // 가운데 미리보기를 재생하면 목록 미리듣기는 멈춘다
+  useEffect(() => {
+    if (editorPlaying) stop();
+  }, [editorPlaying, stop]);
+  // 듣던 곡을 목록에서 빼면 멈춘다
+  const playingId = pv.play?.id;
+  useEffect(() => {
+    if (playingId && !music.some((m) => m.id === playingId)) stop();
+  }, [music, playingId, stop]);
+  const listen = (m: MusicItem, cut?: boolean) => {
+    const on = pv.play?.id === m.id && pv.play.mode === (cut ? "cut" : "full");
+    if (on) return stop();
+    onListPlay?.();
+    pv.start(m, cut && fit.cutPlay ? { cut: fit.cutPlay } : {});
   };
   return (
     <section className="music">
@@ -142,6 +186,15 @@ export function MusicPanel({
       {music.map((m, i) => (
         <div key={m.id}>
           <div className="track">
+            <button
+              className={`listen${pv.play?.id === m.id && pv.play.mode === "full" ? " on" : ""}`}
+              onClick={() => listen(m)}
+              disabled={missing.has(m.path)}
+              aria-label={pv.play?.id === m.id && pv.play.mode === "full" ? t("music.stopListen") : t("music.listen")}
+              title={pv.play?.id === m.id && pv.play.mode === "full" ? t("music.stopListen") : t("music.listenTitle")}
+            >
+              {pv.play?.id === m.id && pv.play.mode === "full" ? "■" : "▶"}
+            </button>
             <span className="name" title={m.path}>
               {i + 1}. {m.name}
               {missing.has(m.path) && <span className="missing">{t("music.missing")}</span>}
@@ -166,6 +219,41 @@ export function MusicPanel({
               {m.first && music.length > 1 && <span className="tmark first">{t("music.firstMark")}</span>}
               {fit.marks[i] && <span className={`tmark ${fit.marks[i] === t("fit.unused") ? "unused" : "cut"}`}>{fit.marks[i]}</span>}
               {norm && loudText(m.path) && <span className="tmark loud mono">{loudText(m.path)}</span>}
+            </div>
+          )}
+          {fit.cutPlay?.index === i && !missing.has(m.path) && (
+            <div className="tmarks">
+              <button
+                className={`cutlisten${pv.play?.id === m.id && pv.play.mode === "cut" ? " on" : ""}`}
+                onClick={() => listen(m, true)}
+                title={t("music.cutListenTitle", { time: mmss(fit.cutPlay.to), lead: Math.round(fit.cutPlay.to - fit.cutPlay.from) })}
+              >
+                {pv.play?.id === m.id && pv.play.mode === "cut" ? t("music.cutListenStop") : t("music.cutListen", { time: mmss(fit.cutPlay.to) })}
+              </button>
+            </div>
+          )}
+          {pv.play?.id === m.id && (
+            <div className="listenbar">
+              <div
+                className="lbar"
+                role="slider"
+                aria-label={t("music.position")}
+                aria-valuemin={0}
+                aria-valuemax={Math.round(m.duration)}
+                aria-valuenow={Math.round(pv.play.at)}
+                onClick={(e) => {
+                  const r = e.currentTarget.getBoundingClientRect();
+                  pv.seek(seekAt(e.clientX - r.left, r.width, m.duration));
+                }}
+              >
+                {peaks?.[m.path] && <Wave peaks={peaks[m.path]} dur={m.duration} from={0} len={m.duration} bars={240} />}
+                <div className="lplayed" style={{ width: `${Math.min(100, (pv.play.at / Math.max(0.01, m.duration)) * 100)}%` }} />
+                {fit.cutPlay?.index === i && (
+                  <div className="lcut" style={{ left: `${(fit.cutPlay.to / Math.max(0.01, m.duration)) * 100}%` }} />
+                )}
+                <div className="lhead" style={{ left: `${Math.min(100, (pv.play.at / Math.max(0.01, m.duration)) * 100)}%` }} />
+              </div>
+              <span className="mono dim small">{mmss(pv.play.at)} / {mmss(m.duration)}</span>
             </div>
           )}
         </div>
