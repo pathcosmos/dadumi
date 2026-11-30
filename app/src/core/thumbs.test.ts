@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickThumb, stripTiles, THUMB_STEP, thumbIndex, thumbPath, withProgress, type ThumbSet } from "./thumbs";
+import { mergeRanges, needsQuick, pickThumb, stripTiles, THUMB_STEP, thumbIndex, thumbPath, usedRanges, withProgress, type ThumbSet } from "./thumbs";
 
 describe("thumbIndex", () => {
   const times = [0, 2, 4, 6.1];
@@ -57,5 +57,50 @@ describe("pictures while they are still being made", () => {
     expect(withProgress(done, { dir: "/c/a", times: [0] })).toBe(done);
     expect(withProgress(null, { dir: "/c/a", times: [0] })).toBeNull();
     expect(withProgress(undefined, { dir: "/c/a", times: [] })).toBeUndefined();
+  });
+});
+
+describe("쓰는 구간 먼저", () => {
+  it("파일마다 조각 앞뒤 여유를 붙여 합친 구간", () => {
+    const clips = [
+      { path: "/a.mp4", duration: 100, segments: [{ start: 10, end: 20 }, { start: 22, end: 30 }, { start: 97, end: 100 }] },
+      { path: "/b.mp4", duration: 50, segments: [{ start: 0, end: 5 }] },
+      { path: "/a.mp4", duration: 100, segments: [{ start: 60, end: 70 }] },
+    ];
+    expect(usedRanges(clips, 5)).toEqual({ "/a.mp4": [[5, 35], [55, 75], [92, 100]], "/b.mp4": [[0, 10]] });
+  });
+
+  it("mergeRanges: 겹치거나 맞닿으면 하나로, 빈 구간은 버린다", () => {
+    expect(mergeRanges([[10, 20], [0, 5], [18, 30], [5, 6], [40, 40]])).toEqual([[0, 6], [10, 30]]);
+  });
+
+  it("needsQuick: 없거나, 만드는 중인데 그림 없는 구간을 쓰면", () => {
+    const r: [number, number][] = [[10, 20], [50, 60]];
+    expect(needsQuick(undefined, r)).toBe(true);
+    expect(needsQuick(undefined, [])).toBe(false);
+    expect(needsQuick(null, r)).toBe(false);
+    expect(needsQuick({ dir: "/d", times: [1] }, r)).toBe(false);
+    expect(needsQuick({ dir: "/d", times: [12], partial: true, covered: [[0, 30], [45, 70]] }, r)).toBe(false);
+    expect(needsQuick({ dir: "/d", times: [12], partial: true, covered: [[0, 30]] }, r)).toBe(true);
+  });
+
+  it("만드는 중이면 그림이 있는 구간 안에서만 가장 가까운 그림", () => {
+    const s: ThumbSet = { dir: "/d", times: [0, 2, 101, 107], files: ["0001.jpg", "0002.jpg", "q_101000.jpg", "q_107000.jpg"], partial: true, covered: [[0, 4], [100, 110]] };
+    expect(pickThumb(s, 1.2)).toBe(1);
+    expect(pickThumb(s, 50)).toBe(-1);
+    expect(pickThumb(s, 105)).toBe(3);
+    expect(thumbPath(s, 3)).toBe("/d/q_107000.jpg");
+    // 다 만든 결과는 이름이 차례대로
+    expect(thumbPath({ dir: "/d", times: [0, 2] }, 1)).toBe("/d/0002.jpg");
+  });
+
+  it("withProgress: 먼저 만든 그림이 섞인 알림도 그대로, 늦게 온 짧은 알림은 무시", () => {
+    const quick: ThumbSet = { dir: "/d", times: [101, 107], files: ["q_101000.jpg", "q_107000.jpg"], partial: true, covered: [[100, 110]] };
+    expect(withProgress(undefined, quick)).toEqual(quick);
+    const more: ThumbSet = { dir: "/d", times: [0, 101, 107], files: ["0001.jpg", "q_101000.jpg", "q_107000.jpg"], partial: true, covered: [[0, 2], [100, 110]] };
+    expect(withProgress(quick, more)).toEqual(more);
+    expect(withProgress(more, quick)).toBe(more);
+    const done: ThumbSet = { dir: "/d", times: [0, 2] };
+    expect(withProgress(done, more)).toBe(done);
   });
 });

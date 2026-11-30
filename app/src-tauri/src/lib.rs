@@ -1567,12 +1567,29 @@ const THUMB_CACHE_MAX: u64 = 1 << 30;
 /// 이만큼 안 쓴 썸네일은 지운다 (초)
 const THUMB_MAX_AGE: u64 = 60 * 24 * 3600;
 
-#[derive(Serialize, Deserialize, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone, Default)]
 struct Thumbs {
-    /// 그림 폴더: 0001.jpg부터 times 순서대로
+    /// 그림 폴더: 0001.jpg부터 times 순서대로 (files가 있으면 그 이름들)
     dir: String,
     /// 그림마다 원본 시각(초): 그 자리의 키프레임
     times: Vec<f64>,
+    /// 그림 파일 이름 (times와 같은 순서). 없으면 0001.jpg부터 차례로. 먼저 만든 그림(q_…)이 섞인 만드는 중에만 쓴다
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    files: Option<Vec<String>>,
+    /// 아직 만드는 중 (다 만든 결과는 false)
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    partial: bool,
+    /// 만드는 중일 때 그림이 있는 원본 구간들(초). 이 밖은 아직 그림이 없다
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    covered: Vec<(f64, f64)>,
+}
+
+/// 먼저 만든 그림 (타임라인에서 쓰는 구간): 폴더의 quick.json
+#[derive(Serialize, Deserialize, Debug, PartialEq, Clone, Default)]
+struct QuickThumbs {
+    times: Vec<f64>,
+    files: Vec<String>,
+    covered: Vec<(f64, f64)>,
 }
 
 fn thumbs_root(app: &AppHandle) -> Result<std::path::PathBuf, String> {
@@ -1642,7 +1659,7 @@ async fn video_thumbs(app: AppHandle, path: String, step: f64) -> Result<Thumbs,
     let root = thumbs_root(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
         make_thumbs(&root, &path, step, THUMB_PROGRESS_EVERY, &mut |t| {
-            let _ = app.emit("thumbs-progress", ThumbsProgress { path: path.clone(), dir: t.dir.clone(), times: t.times.clone() });
+            let _ = app.emit("thumbs-progress", ThumbsProgress { path: path.clone(), set: t.clone() });
         })
     })
     .await
@@ -1652,8 +1669,8 @@ async fn video_thumbs(app: AppHandle, path: String, step: f64) -> Result<Thumbs,
 #[derive(Clone, Serialize)]
 struct ThumbsProgress {
     path: String,
-    dir: String,
-    times: Vec<f64>,
+    /// 그때까지 만든 그림 (partial)
+    set: Thumbs,
 }
 
 /// 만드는 중 알림 간격
@@ -1675,9 +1692,11 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64, every: std::time::
                 return Ok(t);
             }
         }
-        let _ = std::fs::remove_dir_all(&dir);
+        // 먼저 만든 그림(q_…, quick.json)은 남기고 예전에 만들다 만 차례 그림만 지운다
+        clear_sequential_thumbs(&dir);
         std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
         let dir_s = dir.to_string_lossy().into_owned();
+        let quick = read_quick(&dir);
         // 키프레임 간격이 step보다 촘촘하면 step마다 하나만 남긴다 (5% 여유: 키프레임 시각이 조금 어긋나도 건너뛰지 않게)
         let vf = format!(
             "select='isnan(prev_selected_t)+gte(t-prev_selected_t,{:.3})',scale=-2:{THUMB_HEIGHT},showinfo",
@@ -1724,7 +1743,7 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64, every: std::time::
             if last_sent.elapsed() >= every {
                 advance(&mut written, times.len());
                 if written > sent {
-                    progress(&Thumbs { dir: dir_s.clone(), times: times[..written].to_vec() });
+                    progress(&with_quick(&dir_s, &times[..written], &quick, step));
                     sent = written;
                 }
                 last_sent = std::time::Instant::now();
@@ -1739,9 +1758,182 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64, every: std::time::
             let tail: String = tail.iter().rev().cloned().collect::<Vec<_>>().join(" / ");
             return Err(tr("error.frameRender", &[("error", &tail)]));
         }
-        let t = Thumbs { dir: dir_s, times };
+        let t = Thumbs { dir: dir_s, times, ..Default::default() };
         std::fs::write(&index, serde_json::to_string(&t).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+        // 다 만들었으니 먼저 만든 그림은 필요 없다
+        if let Some(q) = quick {
+            for f in q.files {
+                let _ = std::fs::remove_file(dir.join(f));
+            }
+            let _ = std::fs::remove_file(dir.join("quick.json"));
+        }
         Ok(t)
+    }
+}
+
+/// 차례로 만든 그림(0001.jpg…)과 index.json만 지운다 (먼저 만든 q_… 그림은 남긴다)
+fn clear_sequential_thumbs(dir: &std::path::Path) {
+    let Ok(rd) = std::fs::read_dir(dir) else { return };
+    for e in rd.flatten() {
+        let n = e.file_name().to_string_lossy().into_owned();
+        if !n.starts_with("q_") && n != "quick.json" {
+            let _ = std::fs::remove_file(e.path());
+        }
+    }
+}
+
+fn read_quick(dir: &std::path::Path) -> Option<QuickThumbs> {
+    let q: QuickThumbs = serde_json::from_str(&std::fs::read_to_string(dir.join("quick.json")).ok()?).ok()?;
+    (!q.times.is_empty()).then_some(q)
+}
+
+/// 차례로 만든 앞부분(0001.jpg부터 times)에 먼저 만든 그림을 합친 만드는 중 결과 (시각 순서)
+fn with_quick(dir: &str, seq: &[f64], quick: &Option<QuickThumbs>, step: f64) -> Thumbs {
+    let seq_end = seq.last().map(|t| t + step);
+    let Some(q) = quick else {
+        return Thumbs { dir: dir.into(), times: seq.to_vec(), partial: true, covered: seq_end.map(|e| vec![(0.0, e)]).unwrap_or_default(), ..Default::default() };
+    };
+    let mut all: Vec<(f64, String)> = seq.iter().enumerate().map(|(i, t)| (*t, format!("{:04}.jpg", i + 1))).collect();
+    // 차례 그림이 이미 지나간 곳의 먼저 만든 그림은 빼서 같은 자리에 둘이 겹치지 않게
+    all.extend(q.times.iter().zip(&q.files).filter(|(t, _)| seq_end.map_or(true, |e| **t >= e)).map(|(t, f)| (*t, f.clone())));
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let mut covered = q.covered.clone();
+    if let Some(e) = seq_end {
+        covered.push((0.0, e));
+    }
+    Thumbs {
+        dir: dir.into(),
+        times: all.iter().map(|a| a.0).collect(),
+        files: Some(all.into_iter().map(|a| a.1).collect()),
+        partial: true,
+        covered: merge_ranges(covered),
+    }
+}
+
+/// 겹치거나 맞닿은 구간을 합쳐 시작 순서로
+fn merge_ranges(mut r: Vec<(f64, f64)>) -> Vec<(f64, f64)> {
+    r.retain(|(a, b)| b > a);
+    r.sort_by(|x, y| x.0.total_cmp(&y.0));
+    let mut out: Vec<(f64, f64)> = Vec::new();
+    for (a, b) in r {
+        match out.last_mut() {
+            Some(l) if a <= l.1 => l.1 = l.1.max(b),
+            _ => out.push((a, b)),
+        }
+    }
+    out
+}
+
+/// 먼저 만들 그림의 원본 시각들: 구간마다 길이에 비례해 나누되(구간마다 2장 이상, step보다 촘촘하지 않게), 모두 max장 안팎.
+/// 칸 가운데를 고른다 (필름스트립 칸이 조각을 고르게 나누는 것과 같게)
+fn quick_points(ranges: &[(f64, f64)], step: f64, max: usize) -> Vec<f64> {
+    let r = merge_ranges(ranges.to_vec());
+    let total: f64 = r.iter().map(|(a, b)| b - a).sum();
+    if total <= 0.0 {
+        return Vec::new();
+    }
+    let mut out = Vec::new();
+    for (a, b) in r {
+        let len = b - a;
+        let by_share = ((max as f64) * len / total).round() as usize;
+        let by_step = (len / step).ceil().max(1.0) as usize;
+        let n = by_share.max(2).min(by_step);
+        out.extend((0..n).map(|i| a + (i as f64 + 0.5) * len / n as f64));
+    }
+    out
+}
+
+/// 먼저 만들 그림 수 (파일 하나에). SD카드의 4K 원본에서 한 장에 0.6초쯤이라 25초 안팎
+const QUICK_THUMBS_MAX: usize = 40;
+
+/// 타임라인에서 쓰는 구간의 그림을 먼저: 원본을 처음부터 읽지 않고 고른 시각마다 바로 건너가 키프레임 하나씩 만든다.
+/// SD카드의 30분 원본은 차례로 다 읽는 데 20분 넘게 걸려서, 쓰는 구간이 뒤쪽이면 그때까지 필름스트립이 비어 있었다.
+/// 이미 다 만든 파일이면 그 결과를, 아니면 만드는 중 결과(partial)를 돌려준다. 나머지는 video_thumbs가 채운다
+#[tauri::command]
+async fn video_thumbs_quick(app: AppHandle, path: String, step: f64, ranges: Vec<(f64, f64)>) -> Result<Thumbs, String> {
+    let root = thumbs_root(&app)?;
+    tauri::async_runtime::spawn_blocking(move || {
+        make_quick_thumbs(&root, &path, step, &ranges, QUICK_THUMBS_MAX, &mut |t| {
+            let _ = app.emit("thumbs-progress", ThumbsProgress { path: path.clone(), set: t.clone() });
+        })
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// video_thumbs_quick의 본체. 이미 먼저 만든 시각(같은 이름 q_<ms>.jpg)은 건너뛴다
+fn make_quick_thumbs(root: &std::path::Path, path: &str, step: f64, ranges: &[(f64, f64)], max: usize, progress: &mut dyn FnMut(&Thumbs)) -> Result<Thumbs, String> {
+    let step = step.clamp(0.5, 600.0);
+    let meta = std::fs::metadata(path).map_err(|e| e.to_string())?;
+    let mtime = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map(|d| d.as_secs()).unwrap_or(0);
+    let dir = root.join(thumb_key(path, meta.len(), mtime, step));
+    if let Ok(t) = std::fs::read_to_string(dir.join("index.json")).map_err(|e| e.to_string()).and_then(|x| serde_json::from_str::<Thumbs>(&x).map_err(|e| e.to_string())) {
+        return Ok(t);
+    }
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    let dir_s = dir.to_string_lossy().into_owned();
+    let mut q = read_quick(&dir).unwrap_or_default();
+    let mut last_err = String::new();
+    let mut made = 0;
+    for at in quick_points(ranges, step, max) {
+        let name = format!("q_{}.jpg", (at * 1000.0).round() as u64);
+        if q.files.contains(&name) {
+            continue;
+        }
+        let mut cmd = ffmpeg_cmd();
+        cmd.args(["-hide_banner", "-nostdin", "-y", "-threads", "1", "-hwaccel", "videotoolbox", "-skip_frame", "nokey", "-discard", "nokey"])
+            // 입력 앞의 -ss: 그 시각 앞 키프레임으로 바로 건너간다. -copyts: showinfo가 원본 시각을 그대로 알려 준다
+            .args(["-ss", &format!("{at:.3}"), "-copyts", "-i", path])
+            .args(["-an", "-sn", "-dn", "-frames:v", "1", "-vf", &format!("scale=-2:{THUMB_HEIGHT},showinfo"), "-q:v", "5"])
+            .arg(dir.join(&name))
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped());
+        let child = cmd.spawn().map_err(|e| e.to_string())?;
+        spawn_reaper(std::process::id(), child.id(), &[]);
+        let out = child.wait_with_output().map_err(|e| e.to_string())?;
+        let log = String::from_utf8_lossy(&out.stderr);
+        let t = parse_showinfo_times(&log).first().copied();
+        match t {
+            Some(t) if out.status.success() && dir.join(&name).exists() => {
+                // 다른 시각이 같은 키프레임에 닿았으면 하나만
+                if q.times.iter().any(|x| (x - t).abs() < 1e-3) {
+                    let _ = std::fs::remove_file(dir.join(&name));
+                } else {
+                    q.times.push(t);
+                    q.files.push(name);
+                    made += 1;
+                }
+            }
+            _ => {
+                let _ = std::fs::remove_file(dir.join(&name));
+                last_err = log.lines().rev().take(2).collect::<Vec<_>>().join(" / ");
+            }
+        }
+        if made > 0 && made % 4 == 0 {
+            progress(&quick_set(&dir_s, &q, ranges));
+        }
+    }
+    if q.times.is_empty() && !last_err.is_empty() {
+        return Err(tr("error.frameRender", &[("error", &last_err)]));
+    }
+    q.covered = merge_ranges(q.covered.iter().copied().chain(ranges.iter().copied()).collect());
+    let set = quick_set(&dir_s, &q, ranges);
+    q.times = set.times.clone();
+    q.files = set.files.clone().unwrap_or_default();
+    std::fs::write(dir.join("quick.json"), serde_json::to_string(&q).map_err(|e| e.to_string())?).map_err(|e| e.to_string())?;
+    Ok(set)
+}
+
+/// 먼저 만든 그림들을 시각 순서로 (만드는 중 결과)
+fn quick_set(dir: &str, q: &QuickThumbs, ranges: &[(f64, f64)]) -> Thumbs {
+    let mut all: Vec<(f64, String)> = q.times.iter().copied().zip(q.files.iter().cloned()).collect();
+    all.sort_by(|a, b| a.0.total_cmp(&b.0));
+    Thumbs {
+        dir: dir.into(),
+        times: all.iter().map(|a| a.0).collect(),
+        files: Some(all.into_iter().map(|a| a.1).collect()),
+        partial: true,
+        covered: merge_ranges(q.covered.iter().copied().chain(ranges.iter().copied()).collect()),
     }
 }
 
@@ -1816,7 +2008,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, video_thumbs, system_info, self_check, save_queue, load_queue, get_language, set_language
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -2238,6 +2430,91 @@ frame=    2 fps=0.0";
         let again = make_thumbs(&root, src.to_str().unwrap(), 1.0, std::time::Duration::ZERO, &mut |_| panic!("캐시가 있으면 알리지 않는다")).unwrap();
         assert_eq!(again, t);
         assert!(make_thumbs(&root, base.join("없음.mp4").to_str().unwrap(), 1.0, std::time::Duration::ZERO, &mut |_| ()).is_err());
+        std::fs::remove_dir_all(&base).unwrap();
+    }
+
+    #[test]
+    fn merge_ranges_joins_overlaps_in_order() {
+        assert_eq!(merge_ranges(vec![(10.0, 20.0), (0.0, 5.0), (18.0, 30.0), (5.0, 6.0), (40.0, 40.0)]), vec![(0.0, 6.0), (10.0, 30.0)]);
+    }
+
+    #[test]
+    fn quick_points_share_by_length() {
+        // 80초 + 20초, 10장: 8장·2장, 칸 가운데
+        let p = quick_points(&[(100.0, 180.0), (500.0, 520.0)], 2.0, 10);
+        assert_eq!(p.len(), 10);
+        assert!((p[0] - 105.0).abs() < 1e-9 && (p[7] - 175.0).abs() < 1e-9, "{p:?}");
+        assert!((p[8] - 505.0).abs() < 1e-9 && (p[9] - 515.0).abs() < 1e-9, "{p:?}");
+        // 짧은 구간도 2장, 단 step보다 촘촘하지 않게
+        assert_eq!(quick_points(&[(0.0, 1000.0), (2000.0, 2010.0)], 2.0, 10).len(), 12);
+        assert_eq!(quick_points(&[(0.0, 3.0)], 2.0, 40).len(), 2);
+        assert!(quick_points(&[], 2.0, 40).is_empty());
+    }
+
+    #[test]
+    fn with_quick_merges_without_overlap() {
+        let q = Some(QuickThumbs { times: vec![1.0, 9.0, 30.0], files: vec!["q_1000.jpg".into(), "q_9000.jpg".into(), "q_30000.jpg".into()], covered: vec![(0.0, 10.0), (28.0, 32.0)] });
+        // 차례 그림이 0~4초까지: 그 안의 먼저 만든 그림(1초)은 빠진다
+        let t = with_quick("/d", &[0.0, 2.0, 4.0], &q, 2.0);
+        assert_eq!(t.times, vec![0.0, 2.0, 4.0, 9.0, 30.0]);
+        assert_eq!(t.files.unwrap(), vec!["0001.jpg", "0002.jpg", "0003.jpg", "q_9000.jpg", "q_30000.jpg"]);
+        assert!(t.partial);
+        assert_eq!(t.covered, vec![(0.0, 10.0), (28.0, 32.0)]);
+        // 먼저 만든 그림이 없으면 차례 그림 이름 그대로 (files 없음)
+        let t = with_quick("/d", &[0.0, 2.0], &None, 2.0);
+        assert_eq!(t.files, None);
+        assert_eq!(t.covered, vec![(0.0, 4.0)]);
+    }
+
+    /// 실제 ffmpeg로: 쓰는 구간만 먼저 건너가 만들고, 다시 부르면 이미 만든 시각은 건너뛰고,
+    /// 차례로 다 만들면 먼저 만든 그림을 치운다
+    #[test]
+    fn quick_thumbs_jump_to_used_ranges_first() {
+        let base = std::env::temp_dir().join(format!("dadumi-quickthumbs-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&base);
+        std::fs::create_dir_all(&base).unwrap();
+        let src = base.join("in.mp4");
+        let st = ffmpeg_cmd()
+            .args(["-hide_banner", "-loglevel", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=320x180:r=30:d=20"])
+            .args(["-c:v", "libx264", "-g", "15", "-pix_fmt", "yuv420p"])
+            .arg(&src)
+            .status()
+            .unwrap();
+        assert!(st.success());
+        let root = base.join("thumbs");
+        let path = src.to_str().unwrap();
+        let mut calls = 0;
+        let q = make_quick_thumbs(&root, path, 1.0, &[(12.0, 16.0)], 4, &mut |_| calls += 1).unwrap();
+        assert!(q.partial);
+        assert_eq!(q.covered, vec![(12.0, 16.0)]);
+        // 12~16초 4장: 칸 가운데 12.5·13.5·14.5·15.5 → 그 앞 키프레임(0.5초마다)
+        assert_eq!(q.times.len(), 4, "{:?}", q.times);
+        assert!(q.times.iter().all(|t| (12.0..16.0).contains(t)), "{:?}", q.times);
+        let files = q.files.clone().unwrap();
+        assert!(files.iter().all(|f| f.starts_with("q_") && std::path::Path::new(&q.dir).join(f).exists()), "{files:?}");
+        // 앞부분 차례 그림 파일은 아직 없다
+        assert!(!std::path::Path::new(&q.dir).join("0001.jpg").exists());
+        // 같은 구간을 다시: 새로 만들지 않고 같은 결과
+        let again = make_quick_thumbs(&root, path, 1.0, &[(12.0, 16.0)], 4, &mut |_| panic!("다시 만들지 않는다")).unwrap();
+        assert_eq!(again.times, q.times);
+        // 차례로 다 만들기: 만드는 중 알림에 먼저 만든 그림이 섞이고, 끝나면 치운다
+        let mut mixed = false;
+        let full = make_thumbs(&root, path, 1.0, std::time::Duration::ZERO, &mut |p| {
+            if let Some(f) = &p.files {
+                mixed |= f.iter().any(|n| n.starts_with("q_"));
+                assert!(f.iter().all(|n| std::path::Path::new(&p.dir).join(n).exists()));
+            }
+            assert!(p.times.windows(2).all(|w| w[0] <= w[1]), "{:?}", p.times);
+        })
+        .unwrap();
+        assert!(mixed);
+        assert!(!full.partial && full.files.is_none());
+        // 1초마다 하나 안팎 (x264가 장면 전환에 넣는 키프레임 때문에 정확히 20장은 아닐 수 있다)
+        assert!(full.times.len() >= 18 && full.times.windows(2).all(|w| w[1] > w[0]), "{:?}", full.times);
+        let names: Vec<String> = std::fs::read_dir(&full.dir).unwrap().flatten().map(|e| e.file_name().to_string_lossy().into_owned()).collect();
+        assert!(names.iter().all(|n| !n.starts_with("q_") && n != "quick.json"), "{names:?}");
+        // 다 만든 뒤에는 먼저 만들기도 다 만든 결과를 그대로
+        assert_eq!(make_quick_thumbs(&root, path, 1.0, &[(0.0, 5.0)], 4, &mut |_| ()).unwrap(), full);
         std::fs::remove_dir_all(&base).unwrap();
     }
 }
