@@ -317,6 +317,7 @@ Built with [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite and [
 
 ## Documents (in Korean)
 
+- [docs/agents.en.md](docs/agents.en.md) (English) — using Dadumi from AI agents (Claude, Codex, …): handing over files with `open`, the project file (.dadumi) format and its [JSON Schema](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — continuing development on another Mac: tools, building, tests, measurement and test modes
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — encoding performance measurements and results, goal text for the next work (section 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — improvement plan and results

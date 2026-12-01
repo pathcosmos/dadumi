@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "Otwarto projekt: {{name}}",
-    "saved": "Zachowano projekt: {{name}}"
+    "saved": "Zachowano projekt: {{name}}",
+    "skipped": "Tych plików nie udało się odczytać i zostały pominięte w projekcie: {{files}}"
   },
   "compound": {
     "files_one": "{{count}} plik",

@@ -12,7 +12,7 @@ import { tauriBackend } from "./core/tauriBackend";
 import { recommend, type SystemInfo } from "./core/recommend";
 import { deletePreset, parsePresets, savePreset, type Preset } from "./core/presets";
 import * as H from "./core/history";
-import { isProjectPath, makeDoc, parseProject, PROJECT_EXT, PROJECT_EXTS, projectNameFromPath, referencedPaths, serializeProject, withProjectExt, type ProjectDoc } from "./core/projectDoc";
+import { completeProject, isProjectPath, makeDoc, parseProject, parseProjectDraft, PROJECT_EXT, PROJECT_EXTS, projectNameFromPath, referencedPaths, serializeProject, withProjectExt, type ProjectDoc } from "./core/projectDoc";
 import { ProjectBar } from "./components/ProjectBar";
 import { EnqueueBar } from "./components/EnqueueBar";
 import { ErrorBanner } from "./components/ErrorBanner";
@@ -466,10 +466,16 @@ export default function App() {
 
   const openPath = async (p: string) => {
     try {
-      const doc = parseProject(await invoke<string>("read_project_file", { path: p }));
-      applyDoc(doc, p, serializeProject(doc));
+      const text = await invoke<string>("read_project_file", { path: p });
+      // 직접 쓴 파일(경로만 있는 클립·곡)이면 빠진 원본 정보를 ffprobe로 채운다. 앱이 저장한 파일은 그대로
+      const { doc, failed, incomplete } = await completeProject(parseProjectDraft(text), async (path) => {
+        const { path: _p, ...rest } = clipInfo(path, await invoke<MediaInfo>("probe", { path }));
+        return rest;
+      });
+      // 정보를 채운 파일은 저장 전까지 "변경 있음"으로 둔다 (저장하면 채운 정보가 파일에 남는다)
+      applyDoc(doc, p, incomplete ? null : serializeProject(doc));
       addRecent(p);
-      setError(null);
+      setError(failed.length ? t("project.skipped", { files: failed.map(E.basename).join(", ") }) : null);
       setNotice(t("project.opened", { name: projectNameFromPath(p) }));
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
@@ -653,7 +659,7 @@ export default function App() {
     return () => void un.then((f) => f());
   }, []);
 
-  // 시작: 실행 인자로 받은 프로젝트 파일 열기, 없으면 마지막 자동 보관 상태 복원 → 이후 영상/음악 인자 추가
+  // 시작: 실행 인자·Finder/`open`으로 받은 프로젝트 파일 열기, 없으면 마지막 자동 보관 상태 복원 → 이후 영상/음악 인자 추가
   const started = useRef(false);
   useEffect(() => {
     if (started.current) return;
@@ -679,6 +685,17 @@ export default function App() {
       if (media.length) await addPaths(media);
     })();
   }, [addPaths, applyDoc]);
+
+  // 켜져 있는 동안 Finder·`open` 명령으로 파일을 받으면: 프로젝트는 열고(저장 안 한 변경이 있으면 확인), 영상·음악은 추가
+  useEffect(() => {
+    const un = listen<string[]>("open-files", async (e) => {
+      const proj = e.payload.find(isProjectPath);
+      if (proj) await handlers.current.openProject(proj);
+      const media = e.payload.filter((f) => !isProjectPath(f));
+      if (media.length) await addPaths(media);
+    });
+    return () => void un.then((f) => f());
+  }, [addPaths]);
 
   useEffect(() => {
     const un = getCurrentWebview().onDragDropEvent((e) => {

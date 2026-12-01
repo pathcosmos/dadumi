@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "Đã mở dự án: {{name}}",
-    "saved": "Đã lưu dự án: {{name}}"
+    "saved": "Đã lưu dự án: {{name}}",
+    "skipped": "Không đọc được các tệp sau nên đã bỏ khỏi dự án: {{files}}"
   },
   "compound": {
     "files_other": "{{count}} tệp",

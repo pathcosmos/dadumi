@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "已打開專案：{{name}}",
-    "saved": "已儲存專案：{{name}}"
+    "saved": "已儲存專案：{{name}}",
+    "skipped": "以下檔案無法讀取，已從專案中移除：{{files}}"
   },
   "compound": {
     "files_other": "{{count}} 個檔案",

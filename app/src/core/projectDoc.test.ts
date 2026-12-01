@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as E from "./editor";
 import * as H from "./history";
-import { isProjectPath, makeDoc, parseProject, projectNameFromPath, referencedPaths, serializeProject, withProjectExt } from "./projectDoc";
+import { completeProject, isProjectPath, makeDoc, parseProject, parseProjectDraft, projectNameFromPath, referencedPaths, serializeProject, withProjectExt } from "./projectDoc";
 
 const clips = () => E.addSegment(E.addClip([], { path: "/v/a.mp4", duration: 100, width: 3840, height: 2160, fps: 59.94, fpsExpr: "60000/1001" }, "a"), "a", 10, 20);
 const music = (): E.MusicItem[] => E.addMusic([], { path: "/m/1.mp3", duration: 30 }, "m");
@@ -145,3 +145,67 @@ describe("파일별 색 스타일", () => {
     expect("compound" in parseProject(raw).clips[0]).toBe(false);
   });
 });
+
+describe("직접 쓴 프로젝트 파일 (경로만 있어도 됨)", () => {
+  const raw = (o: object) => JSON.stringify({ app: "Dadumi", version: 1, ...o });
+  const info = { duration: 20, width: 1920, height: 1080, fps: 30, fpsExpr: "30/1", hasAudio: true };
+
+  it("경로만 있는 최소 파일을 받는다 (이름·설정·목록·구간은 기본값)", () => {
+    const d = parseProjectDraft(raw({ clips: [{ path: "/v/a.mp4" }] }));
+    expect(d.clips[0]).toMatchObject({ path: "/v/a.mp4", name: "a.mp4", segments: [] });
+    expect(d.clips[0].duration).toBeUndefined();
+    expect(d.music).toEqual([]);
+    expect(d.mode).toBe("join");
+    expect(d.settings).toEqual(E.DEFAULT_SETTINGS);
+  });
+  it("엄격한 parseProject는 길이 없는 클립을 오류로, 길이 없는 곡은 버린다", () => {
+    expect(() => parseProject(raw({ clips: [{ path: "/v/a.mp4" }], music: [] }))).toThrow("클립 1");
+    expect(parseProject(raw({ clips: [], music: [{ path: "/m/1.mp3" }] })).music).toEqual([]);
+  });
+  it("모양이 틀린 길이·구간은 오류", () => {
+    expect(() => parseProjectDraft(raw({ clips: [{ path: "/v/a.mp4", duration: -1 }] }))).toThrow("클립 1");
+    expect(() => parseProjectDraft(raw({ clips: [{ path: "/v/a.mp4", segments: "0-5" }] }))).toThrow("클립 1");
+    expect(() => parseProjectDraft(raw({ clips: { path: "/v/a.mp4" } }))).toThrow("목록");
+  });
+  it("빠진 정보를 채우고, 같은 파일은 한 번만 읽고, 구간은 원본 길이 안으로", async () => {
+    const d = parseProjectDraft(raw({
+      clips: [{ path: "/v/a.mp4", segments: [{ start: 15, end: 30 }, { start: 2, end: 5 }, { start: 25, end: 28 }] }, { path: "/v/a.mp4" }],
+      music: [{ path: "/m/1.mp3" }, { path: "/m/2.mp3", duration: 7 }],
+    }));
+    const seen: string[] = [];
+    const { doc, failed, incomplete } = await completeProject(d, async (p) => {
+      seen.push(p);
+      return p.endsWith(".mp3") ? { duration: 12 } : info;
+    });
+    expect(failed).toEqual([]);
+    expect(incomplete).toBe(true);
+    expect(seen).toEqual(["/v/a.mp4", "/m/1.mp3"]);
+    expect(doc.clips[0]).toMatchObject({ duration: 20, width: 1920, fps: 30, hasAudio: true });
+    expect(doc.clips[0].segments).toEqual([{ start: 2, end: 5 }, { start: 15, end: 20 }]);
+    expect(doc.music.map((m) => m.duration)).toEqual([12, 7]);
+    // 완성된 프로젝트는 저장 → 엄격하게 읽기 왕복이 된다
+    expect(parseProject(serializeProject(doc))).toEqual(doc);
+  });
+  it("읽지 못한 파일: 길이가 없으면 빼고 알리고, 있으면 그대로 둔다", async () => {
+    const d = parseProjectDraft(raw({
+      clips: [{ path: "/v/gone.mp4" }, { path: "/v/old.mp4", duration: 9 }, { path: "/v/ok.mp4" }],
+      music: [{ path: "/m/gone.mp3" }],
+    }));
+    const { doc, failed } = await completeProject(d, async (p) => {
+      if (p.endsWith("ok.mp4")) return info;
+      throw new Error("no such file");
+    });
+    expect(doc.clips.map((c) => c.path)).toEqual(["/v/old.mp4", "/v/ok.mp4"]);
+    expect(doc.clips[0].duration).toBe(9);
+    expect(doc.music).toEqual([]);
+    expect(failed.sort()).toEqual(["/m/gone.mp3", "/v/gone.mp4"]);
+  });
+  it("앱이 저장한 완전한 파일은 다시 읽지 않는다", async () => {
+    const d = parseProjectDraft(serializeProject(makeDoc("x", clips(), music(), E.DEFAULT_SETTINGS)));
+    let calls = 0;
+    const r = await completeProject(d, async () => { calls++; return info; });
+    expect(calls).toBe(0);
+    expect(r.incomplete).toBe(false);
+  });
+});
+

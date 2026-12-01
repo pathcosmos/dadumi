@@ -40,6 +40,59 @@
       "icons/icon.icns",
       "icons/icon.ico"
     ],
+    "fileAssociations": [
+      {
+        "ext": [
+          "dadumi",
+          "minicut"
+        ],
+        "name": "Dadumi Project",
+        "description": "Dadumi project",
+        "role": "Editor",
+        "rank": "Owner",
+        "exportedType": {
+          "identifier": "com.pathcosmos.dadumi.project",
+          "conformsTo": [
+            "public.json"
+          ]
+        }
+      },
+      {
+        "ext": [
+          "mp4",
+          "mov",
+          "m4v",
+          "mkv",
+          "avi",
+          "mts",
+          "m2ts"
+        ],
+        "contentTypes": [
+          "public.movie"
+        ],
+        "name": "Video",
+        "role": "Viewer",
+        "rank": "Alternate"
+      },
+      {
+        "ext": [
+          "mp3",
+          "wav",
+          "m4a",
+          "aac",
+          "flac",
+          "ogg",
+          "aif",
+          "aiff"
+        ],
+        "contentTypes": [
+          "public.audio"
+        ],
+        "name": "Audio",
+        "role": "Viewer",
+        "rank": "Alternate"
+      }
+    ],
     "resources": {
       "resources/bin/": "bin/",
       "resources/lib/": "lib/",

@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "프로젝트 열림: {{name}}",
-    "saved": "프로젝트 저장됨: {{name}}"
+    "saved": "프로젝트 저장됨: {{name}}",
+    "skipped": "원본을 읽을 수 없어 프로젝트에서 뺀 파일: {{files}}"
   },
   "compound": {
     "files_other": "파일 {{count}}개",

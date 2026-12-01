@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "Proyek dibuka: {{name}}",
-    "saved": "Proyek disimpan: {{name}}"
+    "saved": "Proyek disimpan: {{name}}",
+    "skipped": "File berikut tidak dapat dibaca dan dikeluarkan dari proyek: {{files}}"
   },
   "compound": {
     "files_other": "{{count}} file",
