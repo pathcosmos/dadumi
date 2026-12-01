@@ -38,5 +38,9 @@ objc2-foundation = { version = "0.3", default-features = false, features = ["std
 codegen-units = 1
 lto = true
 opt-level = 3
-panic = "abort"
+# panic = "abort"를 쓰면 안 된다. wry는 asset:// 같은 커스텀 스킴 응답을 tokio 스레드에서 보내는데,
+# 그 사이 WebKit이 요청을 멈추면(<video> src 교체, 썸네일 취소 등) didReceiveData가
+# "This task has already been stopped" Objective-C 예외를 던진다. wry는 objc2::exception::catch로
+# 이를 잡지만, catch는 Rust 프레임을 거쳐 되감기(unwind)할 수 있어야 동작한다. abort면 그 자리에서
+# 앱이 죽는다 (0.1.1 SIGABRT). lib.rs의 release_profile_keeps_unwinding 테스트가 지킨다.
 strip = true

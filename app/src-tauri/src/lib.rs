@@ -2058,6 +2058,20 @@ pub fn run() {
 
 #[cfg(test)]
 mod tests {
+    /// 릴리스 빌드가 panic = "abort"면 wry가 잡으려던 WebKit 예외("This task has already been stopped")가
+    /// 앱을 죽인다 (Cargo.toml [profile.release]의 설명 참고). 테스트는 항상 unwind로 돌므로 설정 자체를 검사한다.
+    #[test]
+    fn release_profile_keeps_unwinding() {
+        let toml = include_str!("../Cargo.toml");
+        let release = toml.split("[profile.release]").nth(1).expect("[profile.release] 없음");
+        let release = release.split("\n[").next().unwrap();
+        let abort = release
+            .lines()
+            .map(|l| l.split('#').next().unwrap().replace(' ', ""))
+            .any(|l| l == "panic=\"abort\"");
+        assert!(!abort, "[profile.release]에 panic = \"abort\"를 넣지 마세요");
+    }
+
     #[test]
     fn unmounted_volume_names_the_missing_drive() {
         assert_eq!(super::unmounted_volume("/Volumes/dadumi-없는-드라이브/out"), Some("dadumi-없는-드라이브".to_string()));
