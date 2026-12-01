@@ -30,6 +30,10 @@ import { QueuePanel } from "./components/QueuePanel";
 import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
+import { UpdateDialog } from "./components/UpdateDialog";
+import { useUpdater } from "./components/useUpdater";
+import { RELEASES_URL } from "./core/update";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import * as EP from "./core/enqueueProgress";
 import { applyOption, cacheKey, dirOf, freshEntries, learn, makePlan, measure, mergeProbe, needsReprobe, PROBE_LEN, PROBE_WARMUP, speedSource, type Measure, type Plan, type SpeedBook, type SpeedOption, type SpeedSet } from "./core/speedPlan";
 import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSplit, type DeviceProfile } from "./core/deviceProfile";
@@ -655,6 +659,7 @@ export default function App() {
       case "recommend": return void (rec && setSettings((st) => ({ ...st, ...rec.settings })));
       case "shortcuts": return showShortcuts();
       case "self-check": return void runCheck(true);
+      case "check-update": return updater.checkNow();
     }
   };
   useEffect(() => {
@@ -1205,6 +1210,9 @@ export default function App() {
   // ───────── 큐에 추가 ─────────
   /** 큐에 넣는 과정의 진행 (측정이 길면 10~40초): 단계·경과·진행률을 보여 주고 끝나면 결과를 잠깐 남긴다 */
   const [enq, setEnq] = useState<EP.EnqueueProgress | null>(null);
+  // 새 릴리스 확인·설치 (인코딩 중이거나 큐에 넣는 중이면 설치를 미룬다)
+  const updateBusy = queueBusy || enq?.status === "running" || enq?.status === "cancelling";
+  const updater = useUpdater(updateBusy);
   const enqRef = useRef(enq);
   enqRef.current = enq;
   /** 지금 큐에 넣는 중인 실행 (있으면 ⌘E를 다시 받지 않는다) */
@@ -1704,6 +1712,18 @@ export default function App() {
         onRerun={() => void runCheck(true)}
         onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
         onClose={() => setCheckOpen(false)}
+      />
+    )}
+    {updater.state.kind !== "idle" && (
+      <UpdateDialog
+        state={updater.state}
+        current={updater.current}
+        busy={updateBusy}
+        onInstall={updater.install}
+        onSkip={updater.skip}
+        onOpenPage={() => void openUrl(RELEASES_URL)}
+        onRetry={updater.checkNow}
+        onClose={updater.close}
       />
     )}
     {speedAsk && (

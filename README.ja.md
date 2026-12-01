@@ -215,6 +215,7 @@ UIは16言語に対応しています: 한국어（初期設定） · English ·
    - Dadumiはフルディスクアクセス、写真、カメラ、マイク、画面収録を使いません。
    - SDカードやNASを使う最初のジョブは、画面がロックされていない状態で始めてください。ロックされた画面では、許可の確認に誰も答えられません。
 4. **完了通知** は、macOSのシステム設定 > 通知 > Dadumiでオン・オフします。
+5. **アップデート**: 新しいバージョンが出ると、Dadumi の起動時にお知らせします。**今すぐアップデート** を押すとダウンロードして置き換え、再起動します（編集中の内容とキューはそのまま）。エンコード中は終わってからアップデートできます。**Dadumi > アップデートを確認…** で自分で確認することもできます。0.1.2 以前にはこの機能がないため、一度だけ dmg で置き換えてください。
 
 ## ビルド
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 アプリと同梱のffmpegは、hardened runtimeとセキュアタイムスタンプ付きで署名され（どちらも公証に必要）、ビルドの開始前に公証プロファイルがチェックされます。チェックに通ると、dmgが署名され、公証に提出され（通常は数分）、ステープルされ、Gatekeeperで「Notarized Developer ID」かどうか確認されます。Appleに却下された場合、スクリプトはAppleのログを表示して終了します。別のプロファイル名を使うには `--notary-profile`、署名だけをテストするには `--no-notarize` を使います。
 `pnpm build:app` でビルドしたアプリ（ローカル開発用、GPL）は配布しないでください。
+
+**自動アップデート用ファイル**: 公証まで行うと、`release/bundle/updater/` に `Dadumi_<バージョン>_aarch64.app.tar.gz`、`.sig`、`latest.json` も作ります（アプリ単体を公証して結果を添付し、まとめて署名）。インストール済みのアプリは GitHub の最新リリースの `latest.json` を見て新しいバージョンを取得するので、この 3 つを dmg と一緒にリリースへアップロードします。アップデート署名鍵は Apple の証明書とは別に一度だけ作り（下記）、`.pub` ファイルの内容を `tauri.conf.json` の `plugins.updater.pubkey` に入れます。**鍵をなくすとインストール済みのアプリにアップデートを届けられなくなる** ので、バックアップしてください。鍵のパスは `--updater-key`、パスワードは `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` またはキーチェーン項目 `dadumi-updater`、これらのファイルを作らない場合は `--no-updater`（[docs/distribution.md](docs/distribution.md) 10 節、韓国語）。
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 LGPLビルドにはx264とx265が含まれないため、「ソフトウェア2パス」モードは非表示になります。初期設定のモード（ハードウェアHEVCの自動画質）には影響しません。
 

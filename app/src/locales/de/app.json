@@ -126,5 +126,28 @@
     "waiting_one": "{{count}} wartet",
     "waiting_other": "{{count}} warten",
     "waitingTitle": "Klicken Sie auf „Codierung starten“, um zu beginnen"
+  },
+  "update": {
+    "title": "Update",
+    "checking": "Suche nach einer neuen Version …",
+    "upToDate": "Sie verwenden die neueste Version ({{version}})",
+    "available": "Neue Version verfügbar: {{version}}",
+    "checkFailed": "Suche nach Updates fehlgeschlagen",
+    "failed": "Update fehlgeschlagen",
+    "versions": "Aktuell {{current}} → neu {{next}}",
+    "restartNote": "Dadumi startet nach der Installation neu. Ihre Bearbeitung und die Warteschlange werden unverändert wieder geöffnet.",
+    "busy": "Sie können aktualisieren, sobald das Codieren abgeschlossen ist.",
+    "install": "Jetzt aktualisieren",
+    "later": "Später",
+    "skip": "Diese Version überspringen",
+    "downloading": "Wird geladen … {{progress}}",
+    "restarting": "Installiert. Neustart …",
+    "problem": {
+      "readOnly": "Dadumi wird direkt aus dem Disk-Image (dmg) ausgeführt und kann nicht ersetzt werden. Bewegen Sie Dadumi in den Ordner „Programme“ und versuchen Sie es erneut.",
+      "permission": "Sie haben keine Schreibberechtigung für den Ordner, in dem Dadumi liegt. Versuchen Sie es mit einem Administratorkonto erneut oder laden Sie die neue Version von der Download-Seite."
+    },
+    "openPage": "Download-Seite öffnen",
+    "retry": "Erneut versuchen",
+    "close": "Schließen"
   }
 }

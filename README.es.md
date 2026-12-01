@@ -215,6 +215,7 @@ Formatos admitidos: vídeo `mp4 mov m4v mkv avi mts m2ts`, música `mp3 wav m4a 
    - Dadumi no usa Acceso total al disco, Fotos, cámara, micrófono ni grabación de pantalla.
    - Inicia la primera tarea desde una tarjeta SD o un NAS con la pantalla desbloqueada; con la pantalla bloqueada nadie puede responder al aviso de permisos.
 4. Las **notificaciones de finalización** se activan y desactivan en Ajustes del Sistema > Notificaciones > Dadumi de macOS.
+5. **Actualizaciones**: cuando sale una versión nueva, Dadumi te avisa al abrirse. Pulsa **Actualizar ahora** y la descarga, se reemplaza y se reinicia (lo que estás editando y la cola se conservan). Si estás codificando, podrás actualizar cuando termine. También puedes buscarla tú con **Dadumi > Buscar actualizaciones…**. Las versiones 0.1.2 y anteriores no tienen esta función, así que reemplázalas una vez con el dmg.
 
 ## Compilación
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 La app y el ffmpeg incluido se firman con el entorno de ejecución reforzado (hardened runtime) y una marca de tiempo segura (ambos necesarios para la notarización), y el perfil de notarización se comprueba antes de empezar a compilar. Si las comprobaciones se superan, el dmg se firma, se envía a notarizar (normalmente unos minutos), se grapa (staple) y se comprueba con Gatekeeper como «Notarized Developer ID». Si Apple lo rechaza, el script muestra el registro de Apple y termina. Usa `--notary-profile` para otro nombre de perfil o `--no-notarize` para probar solo la firma.
 No distribuyas una app compilada con `pnpm build:app` (desarrollo local, GPL).
+
+**Archivos de actualización automática**: al notarizar, el script también crea `Dadumi_<versión>_aarch64.app.tar.gz`, `.sig` y `latest.json` en `release/bundle/updater/` (la app se notariza y se grapa por separado, y luego se empaqueta y se firma). Las copias instaladas leen `latest.json` de la última versión publicada en GitHub, así que sube estos tres archivos a la versión junto con el dmg. La clave de firma de actualizaciones es independiente de los certificados de Apple: créala una vez (abajo) y pon el contenido del archivo `.pub` en `plugins.updater.pubkey` de `tauri.conf.json`. **Si pierdes la clave, ya no podrás enviar actualizaciones a las copias instaladas**, así que haz una copia de seguridad. Ruta de la clave: `--updater-key`; contraseña: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` o el elemento de llavero `dadumi-updater`; para no crear estos archivos: `--no-updater` ([docs/distribution.md](docs/distribution.md), sección 10, en coreano).
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 La compilación LGPL no tiene x264 ni x265, así que el modo «Software en 2 pasadas» se oculta. El modo predeterminado (calidad automática HEVC por hardware) no se ve afectado.
 

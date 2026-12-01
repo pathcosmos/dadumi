@@ -117,5 +117,28 @@
     "queue": "編碼佇列",
     "waiting_other": "{{count}} 個等待中",
     "waitingTitle": "需按一下「開始編碼」才會開始"
+  },
+  "update": {
+    "title": "更新",
+    "checking": "正在檢查新版本…",
+    "upToDate": "已是最新版本（{{version}}）",
+    "available": "有新版本：{{version}}",
+    "checkFailed": "無法檢查更新",
+    "failed": "無法更新",
+    "versions": "目前 {{current}} → 新版本 {{next}}",
+    "restartNote": "安裝後會重新啟動。正在編輯的內容和佇列會原樣重新開啟。",
+    "busy": "編碼完成後才能更新。",
+    "install": "立即更新",
+    "later": "稍後",
+    "skip": "略過此版本",
+    "downloading": "正在下載… {{progress}}",
+    "restarting": "已安裝，正在重新啟動…",
+    "problem": {
+      "readOnly": "Dadumi 正直接從磁碟映像檔（dmg）執行，無法取代。請將 Dadumi 移到「應用程式」檔案夾後再試一次。",
+      "permission": "沒有寫入 Dadumi 所在檔案夾的權限。請使用管理者帳號再試一次，或從下載頁面取得新版本。"
+    },
+    "openPage": "開啟下載頁面",
+    "retry": "再試一次",
+    "close": "關閉"
   }
 }

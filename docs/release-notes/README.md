@@ -6,6 +6,8 @@ GitHub 릴리스 설명의 원본입니다. 버전마다 `v<버전>.md` 하나�
 gh release create v0.1.2 --title "Dadumi 0.1.2" --notes-file docs/release-notes/v0.1.2.md <dmg> <dmg>.sha256
 ```
 
+자동 업데이트가 들어간 버전부터는 `pnpm build:release`가 만든 업데이트 파일 세 개(`release/bundle/updater/`의 `.app.tar.gz`, `.sig`, `latest.json`)도 함께 올립니다(스크립트가 끝에 전체 명령을 출력). `latest.json`에는 이 노트의 언어별 요약과 바뀐 점이 들어가 앱의 업데이트 창에 나오므로, **노트를 먼저 써 두고 빌드**합니다. 언어마다 맨 위 요약과 첫 소제목(바뀐 점) 목록까지만 쓰입니다.
+
 ```bash
 gh release edit v0.1.2 --notes-file docs/release-notes/v0.1.2.md
 ```

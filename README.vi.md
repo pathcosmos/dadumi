@@ -215,6 +215,7 @@ Phím tắt vẫn hoạt động khi đang bật bộ gõ tiếng Việt (Telex,
    - Dadumi không dùng Truy cập toàn bộ ổ đĩa, Ảnh, camera, micrô hay ghi màn hình.
    - Hãy bắt đầu tác vụ đầu tiên từ thẻ SD hoặc NAS khi màn hình đang mở khóa; trên màn hình đã khóa thì không ai trả lời được yêu cầu cấp quyền.
 4. **Thông báo hoàn tất** được bật và tắt trong Cài đặt hệ thống > Thông báo > Dadumi của macOS.
+5. **Cập nhật**: khi có phiên bản mới, Dadumi sẽ báo lúc khởi động. Bấm **Cập nhật ngay** để tải về, thay thế và khởi động lại (nội dung đang chỉnh sửa và hàng đợi được giữ nguyên). Khi đang mã hóa, bạn có thể cập nhật sau khi xong. Bạn cũng có thể tự kiểm tra bằng **Dadumi > Kiểm tra cập nhật…**. Phiên bản 0.1.2 trở về trước không có tính năng này, nên hãy thay bằng dmg một lần.
 
 ## Biên dịch
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 Ứng dụng và ffmpeg đi kèm được ký với hardened runtime và dấu thời gian bảo mật (cả hai đều bắt buộc để công chứng), và hồ sơ công chứng được kiểm tra trước khi bắt đầu build. Nếu các bước kiểm tra đạt, dmg được ký, gửi đi công chứng (thường mất vài phút), staple, rồi kiểm tra bằng Gatekeeper để thấy "Notarized Developer ID". Nếu Apple từ chối, script in nhật ký của Apple và thoát. Dùng `--notary-profile` cho tên hồ sơ khác, hoặc `--no-notarize` để chỉ thử phần ký.
 Không phân phối ứng dụng được build bằng `pnpm build:app` (phát triển cục bộ, GPL).
+
+**Tệp cập nhật tự động**: khi công chứng, script cũng tạo `Dadumi_<phiên bản>_aarch64.app.tar.gz`, `.sig` và `latest.json` trong `release/bundle/updater/` (ứng dụng được công chứng và gắn kết quả riêng, rồi đóng gói và ký). Bản đã cài sẽ đọc `latest.json` từ bản phát hành mới nhất trên GitHub, nên hãy tải ba tệp này lên bản phát hành cùng với dmg. Khóa ký bản cập nhật tách biệt với chứng chỉ Apple: tạo một lần (bên dưới) và đưa nội dung tệp `.pub` vào `plugins.updater.pubkey` trong `tauri.conf.json`. **Nếu mất khóa, bạn sẽ không thể gửi bản cập nhật cho các bản đã cài nữa**, vì vậy hãy sao lưu. Đường dẫn khóa: `--updater-key`; mật khẩu: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` hoặc mục chuỗi khóa `dadumi-updater`; không tạo các tệp này: `--no-updater` ([docs/distribution.md](docs/distribution.md), mục 10, tiếng Hàn).
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 Bản build LGPL không có x264 hay x265 nên chế độ "Phần mềm 2-pass" bị ẩn. Chế độ mặc định (chất lượng tự động với HEVC phần cứng) không bị ảnh hưởng.
 

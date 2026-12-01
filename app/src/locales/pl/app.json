@@ -144,5 +144,28 @@
     "waiting_many": "Oczekujące: {{count}}",
     "waiting_other": "Oczekujące: {{count}}",
     "waitingTitle": "Kliknij „Rozpocznij kodowanie”, aby zacząć"
+  },
+  "update": {
+    "title": "Aktualizacja",
+    "checking": "Sprawdzanie nowej wersji…",
+    "upToDate": "Masz najnowszą wersję ({{version}})",
+    "available": "Dostępna nowa wersja: {{version}}",
+    "checkFailed": "Nie udało się sprawdzić aktualizacji",
+    "failed": "Nie udało się zaktualizować",
+    "versions": "Obecna {{current}} → nowa {{next}}",
+    "restartNote": "Po instalacji Dadumi uruchomi się ponownie. Edytowany projekt i kolejka otworzą się w tym samym stanie.",
+    "busy": "Zaktualizujesz po zakończeniu kodowania.",
+    "install": "Aktualizuj teraz",
+    "later": "Później",
+    "skip": "Pomiń tę wersję",
+    "downloading": "Pobieranie… {{progress}}",
+    "restarting": "Zainstalowano. Ponowne uruchamianie…",
+    "problem": {
+      "readOnly": "Dadumi działa bezpośrednio z obrazu dysku (dmg), więc nie można go zastąpić. Przenieś Dadumi do folderu Aplikacje i spróbuj ponownie.",
+      "permission": "Nie masz uprawnień do zapisu w folderze, w którym jest Dadumi. Spróbuj ponownie z konta administratora lub pobierz nową wersję ze strony pobierania."
+    },
+    "openPage": "Otwórz stronę pobierania",
+    "retry": "Spróbuj ponownie",
+    "close": "Zamknij"
   }
 }

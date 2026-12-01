@@ -213,6 +213,7 @@ Accepted formats: video `mp4 mov m4v mkv avi mts m2ts`, music `mp3 wav m4a aac f
    - Dadumi does not use Full Disk Access, Photos, camera, microphone or screen recording.
    - Start the first job from an SD card or NAS with the screen unlocked; nobody can answer the permission prompt on a locked screen.
 4. **Completion notifications** are turned on and off in macOS System Settings > Notifications > Dadumi.
+5. **Updates**: when a new version is out, Dadumi tells you at launch. Click **Update Now** and it downloads the update, replaces itself and restarts (your edits and queue are kept). While encoding, you can update once it finishes. You can also check yourself with **Dadumi > Check for Updates…**. Versions 0.1.2 and earlier don't have this, so replace them once with the dmg.
 
 ## Building
 
@@ -279,6 +280,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 The app and the bundled ffmpeg are signed with the hardened runtime and a secure timestamp (both required for notarization), and the notary profile is checked before the build starts. If the checks pass, the dmg is signed, submitted for notarization (usually a few minutes), stapled, and checked with Gatekeeper for "Notarized Developer ID". If Apple rejects it, the script prints Apple's log and exits. Use `--notary-profile` for a different profile name, or `--no-notarize` to test signing only.
 Do not distribute an app built with `pnpm build:app` (local dev, GPL).
+
+**Auto-update files**: when notarizing, the script also writes `Dadumi_<version>_aarch64.app.tar.gz`, `.sig` and `latest.json` to `release/bundle/updater/` (the app is notarized and stapled on its own, then archived and signed). Installed copies read `latest.json` from the latest GitHub release, so upload these three files to the release along with the dmg. The update signing key is separate from Apple certificates: create it once (below) and put the contents of the `.pub` file in `plugins.updater.pubkey` in `tauri.conf.json`. **If you lose the key, you can no longer ship updates to installed copies**, so back it up. Key path: `--updater-key`; password: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` or the keychain item `dadumi-updater`; to skip these files: `--no-updater` ([docs/distribution.md](docs/distribution.md) section 10, in Korean).
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 The LGPL build has no x264 or x265, so the "Software 2-pass" mode is hidden. The default mode (hardware HEVC auto quality) is not affected.
 

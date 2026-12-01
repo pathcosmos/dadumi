@@ -215,6 +215,7 @@ Dadumi 是为旅行、行车记录这类“把拍下的多个文件 → 做成�
    - Dadumi 不使用完全磁盘访问权限、照片、相机、麦克风或屏幕录制。
    - 从 SD 卡或 NAS 开始的第一个任务，请在屏幕未锁定时开始；锁定屏幕时没有人能回应权限提示。
 4. **完成通知** 在 macOS 的“系统设置 > 通知 > Dadumi”中打开或关闭。
+5. **更新**：有新版本时，Dadumi 会在启动时提示。点按 **立即更新** 即可下载、替换并重新启动（正在编辑的内容和队列保持不变）。编码期间可在完成后更新。也可以通过 **Dadumi > 检查更新…** 手动检查。0.1.2 及更早的版本没有此功能，请用 dmg 手动替换一次。
 
 ## 构建
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 App 和内置的 ffmpeg 会使用 hardened runtime 和安全时间戳签名（两者都是公证所必需的），并在构建开始前检查公证配置文件。检查通过后，dmg 会被签名、提交公证（通常需要几分钟）、装订（staple），并用 Gatekeeper 检查是否为“Notarized Developer ID”。如果 Apple 拒绝，脚本会输出 Apple 的日志并退出。要使用其他配置文件名称，请用 `--notary-profile`；只测试签名，请用 `--no-notarize`。
 不要分发用 `pnpm build:app` 构建的 App（本地开发用，GPL）。
+
+**自动更新文件**：进行公证时，脚本还会在 `release/bundle/updater/` 生成 `Dadumi_<版本>_aarch64.app.tar.gz`、`.sig` 和 `latest.json`（先单独公证 App 并附上结果，再打包并签名）。已安装的 App 会读取 GitHub 最新版本中的 `latest.json` 来获取新版本，因此请把这三个文件与 dmg 一起上传到发布页面。更新签名密钥与 Apple 证书无关，只需创建一次（见下方），并把 `.pub` 文件的内容填入 `tauri.conf.json` 的 `plugins.updater.pubkey`。**密钥丢失后将无法再向已安装的 App 推送更新**，请务必备份。密钥路径用 `--updater-key`，密码用 `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` 或钥匙串项目 `dadumi-updater`，不生成这些文件请用 `--no-updater`（[docs/distribution.md](docs/distribution.md) 第 10 节，韩语）。
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 LGPL 构建不含 x264 和 x265，因此“软件 2-pass”模式会被隐藏。默认模式（硬件 HEVC 自动画质）不受影响。
 

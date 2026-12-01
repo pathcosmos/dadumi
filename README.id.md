@@ -215,6 +215,7 @@ Format yang diterima: video `mp4 mov m4v mkv avi mts m2ts`, musik `mp3 wav m4a a
    - Dadumi tidak memakai Akses Disk Penuh, Foto, kamera, mikrofon, atau perekaman layar.
    - Jalankan tugas pertama dari kartu SD atau NAS saat layar tidak terkunci; tidak ada yang bisa menjawab permintaan izin di layar yang terkunci.
 4. **Notifikasi selesai** diaktifkan dan dinonaktifkan di Pengaturan Sistem > Pemberitahuan > Dadumi di macOS.
+5. **Pembaruan**: saat versi baru keluar, Dadumi memberi tahu ketika dibuka. Klik **Perbarui Sekarang** dan Dadumi mengunduh pembaruan, mengganti dirinya, lalu memulai ulang (yang sedang Anda edit dan antrean tetap ada). Saat enkode berjalan, Anda bisa memperbarui setelah selesai. Anda juga bisa memeriksa sendiri lewat **Dadumi > Periksa Pembaruan…**. Versi 0.1.2 dan sebelumnya belum punya fitur ini, jadi ganti sekali dengan dmg.
 
 ## Membangun aplikasi
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 Aplikasi dan ffmpeg yang dibundel ditandatangani dengan hardened runtime dan secure timestamp (keduanya wajib untuk notarisasi), dan profil notaris diperiksa sebelum build dimulai. Jika pemeriksaan lolos, dmg ditandatangani, dikirim untuk notarisasi (biasanya beberapa menit), di-staple, lalu diperiksa dengan Gatekeeper untuk "Notarized Developer ID". Jika Apple menolaknya, skrip mencetak log dari Apple lalu keluar. Pakai `--notary-profile` untuk nama profil lain, atau `--no-notarize` untuk menguji penandatanganan saja.
 Jangan mendistribusikan aplikasi yang dibangun dengan `pnpm build:app` (pengembangan lokal, GPL).
+
+**File pembaruan otomatis**: saat notarisasi, skrip juga membuat `Dadumi_<versi>_aarch64.app.tar.gz`, `.sig`, dan `latest.json` di `release/bundle/updater/` (aplikasi dinotarisasi dan di-staple tersendiri, lalu diarsipkan dan ditandatangani). Salinan yang terpasang membaca `latest.json` dari rilis GitHub terbaru, jadi unggah ketiga file ini ke rilis bersama dmg. Kunci tanda tangan pembaruan terpisah dari sertifikat Apple: buat sekali (di bawah) dan masukkan isi file `.pub` ke `plugins.updater.pubkey` di `tauri.conf.json`. **Jika kunci hilang, Anda tidak bisa lagi mengirim pembaruan ke salinan yang terpasang**, jadi cadangkan. Path kunci: `--updater-key`; kata sandi: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` atau item rantai kunci `dadumi-updater`; tanpa file ini: `--no-updater` ([docs/distribution.md](docs/distribution.md), bagian 10, dalam bahasa Korea).
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 Build LGPL tidak menyertakan x264 maupun x265, jadi mode "Perangkat lunak 2-pass" disembunyikan. Mode bawaan (kualitas otomatis HEVC hardware) tidak terpengaruh.
 

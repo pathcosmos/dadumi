@@ -117,5 +117,28 @@
     "queue": "编码队列",
     "waiting_other": "{{count}} 个等待中",
     "waitingTitle": "需点按“开始编码”才会开始"
+  },
+  "update": {
+    "title": "更新",
+    "checking": "正在检查新版本…",
+    "upToDate": "已是最新版本（{{version}}）",
+    "available": "有新版本：{{version}}",
+    "checkFailed": "无法检查更新",
+    "failed": "无法更新",
+    "versions": "当前 {{current}} → 新版本 {{next}}",
+    "restartNote": "安装后将重新启动。正在编辑的内容和队列会原样重新打开。",
+    "busy": "编码完成后才能更新。",
+    "install": "立即更新",
+    "later": "稍后",
+    "skip": "跳过此版本",
+    "downloading": "正在下载… {{progress}}",
+    "restarting": "已安装，正在重新启动…",
+    "problem": {
+      "readOnly": "Dadumi 正直接从磁盘映像（dmg）运行，无法替换。请将 Dadumi 移到“应用程序”文件夹后重试。",
+      "permission": "没有写入 Dadumi 所在文件夹的权限。请使用管理员账户重试，或从下载页面获取新版本。"
+    },
+    "openPage": "打开下载页面",
+    "retry": "重试",
+    "close": "关闭"
   }
 }

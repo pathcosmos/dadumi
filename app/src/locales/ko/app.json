@@ -117,5 +117,28 @@
     "queue": "인코딩 큐",
     "waiting_other": "{{count}} 대기",
     "waitingTitle": "'인코딩 시작'을 눌러야 시작합니다"
+  },
+  "update": {
+    "title": "업데이트",
+    "checking": "새 버전을 확인하는 중…",
+    "upToDate": "최신 버전입니다 ({{version}})",
+    "available": "새 버전이 있습니다: {{version}}",
+    "checkFailed": "업데이트를 확인하지 못했습니다",
+    "failed": "업데이트하지 못했습니다",
+    "versions": "지금 {{current}} → 새 버전 {{next}}",
+    "restartNote": "설치한 뒤 다시 시작합니다. 편집 중인 내용과 큐는 그대로 다시 열립니다.",
+    "busy": "인코딩이 끝난 뒤에 업데이트할 수 있습니다.",
+    "install": "지금 업데이트",
+    "later": "나중에",
+    "skip": "이 버전 건너뛰기",
+    "downloading": "내려받는 중… {{progress}}",
+    "restarting": "설치했습니다. 다시 시작하는 중…",
+    "problem": {
+      "readOnly": "디스크 이미지(dmg)에서 바로 실행 중이라 바꿀 수 없습니다. Dadumi를 응용 프로그램 폴더로 옮긴 뒤 다시 시도하세요.",
+      "permission": "Dadumi가 있는 폴더에 쓸 권한이 없습니다. 관리자 계정으로 다시 시도하거나 다운로드 페이지에서 새 버전을 받으세요."
+    },
+    "openPage": "다운로드 페이지 열기",
+    "retry": "다시 시도",
+    "close": "닫기"
   }
 }

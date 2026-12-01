@@ -126,5 +126,28 @@
     "waiting_one": "{{count}} waiting",
     "waiting_other": "{{count}} waiting",
     "waitingTitle": "Press 'Start Encoding' to begin"
+  },
+  "update": {
+    "title": "Update",
+    "checking": "Checking for a new version…",
+    "upToDate": "You're up to date ({{version}})",
+    "available": "New version available: {{version}}",
+    "checkFailed": "Couldn't check for updates",
+    "failed": "Couldn't update",
+    "versions": "Current {{current}} → new {{next}}",
+    "restartNote": "Dadumi restarts after installing. Your edits and queue reopen as they were.",
+    "busy": "You can update after encoding finishes.",
+    "install": "Update Now",
+    "later": "Later",
+    "skip": "Skip This Version",
+    "downloading": "Downloading… {{progress}}",
+    "restarting": "Installed. Restarting…",
+    "problem": {
+      "readOnly": "Dadumi is running straight from the disk image (dmg), so it can't be replaced. Move Dadumi to the Applications folder and try again.",
+      "permission": "You don't have permission to write to the folder Dadumi is in. Try again from an administrator account, or get the new version from the download page."
+    },
+    "openPage": "Open Download Page",
+    "retry": "Try Again",
+    "close": "Close"
   }
 }

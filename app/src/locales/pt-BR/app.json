@@ -135,5 +135,28 @@
     "waiting_many": "{{count}} aguardando",
     "waiting_other": "{{count}} aguardando",
     "waitingTitle": "Clique em \"Iniciar Codificação\" para começar"
+  },
+  "update": {
+    "title": "Atualização",
+    "checking": "Procurando uma nova versão…",
+    "upToDate": "Você está com a versão mais recente ({{version}})",
+    "available": "Nova versão disponível: {{version}}",
+    "checkFailed": "Não foi possível procurar atualizações",
+    "failed": "Não foi possível atualizar",
+    "versions": "Atual {{current}} → nova {{next}}",
+    "restartNote": "O Dadumi reinicia após a instalação. O que você está editando e a fila são reabertos como estavam.",
+    "busy": "Você poderá atualizar quando a codificação terminar.",
+    "install": "Atualizar Agora",
+    "later": "Mais Tarde",
+    "skip": "Pular Esta Versão",
+    "downloading": "Baixando… {{progress}}",
+    "restarting": "Instalada. Reiniciando…",
+    "problem": {
+      "readOnly": "O Dadumi está sendo executado direto da imagem de disco (dmg) e não pode ser substituído. Mova o Dadumi para a pasta Aplicativos e tente novamente.",
+      "permission": "Você não tem permissão para gravar na pasta onde o Dadumi está. Tente novamente com uma conta de administrador ou baixe a nova versão na página de download."
+    },
+    "openPage": "Abrir Página de Download",
+    "retry": "Tentar Novamente",
+    "close": "Fechar"
   }
 }

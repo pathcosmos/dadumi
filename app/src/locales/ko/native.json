@@ -2,6 +2,7 @@
   "menu": {
     "app": {
       "about": "Dadumi 정보",
+      "checkUpdate": "업데이트 확인…",
       "services": "서비스",
       "hide": "Dadumi 가리기",
       "hideOthers": "기타 가리기",
