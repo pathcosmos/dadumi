@@ -319,7 +319,7 @@ docs/               设计与改进计划、分发与公开前检查、运行时
 
 ## 文档（韩语）
 
-- [docs/agents.en.md](docs/agents.en.md)（英语）— 从 AI 智能体（Claude、Codex 等）使用 Dadumi：用 `open` 传递文件、项目文件（.dadumi）的格式及其 [JSON 架构](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md)（英语）— 从 AI 智能体（Claude、Codex 等）使用 Dadumi：连接 MCP 服务器、用 `open` 传递文件、项目文件（.dadumi）的格式及其 [JSON 架构](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — 在另一台 Mac 上继续开发：工具、构建、测试、测量和试验模式
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — 编码性能的测量与结果、下一步工作的 goal text（第 15 节）
 - [docs/improvement-plan.md](docs/improvement-plan.md) — 改进计划与实现结果

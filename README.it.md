@@ -319,7 +319,7 @@ Realizzata con [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite e
 
 ## Documenti (in coreano)
 
-- [docs/agents.en.md](docs/agents.en.md) (in inglese) — usare Dadumi dagli agenti IA (Claude, Codex, …): passare i file con `open`, il formato del file di progetto (.dadumi) e il suo [schema JSON](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md) (in inglese) — usare Dadumi dagli agenti IA (Claude, Codex, …): collegare il server MCP, passare i file con `open`, il formato del file di progetto (.dadumi) e il suo [schema JSON](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — continuare lo sviluppo su un altro Mac: strumenti, compilazione, test, modalità di misurazione e di test
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — misurazioni e risultati delle prestazioni di codifica, testo degli obiettivi per il lavoro successivo (sezione 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — piano di miglioramento e risultati

@@ -319,7 +319,7 @@ Dibangun dengan [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite 
 
 ## Dokumen (dalam bahasa Korea)
 
-- [docs/agents.en.md](docs/agents.en.md) (bahasa Inggris) — memakai Dadumi dari agen AI (Claude, Codex, …): menyerahkan file dengan `open`, format file proyek (.dadumi), dan [JSON Schema](docs/dadumi-project.schema.json)-nya
+- [docs/agents.en.md](docs/agents.en.md) (bahasa Inggris) — memakai Dadumi dari agen AI (Claude, Codex, …): menghubungkan server MCP, menyerahkan file dengan `open`, format file proyek (.dadumi), dan [JSON Schema](docs/dadumi-project.schema.json)-nya
 - [docs/dev-setup.md](docs/dev-setup.md) — melanjutkan pengembangan di Mac lain: alat, build, pengujian, mode pengukuran dan mode uji
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — pengukuran dan hasil performa enkode, teks tujuan untuk pekerjaan berikutnya (bagian 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — rencana perbaikan dan hasilnya

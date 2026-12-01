@@ -319,7 +319,7 @@ docs/               планы проектирования и улучшени�
 
 ## Документы (на корейском)
 
-- [docs/agents.en.md](docs/agents.en.md) (на английском) — использование Dadumi из ИИ-агентов (Claude, Codex, …): передача файлов через `open`, формат файла проекта (.dadumi) и его [JSON-схема](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md) (на английском) — использование Dadumi из ИИ-агентов (Claude, Codex, …): подключение MCP-сервера, передача файлов через `open`, формат файла проекта (.dadumi) и его [JSON-схема](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — продолжение разработки на другом Mac: инструменты, сборка, тесты, режимы измерений и тестирования
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — замеры и результаты производительности кодирования, goal text для следующей работы (раздел 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — план улучшений и результаты

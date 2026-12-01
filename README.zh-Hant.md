@@ -319,7 +319,7 @@ docs/               設計與改進計畫、發布與公開前檢查、執行階
 
 ## 文件（韓文）
 
-- [docs/agents.en.md](docs/agents.en.md)（英文）— 從 AI 代理程式（Claude、Codex…）使用 Dadumi：用 `open` 傳遞檔案、專案檔（.dadumi）的格式及其 [JSON 結構描述](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md)（英文）— 從 AI 代理程式（Claude、Codex…）使用 Dadumi：連接 MCP 伺服器、用 `open` 傳遞檔案、專案檔（.dadumi）的格式及其 [JSON 結構描述](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — 在另一台 Mac 上繼續開發：工具、建置、測試、測量與測試模式
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — 編碼效能的測量與結果、下一步工作的目標說明（第 15 節）
 - [docs/improvement-plan.md](docs/improvement-plan.md) — 改進計畫與結果

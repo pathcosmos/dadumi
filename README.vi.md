@@ -319,7 +319,7 @@ Xây dựng bằng [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vi
 
 ## Tài liệu (bằng tiếng Hàn)
 
-- [docs/agents.en.md](docs/agents.en.md) (tiếng Anh) — dùng Dadumi từ các AI agent (Claude, Codex, …): chuyển tệp bằng `open`, định dạng tệp dự án (.dadumi) và [JSON Schema](docs/dadumi-project.schema.json) của nó
+- [docs/agents.en.md](docs/agents.en.md) (tiếng Anh) — dùng Dadumi từ các AI agent (Claude, Codex, …): kết nối máy chủ MCP, chuyển tệp bằng `open`, định dạng tệp dự án (.dadumi) và [JSON Schema](docs/dadumi-project.schema.json) của nó
 - [docs/dev-setup.md](docs/dev-setup.md) — tiếp tục phát triển trên máy Mac khác: công cụ, build, kiểm thử, chế độ đo và chế độ thử
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — số đo và kết quả hiệu năng mã hóa, mô tả mục tiêu cho phần việc tiếp theo (mục 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — kế hoạch cải tiến và kết quả
