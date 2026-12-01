@@ -1,6 +1,6 @@
 [package]
 name = "dadumi"
-version = "0.1.1"
+version = "0.1.2"
 description = "Dadumi (다듬이) - lightweight video editor for macOS"
 authors = ["pathcosmos"]
 license = "MIT"
