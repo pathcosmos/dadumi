@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "Projeto aberto: {{name}}",
-    "saved": "Projeto salvo: {{name}}"
+    "saved": "Projeto salvo: {{name}}",
+    "skipped": "Não foi possível ler estes arquivos, e eles foram retirados do projeto: {{files}}"
   },
   "compound": {
     "files_one": "{{count}} arquivo",

@@ -1,0 +1,94 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/pathcosmos/dadumi/blob/main/docs/dadumi-project.schema.json",
+  "title": "Dadumi project (.dadumi)",
+  "description": "Edit plan for the Dadumi video editor. Only app, version and absolute clip/music paths are required; Dadumi reads missing source details (duration, size, fps, audio) when it opens the file. See docs/agents.md.",
+  "type": "object",
+  "required": ["app", "version"],
+  "properties": {
+    "app": { "const": "Dadumi" },
+    "version": { "const": 1 },
+    "name": { "type": "string", "description": "Project name; {name}/{project} in settings.nameRule" },
+    "mode": { "enum": ["join", "each"], "default": "join", "description": "join: whole timeline as one video; each: one video per clip" },
+    "clips": {
+      "type": "array",
+      "description": "Videos on the timeline, in order",
+      "items": { "$ref": "#/$defs/clip" }
+    },
+    "music": {
+      "type": "array",
+      "description": "Music tracks, in order",
+      "items": { "$ref": "#/$defs/music" }
+    },
+    "settings": { "$ref": "#/$defs/settings" }
+  },
+  "$defs": {
+    "absPath": { "type": "string", "pattern": "^/", "description": "Absolute file path" },
+    "segment": {
+      "type": "object",
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0, "description": "Seconds, in the source file's time" },
+        "end": { "type": "number", "exclusiveMinimum": 0, "description": "Seconds, in the source file's time; must be greater than start" }
+      }
+    },
+    "clip": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/$defs/absPath" },
+        "segments": { "type": "array", "items": { "$ref": "#/$defs/segment" }, "description": "Ranges to keep; empty or missing = whole clip" },
+        "colorStyle": { "enum": ["auto", "natural", "standard", "vivid", "clear", "night", "none"] },
+        "compound": { "type": "string", "description": "Adjacent clips with the same value form one compound clip" },
+        "name": { "type": "string" },
+        "id": { "type": "string" },
+        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Written by Dadumi; read from the source when missing" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "fps": { "type": "number" },
+        "fpsExpr": { "type": "string", "pattern": "^[1-9][0-9]{0,6}(/[1-9][0-9]{0,6})?$" },
+        "hasAudio": { "type": "boolean" }
+      }
+    },
+    "music": {
+      "type": "object",
+      "required": ["path"],
+      "properties": {
+        "path": { "$ref": "#/$defs/absPath" },
+        "first": { "type": "boolean", "description": "Opening track (only one)" },
+        "name": { "type": "string" },
+        "id": { "type": "string" },
+        "duration": { "type": "number", "exclusiveMinimum": 0, "description": "Written by Dadumi; read from the source when missing" }
+      }
+    },
+    "settings": {
+      "type": "object",
+      "description": "Missing keys take defaults; unknown keys and invalid values are dropped",
+      "properties": {
+        "encodeMode": { "enum": ["auto", "fixed", "software"], "default": "auto" },
+        "quality": { "enum": ["balanced", "high"], "default": "balanced" },
+        "resolution": { "enum": ["source", "2160", "1080", "720"], "default": "source" },
+        "fps": { "oneOf": [{ "const": "source" }, { "type": "number", "exclusiveMinimum": 0, "maximum": 240 }], "default": "source" },
+        "codec": { "enum": ["hevc_videotoolbox", "h264_videotoolbox", "libx265", "libx264"], "default": "hevc_videotoolbox" },
+        "videoBitrateMbps": { "type": "number", "default": 60 },
+        "audioBitrateKbps": { "type": "number", "default": 320 },
+        "color": { "enum": ["auto", "none", "lut"], "default": "auto" },
+        "colorStyle": { "enum": ["auto", "natural", "standard", "vivid", "clear", "night"], "default": "auto" },
+        "colorStrength": { "type": "number", "minimum": 0, "maximum": 1, "default": 0.7 },
+        "lutPath": { "type": ["string", "null"], "default": null },
+        "musicFadeInSec": { "type": "number", "minimum": 0, "default": 0 },
+        "musicFadeOutSec": { "type": "number", "minimum": 0, "default": 3 },
+        "musicRepeat": { "type": "boolean", "default": true },
+        "musicShuffle": { "type": "boolean", "default": false },
+        "musicSeed": { "type": "number", "default": 1 },
+        "originalAudio": { "enum": ["drop", "keep"], "default": "drop" },
+        "originalVolume": { "type": "number", "minimum": 0, "maximum": 2, "default": 1 },
+        "musicVolume": { "type": "number", "minimum": 0, "maximum": 2, "default": 1 },
+        "musicNormalize": { "type": "boolean", "default": false },
+        "outputDir": { "type": ["string", "null"], "default": null, "description": "null = ~/Movies/Dadumi" },
+        "nameRule": { "type": "string", "default": "{name}_edit", "description": "Placeholders: {name} {project} {file} {date} {today}" },
+        "askEachTime": { "type": "boolean", "default": false }
+      }
+    }
+  }
+}

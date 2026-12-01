@@ -296,7 +296,7 @@ export const DEFAULT_SETTINGS: UiSettings = {
 };
 
 /** 글자 값 설정이 받을 수 있는 값 (UiSettings의 타입과 같게) */
-const SETTING_CHOICES: Partial<Record<keyof UiSettings, readonly unknown[]>> = {
+export const SETTING_CHOICES: Partial<Record<keyof UiSettings, readonly unknown[]>> = {
   encodeMode: ["auto", "fixed", "software"] satisfies EncodeMode[],
   quality: ["balanced", "high"] satisfies QualityLevel[],
   resolution: ["source", "2160", "1080", "720"] satisfies Resolution[],

@@ -1967,10 +1967,46 @@ fn quick_set(dir: &str, q: &QuickThumbs, ranges: &[(f64, f64)]) -> Thumbs {
     }
 }
 
-/// 실행 인자로 받은 파일 경로 (예: `open -a Dadumi --args 파일.mp4`)
+/// Finder나 `open` 명령으로 받은 파일 (macOS가 Apple Event로 보내 RunEvent::Opened로 온다).
+/// 화면이 준비되기 전(앱을 켜며 받은 파일)은 모아 두었다가 startup_files로 넘기고, 그 뒤로는 바로 "open-files" 이벤트로 보낸다.
+#[derive(Default)]
+struct OpenedFiles(std::sync::Mutex<OpenedQueue>);
+
+#[derive(Default)]
+struct OpenedQueue {
+    ready: bool,
+    pending: Vec<String>,
+}
+
+impl OpenedQueue {
+    /// 받은 파일: 화면이 준비됐으면 바로 보낼 목록을 돌려주고, 아니면 모아 둔다
+    fn push(&mut self, paths: Vec<String>) -> Option<Vec<String>> {
+        if paths.is_empty() {
+            None
+        } else if self.ready {
+            Some(paths)
+        } else {
+            self.pending.extend(paths);
+            None
+        }
+    }
+    /// 화면이 준비됨: 그때까지 모은 파일을 꺼낸다
+    fn take_ready(&mut self) -> Vec<String> {
+        self.ready = true;
+        std::mem::take(&mut self.pending)
+    }
+}
+
+/// 실행 인자(예: `open -a Dadumi --args 파일.mp4`)와 앱을 켜며 받은 파일(`open 프로젝트.dadumi`, Finder에서 열기)
 #[tauri::command]
-fn startup_files() -> Vec<String> {
-    std::env::args().skip(1).filter(|a| !a.starts_with('-') && std::path::Path::new(a).is_file()).collect()
+fn startup_files(opened: State<'_, OpenedFiles>) -> Vec<String> {
+    let mut files: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-') && std::path::Path::new(a).is_file()).collect();
+    for p in opened.0.lock().unwrap().take_ready() {
+        if !files.contains(&p) {
+            files.push(p);
+        }
+    }
+    files
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -1993,6 +2029,7 @@ pub fn run() {
         .manage(AllowExit::default())
         .manage(QueueBusy::default())
         .manage(KeepAwake::default())
+        .manage(OpenedFiles::default())
         .setup(|app| {
             // 메뉴를 만들기 전에 언어부터 정한다 (설정 파일 → 없거나 "auto"면 macOS 언어)
             let h = app.handle();
@@ -2052,12 +2089,35 @@ pub fn run() {
             }
             // 어떤 경로로든 종료되면 ffmpeg와 임시 출력 정리
             tauri::RunEvent::Exit => kill_all_and_cleanup(app),
+            // Finder에서 열기·`open 파일` (프로젝트 파일, 영상·음악)
+            #[cfg(target_os = "macos")]
+            tauri::RunEvent::Opened { urls } => {
+                let paths = urls.iter().filter_map(|u| u.to_file_path().ok()).map(|p| p.to_string_lossy().into_owned()).collect();
+                if let Some(now) = app.state::<OpenedFiles>().0.lock().unwrap().push(paths) {
+                    let _ = app.emit("open-files", now);
+                }
+            }
             _ => {}
         });
 }
 
 #[cfg(test)]
 mod tests {
+    use super::OpenedQueue;
+
+    #[test]
+    fn opened_files_wait_until_screen_ready() {
+        let mut q = OpenedQueue::default();
+        // 화면 준비 전에 받은 파일은 모아 둔다 (같은 실행에서 여러 번 와도)
+        assert_eq!(q.push(vec!["/a.dadumi".into()]), None);
+        assert_eq!(q.push(vec!["/b.mp4".into()]), None);
+        assert_eq!(q.take_ready(), vec!["/a.dadumi".to_string(), "/b.mp4".to_string()]);
+        // 준비된 뒤로는 바로 보낸다
+        assert_eq!(q.push(vec!["/c.mp4".into()]), Some(vec!["/c.mp4".to_string()]));
+        assert_eq!(q.push(vec![]), None);
+        assert!(q.take_ready().is_empty());
+    }
+
     #[test]
     fn unmounted_volume_names_the_missing_drive() {
         assert_eq!(super::unmounted_volume("/Volumes/dadumi-없는-드라이브/out"), Some("dadumi-없는-드라이브".to_string()));

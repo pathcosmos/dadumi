@@ -23,7 +23,8 @@
   },
   "project": {
     "opened": "Project geopend: {{name}}",
-    "saved": "Project bewaard: {{name}}"
+    "saved": "Project bewaard: {{name}}",
+    "skipped": "Deze bestanden konden niet worden gelezen en zijn uit het project gelaten: {{files}}"
   },
   "compound": {
     "files_one": "{{count}} bestand",
