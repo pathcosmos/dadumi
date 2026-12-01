@@ -215,7 +215,7 @@ Ondersteunde formaten: video `mp4 mov m4v mkv avi mts m2ts`, muziek `mp3 wav m4a
    - Dadumi gebruikt geen Volledige schijftoegang, Foto's, camera, microfoon of schermopname.
    - Start de eerste taak vanaf een SD-kaart of NAS met het scherm ontgrendeld; op een vergrendeld scherm kan niemand de toestemmingsvraag beantwoorden.
 4. **Meldingen bij voltooiing** zet je aan en uit in macOS bij Systeeminstellingen > Berichtgeving > Dadumi.
-5. **Updates**: als er een nieuwe versie is, meldt Dadumi dat bij het starten. Klik op **Werk nu bij**: Dadumi downloadt de update, vervangt zichzelf en start opnieuw (je bewerking en de wachtrij blijven behouden). Tijdens het encoderen kun je updaten zodra dat klaar is. Je kunt ook zelf kijken via **Dadumi > Zoek naar updates…**. Versie 0.1.2 en ouder hebben dit niet; vervang die één keer met de dmg.
+5. **Updates**: als er een nieuwe versie is, toont Dadumi bij het starten rechtsboven een melding. Updates installeer je via het menu: klik in **Update > Zoek naar updates…** (of **Update > Dadumi 0.x installeren…** zodra er een nieuwe versie gevonden is) op **Werk nu bij**: Dadumi downloadt de update, vervangt zichzelf en start opnieuw (je bewerking en de wachtrij blijven behouden). Dadumi downloadt of installeert nooit uit zichzelf, en tijdens het encoderen kun je updaten zodra dat klaar is. Versie 0.1.2 en ouder hebben dit niet; vervang die één keer met de dmg.
 
 ## Bouwen
 

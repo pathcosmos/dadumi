@@ -1,6 +1,7 @@
 /**
  * 업데이트: 새 릴리스 감지와 안내에 쓰는 순수 함수 (실제 확인·설치는 @tauri-apps/plugin-updater).
  *
+ * 업데이트는 "업데이트" 메뉴로만 받는다. 켤 때 한 번 확인해서 새 버전이 있으면 알림만 띄운다.
  * 릴리스마다 GitHub 최신 릴리스에 latest.json을 올린다 (scripts/build-release.py가 만든다).
  *   { version, notes(영어), notes_i18n: { ko: "...", en: "...", ... }, pub_date, platforms: { "darwin-aarch64": { url, signature } } }
  * notes_i18n은 Tauri 형식에 없는 필드라 Update.rawJson에서 읽는다.
@@ -9,10 +10,8 @@
 /** 다운로드 페이지 (업데이트를 못 할 때 직접 받도록 안내) */
 export const RELEASES_URL = "https://github.com/pathcosmos/dadumi/releases/latest";
 
-/** 자동 확인 간격: 켤 때 한 번, 켜 둔 동안에는 이만큼 지나면 다시 */
-export const AUTO_CHECK_EVERY_MS = 12 * 60 * 60 * 1000;
-/** 켠 직후에는 미리보기·환경 점검과 겹치지 않게 잠깐 기다린다 */
-export const AUTO_CHECK_DELAY_MS = 8000;
+/** 켤 때 한 번 확인한다. 켠 직후에는 미리보기·환경 점검과 겹치지 않게 잠깐 기다린다 */
+export const LAUNCH_CHECK_DELAY_MS = 8000;
 
 /** 지금 언어의 릴리스 노트: 그 언어 → (번체면 간체) → 영어 → notes */
 export function pickNotes(raw: unknown, lng: string, fallback?: string): string {
@@ -43,11 +42,6 @@ export function noteLines(md: string): NoteLine[] {
     else out.push({ kind: "text", text: plain(l) });
   }
   return out;
-}
-
-/** 자동 확인을 할 때인지 (마지막 확인 시각 기준) */
-export function dueForCheck(last: number | null, now: number): boolean {
-  return last === null || !Number.isFinite(last) || now - last >= AUTO_CHECK_EVERY_MS || now < last;
 }
 
 /** 내려받은 양 → "12.3 / 48.0 MB" 또는 "12.3 MB" */

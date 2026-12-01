@@ -148,6 +148,9 @@
     },
     "openPage": "Open downloadpagina",
     "retry": "Probeer opnieuw",
-    "close": "Sluit"
+    "close": "Sluit",
+    "notice": "Er is een nieuwe versie: Dadumi {{version}}",
+    "noticeHint": "U kunt deze installeren via het menu ‘Update’.",
+    "noticeOpen": "Details"
   }
 }

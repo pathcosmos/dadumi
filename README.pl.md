@@ -215,7 +215,7 @@ Obsługiwane formaty: wideo `mp4 mov m4v mkv avi mts m2ts`, muzyka `mp3 wav m4a 
    - Dadumi nie korzysta z pełnego dostępu do dysku, Zdjęć, kamery, mikrofonu ani nagrywania ekranu.
    - Pierwsze zadanie z karty SD lub NAS uruchamiaj przy odblokowanym ekranie; na zablokowanym ekranie nikt nie odpowie na pytanie o uprawnienia.
 4. **Powiadomienia o zakończeniu** włącza się i wyłącza w macOS w Ustawienia systemowe > Powiadomienia > Dadumi.
-5. **Aktualizacje**: gdy wyjdzie nowa wersja, Dadumi poinformuje o tym przy uruchomieniu. Kliknij **Aktualizuj teraz** — pobierze aktualizację, podmieni się i uruchomi ponownie (edytowany projekt i kolejka zostaną zachowane). Podczas kodowania zaktualizujesz po jego zakończeniu. Możesz też sprawdzić samodzielnie przez **Dadumi > Sprawdź uaktualnienia…**. Wersje 0.1.2 i starsze nie mają tej funkcji, więc raz zastąp je z pliku dmg.
+5. **Aktualizacje**: gdy wyjdzie nowa wersja, Dadumi przy uruchomieniu pokaże powiadomienie w prawym górnym rogu. Aktualizacje instaluje się z menu: w **Aktualizacja > Sprawdź uaktualnienia…** (lub **Aktualizacja > Zainstaluj Dadumi 0.x…**, gdy nowa wersja została już znaleziona) kliknij **Aktualizuj teraz** — pobierze aktualizację, podmieni się i uruchomi ponownie (edytowany projekt i kolejka zostaną zachowane). Nic nie jest pobierane ani instalowane samoczynnie, a podczas kodowania zaktualizujesz po jego zakończeniu. Wersje 0.1.2 i starsze nie mają tej funkcji, więc raz zastąp je z pliku dmg.
 
 ## Budowanie
 

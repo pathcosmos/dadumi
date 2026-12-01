@@ -166,6 +166,9 @@
     },
     "openPage": "Otwórz stronę pobierania",
     "retry": "Spróbuj ponownie",
-    "close": "Zamknij"
+    "close": "Zamknij",
+    "notice": "Jest nowa wersja: Dadumi {{version}}",
+    "noticeHint": "Zainstalujesz ją z menu „Aktualizacja”.",
+    "noticeOpen": "Szczegóły"
   }
 }

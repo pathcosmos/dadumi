@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { AUTO_CHECK_EVERY_MS, dueForCheck, installProblem, noteLines, pickNotes, progressText } from "./update";
+import { installProblem, noteLines, pickNotes, progressText } from "./update";
 
 describe("릴리스 노트 고르기", () => {
   const raw = { notes: "English fallback", notes_i18n: { ko: "한국어 노트", en: "English notes", "zh-Hans": "简体" } };
@@ -27,17 +27,6 @@ describe("노트 줄", () => {
       { kind: "item", text: "Auto update: checks latest.json." },
       { kind: "item", text: "See the page." },
     ]);
-  });
-});
-
-describe("자동 확인 시점", () => {
-  it("처음이거나 간격이 지났으면 확인", () => {
-    expect(dueForCheck(null, 1000)).toBe(true);
-    expect(dueForCheck(0, AUTO_CHECK_EVERY_MS)).toBe(true);
-    expect(dueForCheck(0, AUTO_CHECK_EVERY_MS - 1)).toBe(false);
-  });
-  it("시계가 뒤로 갔으면 다시 확인", () => {
-    expect(dueForCheck(5000, 1000)).toBe(true);
   });
 });
 

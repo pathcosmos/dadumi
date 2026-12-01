@@ -139,6 +139,9 @@
     },
     "openPage": "打开下载页面",
     "retry": "重试",
-    "close": "关闭"
+    "close": "关闭",
+    "notice": "新版本已发布：Dadumi {{version}}",
+    "noticeHint": "可以在“更新”菜单中安装。",
+    "noticeOpen": "查看详情"
   }
 }

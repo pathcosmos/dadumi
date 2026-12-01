@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "เกี่ยวกับ Dadumi",
-      "checkUpdate": "ตรวจหาอัปเดต…",
       "services": "บริการ",
       "hide": "ซ่อน Dadumi",
       "hideOthers": "ซ่อนแอปอื่น",
@@ -55,6 +54,12 @@
       "fullscreen": "เข้าสู่โหมดเต็มหน้าจอ",
       "language": "ภาษา (Language)",
       "languageAuto": "อัตโนมัติ (ภาษาของระบบ)"
+    },
+    "update": {
+      "title": "อัปเดต",
+      "install": "ติดตั้ง Dadumi {{version}}…",
+      "check": "ตรวจหาอัปเดต…",
+      "releasePage": "เปิดหน้าดาวน์โหลด"
     },
     "window": {
       "title": "หน้าต่าง",

@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Dadumiについて",
-      "checkUpdate": "アップデートを確認…",
       "services": "サービス",
       "hide": "Dadumiを非表示",
       "hideOthers": "ほかを非表示",
@@ -55,6 +54,12 @@
       "fullscreen": "フルスクリーンにする",
       "language": "言語 (Language)",
       "languageAuto": "自動（システムの言語）"
+    },
+    "update": {
+      "title": "アップデート",
+      "install": "Dadumi {{version}} をインストール…",
+      "check": "アップデートを確認…",
+      "releasePage": "ダウンロードページを開く"
     },
     "window": {
       "title": "ウインドウ",

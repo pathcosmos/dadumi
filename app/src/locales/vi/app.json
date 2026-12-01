@@ -139,6 +139,9 @@
     },
     "openPage": "Mở trang tải xuống",
     "retry": "Thử lại",
-    "close": "Đóng"
+    "close": "Đóng",
+    "notice": "Đã có phiên bản mới: Dadumi {{version}}",
+    "noticeHint": "Bạn có thể cài đặt từ menu “Cập nhật”.",
+    "noticeOpen": "Chi tiết"
   }
 }

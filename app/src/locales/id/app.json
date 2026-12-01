@@ -139,6 +139,9 @@
     },
     "openPage": "Buka Halaman Unduhan",
     "retry": "Coba Lagi",
-    "close": "Tutup"
+    "close": "Tutup",
+    "notice": "Versi baru sudah tersedia: Dadumi {{version}}",
+    "noticeHint": "Anda dapat menginstalnya dari menu “Pembaruan”.",
+    "noticeOpen": "Detail"
   }
 }
