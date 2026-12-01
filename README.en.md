@@ -2,7 +2,7 @@
 
 # Dadumi (다듬이)
 
-[한국어](README.md) · **English**
+**English** · [한국어](README.md) · [日本語](README.ja.md) · [简体中文](README.zh-Hans.md) · [繁體中文](README.zh-Hant.md) · [Español](README.es.md) · [Français](README.fr.md) · [Deutsch](README.de.md) · [Português (Brasil)](README.pt-BR.md) · [Italiano](README.it.md) · [Русский](README.ru.md) · [Polski](README.pl.md) · [Nederlands](README.nl.md) · [Tiếng Việt](README.vi.md) · [ไทย](README.th.md) · [Bahasa Indonesia](README.id.md)
 
 > **Cut. Refine. Create.** — a lightweight macOS video editor for cutting, refining and finishing · by pathcosmos
 
