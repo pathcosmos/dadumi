@@ -193,6 +193,8 @@ button.secondary { width: calc(100% - 20px); margin-top: 6px; }
 .projectbar button, .projectbar select { white-space: nowrap; flex: none; }
 .projectbar .pname { width: clamp(120px, 16vw, 240px); flex: none; }
 .projectbar .pstate { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* AI 에이전트가 MCP로 조작 중일 때 */
+.projectbar .agent-badge { flex: none; padding: 2px 8px; border-radius: 10px; background: #5b8def26; color: #9db8f5; border: 1px solid #5b8def66; }
 @media (max-width: 1180px) { .projectbar .lbl { display: none; } }
 /* 낮은 창: 타임라인 트랙과 여백을 줄여 음악 트랙까지 보이게 */
 @media (max-height: 760px) {

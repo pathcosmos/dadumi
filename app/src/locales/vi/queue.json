@@ -217,7 +217,9 @@
     "recent": "Dự án gần đây",
     "recentPlaceholder": "Gần đây…",
     "saveTitle": "Lưu dự án",
-    "save": "Lưu"
+    "save": "Lưu",
+    "agent": "AI agent đang thao tác",
+    "agentTip": "Một AI agent kết nối qua MCP đang thao tác trong cửa sổ này (gần nhất: {{tool}})"
   },
   "language": {
     "label": "Ngôn ngữ",

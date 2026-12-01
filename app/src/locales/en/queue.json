@@ -225,7 +225,9 @@
     "recent": "Recent projects",
     "recentPlaceholder": "Recent…",
     "saveTitle": "Save Project",
-    "save": "Save"
+    "save": "Save",
+    "agent": "AI agent at work",
+    "agentTip": "An AI agent connected over MCP is working in this window (last: {{tool}})"
   },
   "language": {
     "label": "Language",

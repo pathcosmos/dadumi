@@ -225,7 +225,9 @@
     "recent": "Recente projecten",
     "recentPlaceholder": "Recent…",
     "saveTitle": "Bewaar project",
-    "save": "Bewaar"
+    "save": "Bewaar",
+    "agent": "AI-agent aan het werk",
+    "agentTip": "Een via MCP verbonden AI-agent werkt in dit venster (laatst: {{tool}})"
   },
   "language": {
     "label": "Taal",

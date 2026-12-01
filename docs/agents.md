@@ -44,12 +44,15 @@ Claude 데스크탑 앱은 `claude_desktop_config.json`에 넣습니다.
 | `get_queue` | 작업마다 상태·진행률(0~1)·남은 시간(초)·출력 경로·오류 |
 | `start_encoding` / `pause_encoding` | 인코딩 시작 / 다음 작업 시작 멈춤 (지금 작업은 계속) |
 | `cancel_job` | 작업 취소 (진행 중이면 멈추고 덜 된 파일 삭제) |
+| `retry_job` / `remove_job` / `clear_finished` | 실패·취소한 작업 다시 하기 / 진행 중이 아닌 작업 빼기 / 끝난 작업 모두 정리 (출력 파일은 그대로) |
+| `get_frame` | 타임라인의 한 시각을 그림(가로 640px JPEG)으로. 기본은 인코딩할 때와 같은 색 보정, `original: true`면 원본 그대로. 시각을 안 주면 재생 위치 |
+| `list_presets` / `apply_preset` / `save_preset` | 프리셋(출력 설정 + 음악 목록) 보기 / 적용(설정과 음악 목록을 바꿈) / 지금 것으로 저장 |
 
 ### 흔한 순서
 
 1. `get_status` → 2. `add_files` 또는 `set_project`(구간 `segments`까지 한 번에) → 3. `update_settings`(`outputDir` 등) → 4. `enqueue` → 5. `start_encoding` → 6. 모든 작업이 `done`이 될 때까지 `get_queue`.
 
-에이전트가 하는 일은 모두 창에 그대로 보이고, 타임라인·음악 변경은 편집 › 실행 취소로 되돌릴 수 있습니다. 설정 변경은 화면에서 바꾼 것처럼 다음 실행에도 남습니다.
+에이전트가 도구를 쓰는 동안 창 위쪽에 "AI 에이전트 조작 중"이 보이고(마지막 도구 뒤 30초), 하는 일은 모두 창에 그대로 보이며, 타임라인·음악 변경은 편집 › 실행 취소로 되돌릴 수 있습니다. 설정 변경은 화면에서 바꾼 것처럼 다음 실행에도 남습니다.
 
 ### 연결 방식
 
@@ -186,4 +189,4 @@ open -a Dadumi /Users/me/Projects/trip.dadumi
 
 ## MCP로 아직 못 하는 것
 
-미리보기 화면 보기, 프리셋 고르기, 색 비교, 환경 점검, 끝난 작업 정리·다시 하기는 화면에서 합니다.
+스타일 비교 창, 환경 점검, 컴파운드 만들기·조각 단위 편집(자르기는 `segments`로), LUT 고르기는 화면에서 합니다.

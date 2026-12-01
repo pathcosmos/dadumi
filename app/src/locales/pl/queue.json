@@ -241,7 +241,9 @@
     "recent": "Ostatnie projekty",
     "recentPlaceholder": "Ostatnie…",
     "saveTitle": "Zachowaj projekt",
-    "save": "Zachowaj"
+    "save": "Zachowaj",
+    "agent": "Agent AI w akcji",
+    "agentTip": "Agent AI połączony przez MCP działa w tym oknie (ostatnio: {{tool}})"
   },
   "language": {
     "label": "Język",

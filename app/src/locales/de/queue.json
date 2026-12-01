@@ -225,7 +225,9 @@
     "recent": "Letzte Projekte",
     "recentPlaceholder": "Zuletzt …",
     "saveTitle": "Projekt sichern",
-    "save": "Sichern"
+    "save": "Sichern",
+    "agent": "KI-Agent arbeitet",
+    "agentTip": "Ein über MCP verbundener KI-Agent arbeitet in diesem Fenster (zuletzt: {{tool}})"
   },
   "language": {
     "label": "Sprache",

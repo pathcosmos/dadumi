@@ -233,7 +233,9 @@
     "recent": "Progetti recenti",
     "recentPlaceholder": "Recenti…",
     "saveTitle": "Salva progetto",
-    "save": "Salva"
+    "save": "Salva",
+    "agent": "Agente IA al lavoro",
+    "agentTip": "Un agente IA collegato via MCP sta usando questa finestra (ultimo: {{tool}})"
   },
   "language": {
     "label": "Lingua",

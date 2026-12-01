@@ -25,7 +25,7 @@ import { ClipList } from "./components/ClipList";
 import { MusicPanel } from "./components/MusicPanel";
 import { OutputPanel } from "./components/OutputPanel";
 import { Editor, type EditorHandle } from "./components/Editor";
-import { canCompoundAll, deletePieces, effectiveMode, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
+import { blockAt, canCompoundAll, deletePieces, effectiveMode, locate, makeCompound, moveUnit, normalizeEntries, removeRange, removeUnit, pieceKey, splitAt, trimPiece, unitName, unitOf, units, type PieceKey } from "./core/compound";
 import { QueuePanel } from "./components/QueuePanel";
 import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
@@ -1389,6 +1389,13 @@ export default function App() {
   const mcpRef = useRef<(tool: string, args: M.Args) => Promise<unknown>>(async () => undefined);
   mcpRef.current = async (tool, args) => {
     const summary = () => M.queueSummary(runner.queue, runner.isPaused, Date.now());
+    const jobArg = () => {
+      const id = M.optString(args, "id");
+      if (!id) throw new M.McpError("id is required.");
+      const j = runner.queue.find((x) => x.id === id);
+      if (!j) throw new M.McpError(`No job with id ${id}.`);
+      return j;
+    };
     switch (tool) {
       case "get_status":
         return {
@@ -1499,19 +1506,117 @@ export default function App() {
         await runner.cancel(id);
         return summary();
       }
+      case "retry_job": {
+        const j = jobArg();
+        if (j.status !== "failed" && j.status !== "cancelled") throw new M.McpError(`Only failed or cancelled jobs can be retried; that job is ${j.status}.`);
+        await runner.retry(j.id);
+        return summary();
+      }
+      case "remove_job": {
+        const j = jobArg();
+        if (j.status === "running") throw new M.McpError("That job is running. Cancel it with cancel_job first.");
+        await runner.remove(j.id);
+        return summary();
+      }
+      case "clear_finished":
+        await runner.clearFinished();
+        return summary();
+      case "get_frame": {
+        // 타임라인 시각 → 그 조각의 원본 파일·원본 시각. 시각이 없으면 지금 재생 위치
+        const { blocks, total } = E.timeline(clips);
+        if (!blocks.length) throw new M.McpError("The timeline is empty.");
+        const tl = args.time;
+        if (tl !== undefined && (typeof tl !== "number" || !Number.isFinite(tl) || tl < 0)) throw new M.McpError("time must be a number of seconds (0 or more).");
+        let clipId: string;
+        let source: number;
+        let at: number | null = null;
+        if (typeof tl === "number") {
+          at = Math.min(tl, total);
+          const b = blocks[blockAt(blocks, at)];
+          clipId = b.clipId;
+          source = Math.min(b.end - 0.001, b.start + (at - b.offset));
+        } else {
+          const cur = editor.current?.current();
+          if (!cur) throw new M.McpError("The playhead isn't on the timeline. Pass time.");
+          ({ clipId, source } = cur);
+        }
+        const c = clips.find((x) => x.id === clipId)!;
+        // 인코딩할 때와 같은 색 보정 (자동 보정만 그림에 넣을 수 있다)
+        let filter = "";
+        let color = "none";
+        if (!M.optBool(args, "original") && c.colorStyle !== "none") {
+          if (settings.color === "auto") {
+            const st = statsFor(c);
+            const f = st ? styleFilter(st, settings.colorStrength ?? 0.7, c.colorStyle ?? settings.colorStyle ?? "auto") : null;
+            if (f) { filter = f; color = "auto"; }
+            else if (!st) color = "not analyzed yet (shown without correction)";
+          } else if (settings.color === "lut") color = "LUT (not shown in frames)";
+        }
+        const file = await invoke<string>("render_frame", { path: c.path, time: source, filter, name: `mcp-${Date.now()}` });
+        return { _imageFile: file, ...(at !== null ? { timelineSec: Math.round(at * 100) / 100 } : {}), clip: c.name, sourceSec: Math.round(source * 100) / 100, color };
+      }
+      case "list_presets":
+        return presets.map((p) => ({ name: p.name, music: p.music.map((m) => m.name), settings: p.settings }));
+      case "apply_preset": {
+        const name = M.optString(args, "name");
+        const p = presets.find((x) => x.name === name);
+        if (!p) throw new M.McpError(`No preset named ${name}. See list_presets.`);
+        setSettings(E.sanitizeSettings(p.settings));
+        setMusic(p.music);
+        return { settings: E.sanitizeSettings(p.settings), music: p.music.map((m) => m.name) };
+      }
+      case "save_preset": {
+        const name = M.optString(args, "name");
+        if (!name) throw new M.McpError("name is required.");
+        setPresets((l) => savePreset(l, { name, settings, music }));
+        setNotice(t("notice.presetSaved", { name: name.trim() }));
+        return { name: name.trim(), music: music.map((m) => m.name) };
+      }
     }
     throw new M.McpError(`Unknown tool: ${tool}`);
   };
+  /** MCP 에이전트가 최근에 한 일 (창에 "AI 에이전트 조작 중" 표시). busy: 처리 중인 호출 수 */
+  const [agent, setAgent] = useState<{ tool: string; busy: number } | null>(null);
+  /**
+   * 도구가 바꾼 상태(설정·프리셋·클립 …)가 렌더될 때까지 기다린다. 그래야 곧이어 오는 다음 호출이 바뀐 상태로
+   * 처리된다 (그냥 답하면 렌더 전에 다음 호출이 와서 예전 값을 읽을 수 있다). 값을 하나 올려 렌더를 일으키고,
+   * 그 렌더가 끝난 뒤 도는 effect에서 기다리는 쪽을 깨운다 (도구의 변경은 같은 렌더에 함께 들어간다)
+   */
+  const [, bumpMcp] = useState(0);
+  const commitWaiters = useRef<(() => void)[]>([]);
+  useEffect(() => {
+    const w = commitWaiters.current;
+    if (!w.length) return;
+    commitWaiters.current = [];
+    for (const f of w) f();
+  });
+  const afterCommit = () =>
+    new Promise<void>((resolve) => {
+      commitWaiters.current.push(resolve);
+      bumpMcp((n) => n + 1);
+    });
+  const afterCommitRef = useRef(afterCommit);
+  afterCommitRef.current = afterCommit;
+  useEffect(() => {
+    // 처리 중인 호출이 없으면 30초 뒤 표시를 끈다
+    if (!agent || agent.busy) return;
+    const tm = setTimeout(() => setAgent((a) => (a === agent ? null : a)), 30_000);
+    return () => clearTimeout(tm);
+  }, [agent]);
   useEffect(() => {
     const un = listen<M.McpCall>("mcp-call", async (e) => {
       const { id, tool, args } = e.payload;
+      setAgent((a) => ({ tool, busy: (a?.busy ?? 0) + 1 }));
       try {
         // 막 켜진 앱이면 지난 상태 복원(자동 보관·받은 파일)이 끝난 뒤에 처리한다
         for (let i = 0; i < 100 && !restored.current; i++) await new Promise((r) => setTimeout(r, 100));
         const value = await mcpRef.current(tool, args ?? {});
+        await afterCommitRef.current();
         await invoke("mcp_reply", { id, ok: true, value: value ?? null });
       } catch (err) {
         await invoke("mcp_reply", { id, ok: false, error: String(err instanceof Error ? err.message : err) });
+      } finally {
+        setAgent((a) => (a ? { ...a, busy: Math.max(0, a.busy - 1) } : a));
       }
     });
     void un.then(() => invoke("mcp_ready"));
@@ -1558,6 +1663,7 @@ export default function App() {
       canUndo={H.canUndo(hist)}
       canRedo={H.canRedo(hist)}
       recent={recent}
+      agentTool={agent?.tool ?? null}
       onRename={setProjectName}
       onNew={() => void newProject()}
       onOpen={() => void openProject()}

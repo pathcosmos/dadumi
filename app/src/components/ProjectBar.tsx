@@ -3,7 +3,7 @@ import { basename } from "../core/editor";
 import { LanguagePicker } from "./LanguagePicker";
 
 export function ProjectBar({
-  name, path, dirty, autosaved, canUndo, canRedo, recent,
+  name, path, dirty, autosaved, canUndo, canRedo, recent, agentTool,
   onRename, onNew, onOpen, onOpenPath, onSave, onUndo, onRedo,
 }: {
   name: string;
@@ -13,6 +13,8 @@ export function ProjectBar({
   canUndo: boolean;
   canRedo: boolean;
   recent: string[];
+  /** MCP로 붙은 AI 에이전트가 방금 쓴 도구 (최근에 없으면 null) */
+  agentTool: string | null;
   onRename: (n: string) => void;
   onNew: () => void;
   onOpen: () => void;
@@ -35,6 +37,11 @@ export function ProjectBar({
         placeholder={t("projectBar.name")}
       />
       <span className="small dim pstate" title={path ?? undefined}>{path ? basename(path) : t("projectBar.unsaved")} · {state}</span>
+      {agentTool && (
+        <span className="agent-badge small" role="status" title={t("projectBar.agentTip", { tool: agentTool })}>
+          {t("projectBar.agent")}
+        </span>
+      )}
       <button onClick={onUndo} disabled={!canUndo} title={`${t("projectBar.undo")} (⌘Z)`} aria-label={t("projectBar.undo")}>↶<span className="lbl"> {t("projectBar.undo")}</span></button>
       <button onClick={onRedo} disabled={!canRedo} title={`${t("projectBar.redo")} (⇧⌘Z)`} aria-label={t("projectBar.redo")}>↷<span className="lbl"> {t("projectBar.redo")}</span></button>
       <span className="sep" />

@@ -217,7 +217,9 @@
     "recent": "최근 프로젝트",
     "recentPlaceholder": "최근…",
     "saveTitle": "프로젝트 저장",
-    "save": "저장"
+    "save": "저장",
+    "agent": "AI 에이전트 조작 중",
+    "agentTip": "MCP로 연결된 AI 에이전트가 이 창을 다루고 있습니다 (마지막: {{tool}})"
   },
   "language": {
     "label": "언어",

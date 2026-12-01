@@ -113,6 +113,30 @@ pub fn tools() -> Value {
         tool("cancel_job", Kind::Destructive,
             "Cancel a queued or running job. A running job stops and its unfinished output file is deleted.",
             json!({ "id": { "type": "string", "description": "Job id from get_queue" } }), &["id"]),
+        tool("retry_job", Kind::Edit,
+            "Put a failed or cancelled job back in the queue. It starts with the next start_encoding.",
+            json!({ "id": { "type": "string", "description": "Job id from get_queue" } }), &["id"]),
+        tool("remove_job", Kind::Edit,
+            "Remove a job that isn't running from the queue list. A finished job's output file is kept.",
+            json!({ "id": { "type": "string", "description": "Job id from get_queue" } }), &["id"]),
+        tool("clear_finished", Kind::Edit,
+            "Remove every done, failed and cancelled job from the queue list. Output files are kept.",
+            json!({}), &[]),
+        tool("get_frame", Kind::Read,
+            "A still image (640 px wide JPEG) of the timeline at a time, to check cuts and color by eye. By default it shows the color correction the encode will use.",
+            json!({
+                "time": { "type": "number", "minimum": 0, "description": "Seconds on the timeline (the edited video). Default: the playhead" },
+                "original": { "type": "boolean", "description": "Show the source without color correction" },
+            }), &[]),
+        tool("list_presets", Kind::Read,
+            "Saved presets: each is a name with output settings and a music list.",
+            json!({}), &[]),
+        tool("apply_preset", Kind::Edit,
+            "Apply a saved preset: replaces the output settings and the music list with the preset's.",
+            json!({ "name": { "type": "string", "description": "Preset name from list_presets" } }), &["name"]),
+        tool("save_preset", Kind::Edit,
+            "Save the current output settings and music list as a preset (a preset with the same name is replaced).",
+            json!({ "name": { "type": "string", "description": "Preset name" } }), &["name"]),
     ])
 }
 
@@ -125,6 +149,7 @@ fn timeout(tool: &str) -> Duration {
     match tool {
         "enqueue" => Duration::from_secs(15 * 60),
         "open_project" | "set_project" | "add_files" => Duration::from_secs(5 * 60),
+        "get_frame" => Duration::from_secs(90),
         _ => Duration::from_secs(30),
     }
 }
@@ -313,16 +338,45 @@ fn handle_rpc(msg: &Value, call: &mut impl FnMut(&str, &Value) -> Reply) -> Opti
             }
             let args = params.get("arguments").cloned().unwrap_or(json!({}));
             ok(match call(name, &args) {
-                Ok(v) => json!({
-                    "content": [{ "type": "text", "text": serde_json::to_string_pretty(&v).unwrap_or_default() }],
-                    "isError": false,
-                }),
+                Ok(v) => json!({ "content": tool_content(v), "isError": false }),
                 Err(e) => json!({ "content": [{ "type": "text", "text": e }], "isError": true }),
             })
         }
         Some(m) => err(-32601, &format!("Method not found: {m}")),
         None => err(-32600, "Invalid request"),
     }
+}
+
+/// 도구 결과를 MCP 내용으로: 보통은 JSON 글 하나. 화면이 그림 파일(`_imageFile`)을 돌려주면
+/// 그 파일을 읽어 그림으로 넣고(에이전트가 볼 수 있게) 나머지 칸은 글로 붙인다. 읽은 그림 파일은 지운다
+fn tool_content(mut v: Value) -> Value {
+    let text = |v: &Value| json!({ "type": "text", "text": serde_json::to_string_pretty(v).unwrap_or_default() });
+    let Some(file) = v.as_object_mut().and_then(|o| o.remove("_imageFile")) else { return json!([text(&v)]) };
+    let Some(path) = file.as_str() else { return json!([text(&v)]) };
+    match std::fs::read(path) {
+        Ok(bytes) => {
+            let _ = std::fs::remove_file(path);
+            let mime = if path.ends_with(".png") { "image/png" } else { "image/jpeg" };
+            json!([{ "type": "image", "data": base64(&bytes), "mimeType": mime }, text(&v)])
+        }
+        Err(e) => {
+            v["imageError"] = json!(format!("Couldn't read the frame: {e}"));
+            json!([text(&v)])
+        }
+    }
+}
+
+/// 표준 base64 (MCP 그림 내용용 — 이것 하나 때문에 의존성을 늘리지 않는다)
+fn base64(bytes: &[u8]) -> String {
+    const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for c in bytes.chunks(3) {
+        let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+        for i in 0..4 {
+            out.push(if i <= c.len() { T[(n >> (18 - 6 * i)) as usize & 63] as char } else { '=' });
+        }
+    }
+    out
 }
 
 /// 도구 호출 하나를 앱에 넘긴다 (호출마다 새 연결 — 그 사이 앱을 다시 켜도 괜찮다)
@@ -352,7 +406,14 @@ fn connect_or_launch(path: &Path) -> Result<UnixStream, String> {
         return Ok(s);
     }
     let app = app_bundle().ok_or("Dadumi isn't running. Open it and try again.")?;
-    let launched = std::process::Command::new("/usr/bin/open").arg(&app).status().map_err(|e| e.to_string())?;
+    // 소켓 위치를 바꿔 쓰는 중이면(개발 빌드) 켜는 앱도 같은 소켓을 쓰게 넘긴다
+    let mut open = std::process::Command::new("/usr/bin/open");
+    if let Some(sock) = std::env::var_os("DADUMI_MCP_SOCKET").filter(|p| !p.is_empty()) {
+        let mut kv = std::ffi::OsString::from("DADUMI_MCP_SOCKET=");
+        kv.push(sock);
+        open.arg("--env").arg(kv);
+    }
+    let launched = open.arg(&app).status().map_err(|e| e.to_string())?;
     if !launched.success() {
         return Err(format!("Couldn't open {}.", app.display()));
     }
@@ -399,7 +460,7 @@ mod tests {
         assert!(handle_rpc(&json!({ "jsonrpc": "2.0", "method": "notifications/initialized" }), &mut never).is_none());
         let list = handle_rpc(&json!({ "jsonrpc": "2.0", "id": "a", "method": "tools/list" }), &mut never).unwrap();
         assert_eq!(list["id"], "a");
-        assert!(list["result"]["tools"].as_array().unwrap().len() >= 10);
+        assert!(list["result"]["tools"].as_array().unwrap().len() >= 19);
         let missing = handle_rpc(&json!({ "jsonrpc": "2.0", "id": 3, "method": "resources/list" }), &mut never).unwrap();
         assert_eq!(missing["error"]["code"], -32601);
         let bad_tool = handle_rpc(&json!({ "jsonrpc": "2.0", "id": 4, "method": "tools/call", "params": { "name": "rm_rf" } }), &mut never).unwrap();
@@ -420,6 +481,34 @@ mod tests {
         assert_eq!(r["result"]["isError"], true);
         assert_eq!(r["result"]["content"][0]["text"], "Never saved.");
         assert_eq!(seen, vec![("start_encoding".into(), json!({})), ("save_project".into(), json!({ "path": "/x" }))]);
+    }
+
+    #[test]
+    fn base64_matches_the_standard() {
+        assert_eq!(base64(b""), "");
+        assert_eq!(base64(b"f"), "Zg==");
+        assert_eq!(base64(b"fo"), "Zm8=");
+        assert_eq!(base64(b"foo"), "Zm9v");
+        assert_eq!(base64(b"foobar"), "Zm9vYmFy");
+        assert_eq!(base64(&[0xff, 0xfe, 0x00, 0x01]), "//4AAQ==");
+    }
+
+    #[test]
+    fn frame_results_become_image_content() {
+        let path = std::env::temp_dir().join(format!("dadumi-mcp-frame-{}.jpg", std::process::id()));
+        std::fs::write(&path, [0xff, 0xd8, 0xff]).unwrap();
+        let c = tool_content(json!({ "_imageFile": path.to_string_lossy(), "time": 3.5 }));
+        assert_eq!(c[0]["type"], "image");
+        assert_eq!(c[0]["mimeType"], "image/jpeg");
+        assert_eq!(c[0]["data"], "/9j/");
+        assert!(c[1]["text"].as_str().unwrap().contains("3.5") && !c[1]["text"].as_str().unwrap().contains("_imageFile"));
+        assert!(!path.exists(), "the frame file is removed after reading");
+        // 그림을 못 읽으면 글로 알린다
+        let c = tool_content(json!({ "_imageFile": "/nonexistent/x.jpg" }));
+        assert_eq!(c.as_array().unwrap().len(), 1);
+        assert!(c[0]["text"].as_str().unwrap().contains("imageError"));
+        // 보통 결과는 글 하나
+        assert_eq!(tool_content(json!({ "a": 1 }))[0]["type"], "text");
     }
 
     #[test]
