@@ -1297,8 +1297,23 @@ fn open_privacy_settings() -> Result<(), String> {
 /// 앱 메뉴: 카테고리별 구성. 앱 동작은 "menu-command" 이벤트로 화면에 전달한다.
 /// B·I·O·Delete 같은 한 글자 단축키는 메뉴에 걸면 입력칸 타이핑을 가로채므로 이름에 안내만 하고 실제 처리는 편집기가 한다.
 /// 문구는 지금 언어로 만든다 (언어를 바꾸면 메뉴 전체를 다시 만든다).
+/// 정보 창(Dadumi > Dadumi에 관하여) 내용. 버전은 이 실행 파일에 컴파일된 값을 직접 넣는다:
+/// 비워 두면 macOS가 번들의 Info.plist를 읽는데, 앱을 켜 둔 채 새 버전으로 바꾸면 그 사이 바뀐 번들 정보를 보여 줄 수 있다.
+/// 지금 실행 중인 코드의 버전이 정확하다
+fn about_metadata() -> tauri::menu::AboutMetadata<'static> {
+    tauri::menu::AboutMetadata {
+        name: Some("Dadumi".into()),
+        version: Some(env!("CARGO_PKG_VERSION").into()),
+        // 괄호 속 빌드 번호는 같은 값이라 숨긴다
+        short_version: Some(String::new()),
+        copyright: Some("© 2026 pathcosmos".into()),
+        credits: Some("pathcosmos · lanco.gh@gmail.com\nhttps://github.com/pathcosmos/dadumi".into()),
+        ..Default::default()
+    }
+}
+
 fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
-    use tauri::menu::{AboutMetadata, CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
+    use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
     let t = |key: &str| tr(key, &[]);
     let item = |id: &str, key: &str, accel: Option<&str>| MenuItem::with_id(h, format!("dadumi-{id}"), t(key), true, accel);
     // 편집기의 한 글자 단축키(B, I, O, Space, Esc …)를 쓰는 항목. 메뉴 단축키로 걸면 입력칸에서 글자를 칠 때도
@@ -1313,7 +1328,7 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
         "Dadumi",
         true,
         &[
-            &P::about(h, Some(&t("menu.app.about")), Some(AboutMetadata { name: Some("Dadumi".into()), ..Default::default() }))?,
+            &P::about(h, Some(&t("menu.app.about")), Some(about_metadata()))?,
             &item("check-update", "menu.app.checkUpdate", None)?,
             &sep()?,
             &P::services(h, Some(&t("menu.app.services")))?,
