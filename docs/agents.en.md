@@ -179,6 +179,8 @@ The menu bar is fully exposed to the Accessibility API and its titles are stable
 | Start / pause encoding | 인코딩 › 인코딩 시작 / 멈춤 — Encode › Start / Pause Encoding |
 | Save project | 파일 › 저장 — File › Save (saves straight to the opened file's path) |
 | Undo | 편집 › 실행 취소 — Edit › Undo |
+| Go to an exact time | Click the time field next to the play button (accessibility name "Playhead time"), type `1:23.5` or `83.5` and press Enter. Focus leaves the field, so B (split) and I/O (range) work right away. Text it can't read keeps the field open and red; Esc cancels |
+| Change a number field | Clicking a field selects its whole value, so just type the new value and press Enter (e.g. music fade-out). Out-of-range values become the nearest limit; leaving it empty restores the old value |
 
 The finished video appears in `settings.outputDir` (default `~/Movies/Dadumi`), named by `nameRule`.
 

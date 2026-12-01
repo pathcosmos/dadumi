@@ -9,6 +9,7 @@ import { pickThumb, stripTiles, thumbPath, type ThumbSet } from "../core/thumbs"
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
 import { useTranslation } from "react-i18next";
+import { TimeField } from "./TimeField";
 
 /** fps를 모를 때의 한 프레임 */
 const FRAME = 1 / 30;
@@ -784,7 +785,17 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
             <svg viewBox="0 0 16 16" aria-hidden><rect x="11.5" y="3" width="2" height="10" rx="0.6" /><path d="M3 3.6v8.8a.6.6 0 0 0 .92.5l6.48-4.4a.6.6 0 0 0 0-1L3.92 3.1a.6.6 0 0 0-.92.5z" /></svg>
           </button>
         </span>
-        <span className="mono">{formatTime(t)} / {formatTime(total)}</span>
+        <span className="mono timepos">
+          <TimeField
+            className="mono time"
+            value={t}
+            onSeek={(x) => goTo(x, false)}
+            aria-label={tl("editor.playheadTime")}
+            title={tl("editor.playheadTimeTip")}
+            disabled={!blocks.length}
+          />
+          {" / "}{formatTime(total)}
+        </span>
         <button onClick={actions.split} title={tl("editor.splitTip")}>✂ {tl("editor.split")}</button>
         <button className={nPicked ? "danger" : ""} onClick={actions.deleteSelected} disabled={!nPicked && !range} title={tl("editor.deleteTip")}>
           {nPicked > 1 ? tl("editor.deletePieces", { count: nPicked }) : tl("editor.deletePiece")}
@@ -817,7 +828,21 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           </div>
         )}
         <div className="tl-label dim small">{tl("editor.trackTime")}</div>
-        <div className="scrub compound" ref={ruler} onMouseDown={(e) => startScrub(e, e.currentTarget)} onMouseMove={onHover} title={tl("editor.scrubTip")}>
+        <div
+          className="scrub compound"
+          ref={ruler}
+          onMouseDown={(e) => startScrub(e, e.currentTarget)}
+          onMouseMove={onHover}
+          title={tl("editor.scrubTip")}
+          // 접근성: 재생 위치 슬라이더 (←/→ 한 프레임, ⇧ 5초 — 아래 단축키 처리)
+          role="slider"
+          tabIndex={blocks.length ? 0 : -1}
+          aria-label={tl("editor.playhead")}
+          aria-valuemin={0}
+          aria-valuemax={Math.round(total * 100) / 100}
+          aria-valuenow={Math.round(t * 100) / 100}
+          aria-valuetext={`${formatTime(t)} / ${formatTime(total)}`}
+        >
           {boundaries(blocks).map((x, i) => <div key={i} className={`cbound ${x.kind}`} style={{ left: pct(x.at) }} />)}
           {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
           <div className="scrub-head" style={{ left: pct(t) }} />

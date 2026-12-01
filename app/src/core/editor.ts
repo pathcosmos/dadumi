@@ -183,6 +183,25 @@ export function formatTime(sec: number): string {
   return `${m}:${r.toFixed(2).padStart(5, "0")}`;
 }
 
+/**
+ * 사람이(또는 에이전트가) 입력한 시각을 초로: "83.5", "1:23.5", "0:01:23.50". 소수점은 쉼표도 받는다.
+ * 읽을 수 없으면 null
+ */
+export function parseTime(text: string): number | null {
+  const parts = text.trim().replace(/,/g, ".").split(":");
+  if (parts.length > 3 || parts.some((p) => !/^\d+(\.\d*)?$|^\.\d+$/.test(p))) return null;
+  // 초 앞의 칸(분, 시)은 정수만
+  if (parts.slice(0, -1).some((p) => p.includes("."))) return null;
+  return parts.reduce((acc, p) => acc * 60 + Number(p), 0);
+}
+
+/** 숫자 입력칸의 글을 값으로: 비었거나 숫자가 아니면 null, 범위를 벗어나면 끝값으로 (소수점 쉼표도 받음) */
+export function parseNumberInput(text: string, min: number, max: number): number | null {
+  const v = text.trim().replace(",", ".");
+  if (!/^-?(\d+(\.\d*)?|\.\d+)$/.test(v)) return null;
+  return Math.min(max, Math.max(min, Number(v)));
+}
+
 // ───────── 음악 ─────────
 
 export interface MusicItem {

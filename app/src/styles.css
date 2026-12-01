@@ -98,6 +98,13 @@ button.danger { background: #b8324f; border-color: #e8618c; }
 .cpiece.picked { opacity: 1; outline: 2px solid #fff; outline-offset: -2px; z-index: 1; }
 .ctrack .scrub-head { top: 0; bottom: 0; }
 .controls .sep { width: 1px; height: 18px; background: #3a3f4b; }
+.controls .timepos { white-space: nowrap; }
+/* 재생 위치 입력칸: 평소에는 글자처럼, 누르면 입력칸으로 */
+.controls input.time { width: 8.5ch; padding: 1px 4px; margin-left: -5px; background: transparent; color: inherit; border: 1px solid transparent; border-radius: 4px; font: inherit; text-align: right; }
+.controls input.time:hover:not(:disabled) { border-color: #3a3f4b; }
+.controls input.time:focus { background: #2a2e38; border-color: #5b8def; outline: none; }
+.controls input.time.bad { border-color: #e5534b; }
+.scrub:focus-visible { outline: 2px solid #5b8def; outline-offset: 2px; }
 .controls { flex-wrap: wrap; row-gap: 6px; }
 .tl { display: grid; grid-template-columns: 38px 1fr; gap: 4px 6px; align-items: center; flex: none; }
 .tl-label { text-align: right; }
