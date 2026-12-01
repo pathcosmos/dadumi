@@ -217,7 +217,9 @@
     "recent": "最近使用的專案",
     "recentPlaceholder": "最近使用…",
     "saveTitle": "儲存專案",
-    "save": "儲存"
+    "save": "儲存",
+    "agent": "AI 代理程式操作中",
+    "agentTip": "透過 MCP 連線的 AI 代理程式正在操作此視窗(最近: {{tool}})"
   },
   "language": {
     "label": "語言",

@@ -217,7 +217,9 @@
     "recent": "Proyek terbaru",
     "recentPlaceholder": "Terbaru…",
     "saveTitle": "Simpan Proyek",
-    "save": "Simpan"
+    "save": "Simpan",
+    "agent": "Agen AI sedang bekerja",
+    "agentTip": "Agen AI yang terhubung lewat MCP sedang bekerja di jendela ini (terakhir: {{tool}})"
   },
   "language": {
     "label": "Bahasa",

@@ -44,12 +44,15 @@ For the Claude desktop app, add it to `claude_desktop_config.json`:
 | `get_queue` | Each job's status, progress (0–1), seconds left, output path and error |
 | `start_encoding` / `pause_encoding` | Start encoding / stop starting new jobs (the current one keeps going) |
 | `cancel_job` | Cancel a job (a running one stops and its unfinished file is deleted) |
+| `retry_job` / `remove_job` / `clear_finished` | Re-queue a failed or cancelled job / remove a job that isn't running / clear all finished jobs (output files stay) |
+| `get_frame` | A still (640 px wide JPEG) of the timeline at a time. By default with the color correction the encode will use; `original: true` shows the source as is. Without a time, the playhead |
+| `list_presets` / `apply_preset` / `save_preset` | See presets (output settings + music list) / apply one (replaces settings and music list) / save the current ones |
 
 ### A typical run
 
 1. `get_status` → 2. `add_files` or `set_project` (with `segments` in one go) → 3. `update_settings` (`outputDir` and so on) → 4. `enqueue` → 5. `start_encoding` → 6. `get_queue` until every job is `done`.
 
-Everything an agent does shows in the window, and timeline and music changes can be undone with Edit › Undo. Settings changes stay for the next launch, as if they were made on screen.
+While an agent uses the tools, the window shows "AI agent at work" at the top (until 30 seconds after the last call), everything it does shows in the window, and timeline and music changes can be undone with Edit › Undo. Settings changes stay for the next launch, as if they were made on screen.
 
 ### How it connects
 
@@ -186,4 +189,4 @@ The finished video appears in `settings.outputDir` (default `~/Movies/Dadumi`), 
 
 ## Not yet possible over MCP
 
-Viewing the preview, choosing presets, comparing colors, the system check, and clearing or retrying finished jobs are done on screen.
+The style comparison window, the system check, compound clips and piece-level edits (cut with `segments` instead), and choosing a LUT are done on screen.

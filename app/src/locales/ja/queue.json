@@ -217,7 +217,9 @@
     "recent": "最近使ったプロジェクト",
     "recentPlaceholder": "最近使った項目…",
     "saveTitle": "プロジェクトを保存",
-    "save": "保存"
+    "save": "保存",
+    "agent": "AIエージェント操作中",
+    "agentTip": "MCPで接続したAIエージェントがこのウィンドウを操作しています(最後: {{tool}})"
   },
   "language": {
     "label": "言語",
