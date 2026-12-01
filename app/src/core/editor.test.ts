@@ -48,6 +48,22 @@ describe("editor", () => {
     expect(buildCommand(p).totalDuration).toBe(E.timeline(c).total);
   });
   it("시간 표기", () => expect(E.formatTime(65.5)).toBe("1:05.50"));
+  it("입력한 시각 읽기", () => {
+    expect(E.parseTime("83.5")).toBe(83.5);
+    expect(E.parseTime(" 1:23.5 ")).toBe(83.5);
+    expect(E.parseTime("0:01:23.50")).toBe(83.5);
+    expect(E.parseTime("1:05,25")).toBe(65.25);
+    expect(E.parseTime(E.formatTime(65.5))).toBe(65.5);
+    expect(E.parseTime(".5")).toBe(0.5);
+    for (const bad of ["", "abc", "1:", ":5", "1.5:00", "1:2:3:4", "-3", "1e3"]) expect(E.parseTime(bad)).toBeNull();
+  });
+  it("숫자 입력칸 읽기", () => {
+    expect(E.parseNumberInput("2.5", 0, 30)).toBe(2.5);
+    expect(E.parseNumberInput("2,5", 0, 30)).toBe(2.5);
+    expect(E.parseNumberInput("35", 0, 30)).toBe(30);
+    expect(E.parseNumberInput("-1", 0, 30)).toBe(0);
+    for (const bad of ["", " ", "abc", "1.2.3", "e"]) expect(E.parseNumberInput(bad, 0, 30)).toBeNull();
+  });
 });
 
 describe("music", () => {

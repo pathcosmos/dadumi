@@ -4,6 +4,7 @@ import { COLOR_STYLES, type ColorStyle } from "../core/color";
 import type { Preset } from "../core/presets";
 import { nameTokens } from "../core/naming";
 import { useTranslation } from "react-i18next";
+import { NumberField } from "./NumberField";
 import type { VideoCodec } from "../core/project";
 import type { Caps } from "../core/selfCheck";
 
@@ -106,7 +107,7 @@ export function OutputPanel({
         )}
         {s.encodeMode !== "auto" && (
           <label>{t("panel.encode.bitrate")}
-            <input type="number" min={1} max={500} value={s.videoBitrateMbps} onChange={(e) => set("videoBitrateMbps", Math.max(1, Number(e.target.value) || 1))} />
+            <NumberField min={1} max={500} value={s.videoBitrateMbps} onCommit={(v) => set("videoBitrateMbps", v)} />
           </label>
         )}
         {s.encodeMode === "software" && <div className="small warn">{t("panel.encode.softwareWarn")}</div>}
@@ -131,10 +132,10 @@ export function OutputPanel({
         </div>
         <div className="two">
           <label title={t("panel.video.fadeInTitle")}>{t("panel.video.fadeIn")}
-            <input type="number" min={0} max={30} step={0.5} value={s.musicFadeInSec ?? 0} onChange={(e) => set("musicFadeInSec", Math.max(0, Number(e.target.value) || 0))} />
+            <NumberField min={0} max={30} step={0.5} value={s.musicFadeInSec ?? 0} onCommit={(v) => set("musicFadeInSec", v)} />
           </label>
           <label title={t("panel.video.fadeOutTitle")}>{t("panel.video.fadeOut")}
-            <input type="number" min={0} max={30} step={0.5} value={s.musicFadeOutSec} onChange={(e) => set("musicFadeOutSec", Math.max(0, Number(e.target.value) || 0))} />
+            <NumberField min={0} max={30} step={0.5} value={s.musicFadeOutSec} onCommit={(v) => set("musicFadeOutSec", v)} />
           </label>
         </div>
       </Group>
