@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Modal } from "./Modal";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { COLOR_STYLES, colorParams, describe, resolveStyle, styleFilter, type ColorStats, type ColorStyle } from "../core/color";
 
@@ -74,8 +75,7 @@ export function ColorCompare({
   }, [onClose]);
 
   return (
-    <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal" role="dialog" aria-label={t("compare.title")} onMouseDown={(e) => e.stopPropagation()}>
+    <Modal label={t("compare.title")} onDismiss={onClose}>
         <div className="panel-head">
           <b>{t("compare.title")}</b>
           <span className="small dim">{t("compare.subtitle", { name: clipName, time: formatTime(time), strength: Math.round(strength * 100) })}</span>
@@ -124,7 +124,6 @@ export function ColorCompare({
         <div className="small dim" style={{ padding: "0 12px 12px" }}>
           {t(`compare.${U}.help`)}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

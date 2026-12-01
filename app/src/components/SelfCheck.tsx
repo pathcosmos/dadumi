@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Modal } from "./Modal";
 import { useTranslation } from "react-i18next";
 import { checkRows, worstLevel, type CheckReport, type Level } from "../core/selfCheck";
 
@@ -31,8 +32,7 @@ export function SelfCheck({
   const worst = report ? worstLevel(rows) : null;
 
   return (
-    <div className="modal-back" onMouseDown={onClose}>
-      <div className="modal check" role="dialog" aria-label={t("selfCheck.title")} onMouseDown={(e) => e.stopPropagation()}>
+    <Modal className="check" label={t("selfCheck.title")} onDismiss={onClose}>
         <div className="panel-head">
           <b>{t("selfCheck.title")}</b>
           <span className={`small ${worst ?? "dim"}`}>{running || !worst ? t("selfCheck.running") : t(`selfCheck.head.${worst}`)}</span>
@@ -73,7 +73,6 @@ export function SelfCheck({
           <button onClick={onRerun} disabled={running || !!perf.step}>{t("selfCheck.rerun")}</button>
           <button onClick={onClose}>{t("selfCheck.close")}</button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

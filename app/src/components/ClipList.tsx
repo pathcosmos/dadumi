@@ -75,26 +75,31 @@ export function ClipList({
         const total = members.reduce((a, c) => a + used(c), 0);
         const lost = members.filter((c) => missing.has(c.path));
         const info = colorInfo(head);
+        const name = unitName(clips, u);
+        const summary = isComp
+          ? t("clipList.compoundSummary", { files: t("clipList.files", { count: new Set(members.map((c) => c.path)).size }), pieces: t("clipList.pieces", { count: members.reduce((a, c) => a + pieces(c), 0) }) })
+          : head.segments.length
+            ? (shared(head.path) ? t("clipList.piecesUsedPart", { pieces: t("clipList.pieces", { count: head.segments.length }), used: formatTime(total) }) : t("clipList.piecesUsed", { pieces: t("clipList.pieces", { count: head.segments.length }), used: formatTime(total) }))
+            : t("clipList.wholeFile");
+        // 접근성: 줄 하나를 이름 붙은 묶음 하나로 (이름·길이·사용 구간·색 정보를 따로 읽히는 글 4개 대신).
+        // 클립이 많아도 접근성 트리가 덜 커지고, 버튼 이름에 클립 이름이 들어가 어느 줄의 버튼인지 알 수 있다
+        const rowLabel = [name, formatTime(isComp ? total : head.duration), summary, info].filter(Boolean).join(" · ");
         return (
           <div
             key={u.key}
             className={`clip ${isComp ? "compound-clip" : ""} ${lost.length ? "missing-clip" : ""}`}
             onClick={() => onFocus(head.id)}
             title={t("clipList.focusTip")}
+            role="group"
+            aria-label={rowLabel}
           >
-            <div className="clip-title">
+            <div className="clip-title" aria-hidden>
               <span className="swatch" style={{ background: color(ui) }} />
               {isComp && <span className="cbadge" aria-hidden>▣</span>}
-              <span className="name" title={isComp ? members.map((c) => c.name).join("\n") : head.path}>{unitName(clips, u)}</span>
+              <span className="name" title={isComp ? members.map((c) => c.name).join("\n") : head.path}>{name}</span>
               <span className="mono dim">{formatTime(isComp ? total : head.duration)}</span>
             </div>
-            <div className="dim small">
-              {isComp
-                ? t("clipList.compoundSummary", { files: t("clipList.files", { count: new Set(members.map((c) => c.path)).size }), pieces: t("clipList.pieces", { count: members.reduce((a, c) => a + pieces(c), 0) }) })
-                : head.segments.length
-                  ? (shared(head.path) ? t("clipList.piecesUsedPart", { pieces: t("clipList.pieces", { count: head.segments.length }), used: formatTime(total) }) : t("clipList.piecesUsed", { pieces: t("clipList.pieces", { count: head.segments.length }), used: formatTime(total) }))
-                  : t("clipList.wholeFile")}
-            </div>
+            <div className="dim small" aria-hidden>{summary}</div>
             {isComp && (
               // 구성 파일은 접어서 이름만 (파일별 설정은 없음: 색·순서·빼기는 컴파운드 단위)
               <details className="members small dim" onClick={(e) => e.stopPropagation()}>
@@ -109,11 +114,11 @@ export function ClipList({
                 </ul>
               </details>
             )}
-            {info && <div className="dim small colorinfo">{info}</div>}
+            {info && <div className="dim small colorinfo" aria-hidden>{info}</div>}
             {colorMode !== "none" && (
               <div className="clip-style" onClick={(e) => e.stopPropagation()}>
                 <select
-                  aria-label={t("clipList.styleAria", { name: unitName(clips, u) })}
+                  aria-label={t("clipList.styleAria", { name })}
                   value={head.colorStyle ?? ""}
                   onChange={(e) => onClipStyle(head.id, (e.target.value || undefined) as ClipColorStyle | undefined)}
                   title={
@@ -139,11 +144,11 @@ export function ClipList({
               </div>
             ))}
             <div className="clip-actions" onClick={(e) => e.stopPropagation()}>
-              <button onClick={() => onMove(u.key, -1)} disabled={ui === 0} aria-label={t("clipList.up")} title={t("clipList.upTip")}>↑</button>
-              <button onClick={() => onMove(u.key, 1)} disabled={ui === us.length - 1} aria-label={t("clipList.down")} title={t("clipList.downTip")}>↓</button>
-              <button onClick={() => onRemove(u.key)} title={isComp ? t("clipList.removeCompoundTip") : t("clipList.removeFileTip")}>{t("clipList.remove")}</button>
+              <button onClick={() => onMove(u.key, -1)} disabled={ui === 0} aria-label={`${name} ${t("clipList.up")}`} title={t("clipList.upTip")}>↑</button>
+              <button onClick={() => onMove(u.key, 1)} disabled={ui === us.length - 1} aria-label={`${name} ${t("clipList.down")}`} title={t("clipList.downTip")}>↓</button>
+              <button onClick={() => onRemove(u.key)} aria-label={`${name} ${t("clipList.remove")}`} title={isComp ? t("clipList.removeCompoundTip") : t("clipList.removeFileTip")}>{t("clipList.remove")}</button>
               {!isComp && head.segments.length > 0 && !shared(head.path) && (
-                <button onClick={() => onReset(head.id)} title={t("clipList.resetTip")}>{t("clipList.reset")}</button>
+                <button onClick={() => onReset(head.id)} aria-label={`${name} ${t("clipList.reset")}`} title={t("clipList.resetTip")}>{t("clipList.reset")}</button>
               )}
             </div>
           </div>

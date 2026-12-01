@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { Modal } from "./Modal";
 import { useTranslation } from "react-i18next";
 import { noteLines, pickNotes, progressText } from "../core/update";
 import type { UpdateState } from "./useUpdater";
@@ -36,8 +37,7 @@ export function UpdateDialog({
   else head = t("update.available", { version: update?.version ?? "" });
 
   return (
-    <div className="modal-back" onMouseDown={() => !working && onClose()}>
-      <div className="modal check update" role="dialog" aria-label={t("update.title")} onMouseDown={(e) => e.stopPropagation()}>
+    <Modal className="check update" label={t("update.title")} onDismiss={() => !working && onClose()}>
         <div className="panel-head">
           <b>{t("update.title")}</b>
           <span className={`small ${state.kind === "error" ? "fail" : state.kind === "none" ? "ok" : "info"}`}>{head}</span>
@@ -88,7 +88,6 @@ export function UpdateDialog({
           )}
           {(state.kind === "none" || state.kind === "checking") && <button onClick={onClose}>{t("update.close")}</button>}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

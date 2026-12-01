@@ -184,35 +184,37 @@ export function MusicPanel({
         </span>
       )}
       {music.map((m, i) => (
-        <div key={m.id}>
+        // 접근성: 곡 하나를 이름 붙은 묶음 하나로 (번호·이름·길이를 따로 읽히는 글 대신), 버튼 이름에 곡 이름
+        <div key={m.id} role="group" aria-label={`${i + 1}. ${m.name} · ${formatTime(m.duration)}${missing.has(m.path) ? ` · ${t("music.missing")}` : ""}`}>
           <div className="track">
             <button
               className={`listen${pv.play?.id === m.id && pv.play.mode === "full" ? " on" : ""}`}
               onClick={() => listen(m)}
               disabled={missing.has(m.path)}
-              aria-label={pv.play?.id === m.id && pv.play.mode === "full" ? t("music.stopListen") : t("music.listen")}
+              aria-label={`${m.name} ${pv.play?.id === m.id && pv.play.mode === "full" ? t("music.stopListen") : t("music.listen")}`}
               title={pv.play?.id === m.id && pv.play.mode === "full" ? t("music.stopListen") : t("music.listenTitle")}
             >
               {pv.play?.id === m.id && pv.play.mode === "full" ? "■" : "▶"}
             </button>
-            <span className="name" title={m.path}>
+            <span className="name" title={m.path} aria-hidden>
               {i + 1}. {m.name}
               {missing.has(m.path) && <span className="missing">{t("music.missing")}</span>}
             </span>
-            <span className="mono dim small">{formatTime(m.duration)}</span>
+            <span className="mono dim small" aria-hidden>{formatTime(m.duration)}</span>
             {music.length > 1 && (
               <button
                 className={m.first ? "on" : ""}
                 aria-pressed={!!m.first}
                 onClick={() => onFirst(m.first ? null : m.id)}
+                aria-label={`${m.name} ${t("music.first")}`}
                 title={m.first ? t("music.firstUnsetTitle") : t("music.firstSetTitle")}
               >
                 {t("music.first")}
               </button>
             )}
-            <button onClick={() => onMove(m.id, -1)} disabled={shuffle || i === 0} aria-label={t("music.up")} title={shuffle ? t("music.shuffleNoOrder") : t("music.up")}>↑</button>
-            <button onClick={() => onMove(m.id, 1)} disabled={shuffle || i === music.length - 1} aria-label={t("music.down")} title={shuffle ? t("music.shuffleNoOrder") : t("music.down")}>↓</button>
-            <button onClick={() => onRemove(m.id)} aria-label={t("music.remove")} title={t("music.remove")}>×</button>
+            <button onClick={() => onMove(m.id, -1)} disabled={shuffle || i === 0} aria-label={`${m.name} ${t("music.up")}`} title={shuffle ? t("music.shuffleNoOrder") : t("music.up")}>↑</button>
+            <button onClick={() => onMove(m.id, 1)} disabled={shuffle || i === music.length - 1} aria-label={`${m.name} ${t("music.down")}`} title={shuffle ? t("music.shuffleNoOrder") : t("music.down")}>↓</button>
+            <button onClick={() => onRemove(m.id)} aria-label={`${m.name} ${t("music.remove")}`} title={t("music.remove")}>×</button>
           </div>
           {(m.first || fit.marks[i] || (norm && loudText(m.path))) && (
             <div className="tmarks">

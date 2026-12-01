@@ -827,7 +827,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
             <span>{formatTime(peek.t)}</span>
           </div>
         )}
-        <div className="tl-label dim small">{tl("editor.trackTime")}</div>
+        {/* 트랙 이름은 각 트랙의 접근성 이름에 있으므로 글은 숨긴다 */}
+        <div className="tl-label dim small" aria-hidden>{tl("editor.trackTime")}</div>
         <div
           className="scrub compound"
           ref={ruler}
@@ -847,10 +848,11 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           {sel && <div className={`csel ${"preview" in sel ? "preview" : ""}`} style={{ left: pct(sel.a), width: pct(sel.b - sel.a) }} />}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
-        <div className="tl-label dim small">{tl("editor.trackVideo")}</div>
+        <div className="tl-label dim small" aria-hidden>{tl("editor.trackVideo")}</div>
         <div
           className="ctrack"
           ref={track}
+          role="group"
           aria-label={tl("editor.videoTrack")}
           onMouseMove={onHover}
           onContextMenu={(e) => { e.preventDefault(); setMenu({ x: e.clientX, y: e.clientY }); }}
@@ -898,8 +900,9 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
           })}
           <div className="scrub-head" style={{ left: pct(t) }} />
         </div>
-        <div className="tl-label dim small" title={props.keepOriginal ? tl("editor.keepOriginalTip") : undefined}>{tl("editor.trackMusic")}</div>
-        <div className="mtrack" aria-label={tl("editor.musicTrack")} onMouseDown={(e) => startScrub(e, e.currentTarget)} onMouseMove={onHover}>
+        <div className="tl-label dim small" title={props.keepOriginal ? tl("editor.keepOriginalTip") : undefined} aria-hidden>{tl("editor.trackMusic")}</div>
+        {/* 곡 배치·페이드·남는 구간은 그림으로만 (같은 정보가 음악 목록에 있다): 접근성 트리에는 트랙 하나만 */}
+        <div className="mtrack" role="img" aria-label={tl("editor.musicTrack")} onMouseDown={(e) => startScrub(e, e.currentTarget)} onMouseMove={onHover}>
           {music.length === 0 && <span className="empty small">{props.keepOriginal ? tl("editor.noMusicKeep") : tl("editor.noMusicSilent")}</span>}
           {musicLayout.placements.map((p, i) => (
             <div
