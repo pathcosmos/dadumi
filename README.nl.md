@@ -319,7 +319,7 @@ Gebouwd met [Tauri 2](https://tauri.app) (Rust) + React + TypeScript + Vite en [
 
 ## Documenten (in het Koreaans)
 
-- [docs/agents.en.md](docs/agents.en.md) (Engels) — Dadumi gebruiken vanuit AI-agents (Claude, Codex, …): bestanden overdragen met `open`, de indeling van het projectbestand (.dadumi) en het bijbehorende [JSON-schema](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md) (Engels) — Dadumi gebruiken vanuit AI-agents (Claude, Codex, …): de MCP-server koppelen, bestanden overdragen met `open`, de indeling van het projectbestand (.dadumi) en het bijbehorende [JSON-schema](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — verder ontwikkelen op een andere Mac: tools, bouwen, tests, meet- en testmodi
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — metingen en resultaten van encodeerprestaties, doeltekst voor het volgende werk (sectie 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — verbeterplan en resultaten

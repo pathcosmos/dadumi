@@ -319,7 +319,7 @@ docs/               設計と改善計画、配布と公開前のチェック、
 
 ## ドキュメント（韓国語）
 
-- [docs/agents.en.md](docs/agents.en.md)（英語）— AIエージェント（Claude、Codexなど）からDadumiを使う方法: `open` でのファイルの受け渡し、プロジェクトファイル（.dadumi）の形式とその[JSONスキーマ](docs/dadumi-project.schema.json)
+- [docs/agents.en.md](docs/agents.en.md)（英語）— AIエージェント（Claude、Codexなど）からDadumiを使う方法: MCPサーバーの接続、`open` でのファイルの受け渡し、プロジェクトファイル（.dadumi）の形式とその[JSONスキーマ](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — 別のMacで開発を続ける: ツール、ビルド、テスト、測定モードと試験モード
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — エンコード性能の測定と結果、次の作業のgoal text（15節）
 - [docs/improvement-plan.md](docs/improvement-plan.md) — 改善計画と実装結果

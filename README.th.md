@@ -319,7 +319,7 @@ docs/               แผนการออกแบบและการปร
 
 ## เอกสาร (ภาษาเกาหลี)
 
-- [docs/agents.en.md](docs/agents.en.md) (ภาษาอังกฤษ) — การใช้ Dadumi จากเอเจนต์ AI (Claude, Codex, …): การส่งไฟล์ด้วย `open` รูปแบบไฟล์โปรเจกต์ (.dadumi) และ [JSON Schema](docs/dadumi-project.schema.json) ของไฟล์นั้น
+- [docs/agents.en.md](docs/agents.en.md) (ภาษาอังกฤษ) — การใช้ Dadumi จากเอเจนต์ AI (Claude, Codex, …): การเชื่อมต่อเซิร์ฟเวอร์ MCP การส่งไฟล์ด้วย `open` รูปแบบไฟล์โปรเจกต์ (.dadumi) และ [JSON Schema](docs/dadumi-project.schema.json) ของไฟล์นั้น
 - [docs/dev-setup.md](docs/dev-setup.md) — การพัฒนาต่อบน Mac เครื่องอื่น: เครื่องมือ การบิลด์ การทดสอบ โหมดวัดผลและโหมดทดสอบ
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — ผลการวัดประสิทธิภาพการเข้ารหัส และข้อความเป้าหมายสำหรับงานถัดไป (หัวข้อ 15)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — แผนการปรับปรุงและผลลัพธ์

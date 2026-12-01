@@ -315,7 +315,7 @@ docs/               설계·개선 계획, 배포·공개 점검, 런타임 의�
 
 ## 문서
 
-- [docs/agents.md](docs/agents.md) — AI 에이전트(Claude, Codex 등)로 Dadumi 쓰기: `open`으로 파일 넘기기, 프로젝트 파일(.dadumi) 형식과 [JSON 스키마](docs/dadumi-project.schema.json)
+- [docs/agents.md](docs/agents.md) — AI 에이전트(Claude, Codex 등)로 Dadumi 쓰기: MCP 서버 연결, `open`으로 파일 넘기기, 프로젝트 파일(.dadumi) 형식과 [JSON 스키마](docs/dadumi-project.schema.json)
 - [docs/dev-setup.md](docs/dev-setup.md) — 다른 Mac에서 개발 이어 하기: 도구 설치, 빌드, 테스트, 측정·시험 모드
 - [docs/encode-optimization-plan.md](docs/encode-optimization-plan.md) — 인코딩 성능 측정과 결과, 다음 작업의 goal text(15절)
 - [docs/improvement-plan.md](docs/improvement-plan.md) — 개선 계획과 구현 결과
