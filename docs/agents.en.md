@@ -2,9 +2,62 @@
 
 [한국어](agents.md) · **English**
 
-A guide for AI desktop and CLI tools (Claude, Codex, …) that drive Dadumi. Do the things that are hard by clicking — picking files, cutting at an exact time, typing numbers — **with files and commands**, and use the screen to check the result and start encoding.
+A guide for AI desktop and CLI tools (Claude, Codex, …) that drive Dadumi. Do the things that are hard by clicking — picking files, cutting at an exact time, typing numbers, reading progress — **with MCP tools, or files and commands**, and use the screen to check the result by eye.
 
-## 1. Handing over files — no Open dialog
+## 1. Connecting over MCP (recommended)
+
+Dadumi has an MCP server built in. Register it with your agent once, and reading and editing the project, adding to the queue, starting encoding and reading progress are all tools. If Dadumi isn't running, the first tool call opens it.
+
+```bash
+# Claude Code
+claude mcp add dadumi -- /Applications/Dadumi.app/Contents/MacOS/dadumi --mcp
+
+# Codex
+codex mcp add dadumi -- /Applications/Dadumi.app/Contents/MacOS/dadumi --mcp
+```
+
+For the Claude desktop app, add it to `claude_desktop_config.json`:
+
+```json
+{
+  "mcpServers": {
+    "dadumi": { "command": "/Applications/Dadumi.app/Contents/MacOS/dadumi", "args": ["--mcp"] }
+  }
+}
+```
+
+- Codex asks for approval before each MCP tool call. When nobody is there to answer (for example `codex exec`), add `default_tools_approval_mode = "approve"` under `[mcp_servers.dadumi]` in `~/.codex/config.toml`, or the tools won't run.
+- Each tool is marked read-only (`readOnlyHint`) or destructive (`destructiveHint`), so clients can choose which ones to run without asking.
+
+### Tools
+
+| Tool | What it does |
+|---|---|
+| `get_status` | The open project (name, file, unsaved changes, clip count, length, problems that block encoding), a queue summary, and the message at the top of the window. **Call it first** |
+| `get_project` | The current project as a `.dadumi` document (format in section 3) |
+| `set_project` | Change the project with a `.dadumi` document. Only the fields you give change; paths alone are enough |
+| `open_project` | Open a `.dadumi` file. With unsaved changes, only if `discard_unsaved: true` |
+| `add_files` | Add videos to the end of the timeline and audio to the music list |
+| `save_project` | Save to the project's file. With `path`, save there and make it the project's file |
+| `update_settings` | Change output settings (section 3 settings keys), the name or the mode. Keys that weren't accepted come back in `rejected` |
+| `enqueue` | Add to the queue with no dialogs: into `outputDir`, named by `nameRule`, with the fastest method that keeps the same picture (measuring can take up to a minute) |
+| `get_queue` | Each job's status, progress (0–1), seconds left, output path and error |
+| `start_encoding` / `pause_encoding` | Start encoding / stop starting new jobs (the current one keeps going) |
+| `cancel_job` | Cancel a job (a running one stops and its unfinished file is deleted) |
+
+### A typical run
+
+1. `get_status` → 2. `add_files` or `set_project` (with `segments` in one go) → 3. `update_settings` (`outputDir` and so on) → 4. `enqueue` → 5. `start_encoding` → 6. `get_queue` until every job is `done`.
+
+Everything an agent does shows in the window, and timeline and music changes can be undone with Edit › Undo. Settings changes stay for the next launch, as if they were made on screen.
+
+### How it connects
+
+`dadumi --mcp` is a small relay with no window. It speaks MCP with the agent over standard input and output, and passes tool calls to the running app's socket (`~/Library/Application Support/com.pathcosmos.dadumi/mcp.sock`, readable and writable only by you). No network port is opened. To run a development build alongside the installed app, point both sides at another socket with the `DADUMI_MCP_SOCKET` environment variable.
+
+## 2. Handing over files — no Open dialog
+
+Use this when you don't use MCP.
 
 Use macOS `open`. If Dadumi isn't running it starts; if it is, the running window receives the files.
 
@@ -22,9 +75,9 @@ open -a Dadumi /Users/me/Projects/trip.dadumi
 - If you pass a project and media together, the project opens first and the media is appended to it.
 - A video already on the timeline isn't added again (duplicate guard). For several ranges of one file, use `segments` in a project file.
 
-## 2. Writing a project file (.dadumi)
+## 3. Writing a project file (.dadumi)
 
-A `.dadumi` file is JSON. Write your edit plan as one and open it as above. Schema: [dadumi-project.schema.json](dadumi-project.schema.json)
+A `.dadumi` file is JSON. Write your edit plan as one and open it with MCP's `open_project` or `set_project`, or with `open` as in section 2. Schema: [dadumi-project.schema.json](dadumi-project.schema.json)
 
 ### Smallest file
 
@@ -116,7 +169,7 @@ Source details such as `duration`, `width`, `height`, `fps` and `hasAudio` are w
 - Clips and tracks with no known duration (path-only entries) are left out, and the names are shown at the top of the window.
 - Clips that already have a duration (files Dadumi saved) stay and show as "source missing"; Dadumi finds them again when the drive is reconnected.
 
-## 3. What to do on screen afterwards
+## 4. What to do on screen without MCP
 
 The menu bar is fully exposed to the Accessibility API and its titles are stable, so it is more reliable than on-screen buttons.
 
@@ -129,9 +182,6 @@ The menu bar is fully exposed to the Accessibility API and its titles are stable
 
 The finished video appears in `settings.outputDir` (default `~/Movies/Dadumi`), named by `nameRule`.
 
-## Not yet possible
+## Not yet possible over MCP
 
-- Reading encoding progress or the timeline state without looking at the screen.
-- Adding to the queue and starting encoding without the UI (menu).
-
-Both are planned for an MCP server (read app state and send commands).
+Viewing the preview, choosing presets, comparing colors, the system check, and clearing or retrying finished jobs are done on screen.

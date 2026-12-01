@@ -7,6 +7,12 @@ use tauri::{AppHandle, Emitter, Manager, State};
 
 mod i18n;
 use i18n::tr;
+mod mcp;
+
+/// `dadumi --mcp`: AI 에이전트용 MCP 서버(stdio). 앱 창은 띄우지 않고, 켜져 있는 앱에 명령을 넘긴다
+pub fn mcp_bridge() -> i32 {
+    mcp::bridge()
+}
 
 fn bundled(name: &str) -> Option<std::path::PathBuf> {
     std::env::current_exe()
@@ -2030,6 +2036,7 @@ pub fn run() {
         .manage(QueueBusy::default())
         .manage(KeepAwake::default())
         .manage(OpenedFiles::default())
+        .manage(mcp::McpHub::default())
         .setup(|app| {
             // 메뉴를 만들기 전에 언어부터 정한다 (설정 파일 → 없거나 "auto"면 macOS 언어)
             let h = app.handle();
@@ -2037,6 +2044,8 @@ pub fn run() {
             i18n::apply(pref);
             let menu = build_menu(h, pref)?;
             app.set_menu(menu)?;
+            // AI 에이전트의 명령을 받는 소켓 (mcp.rs)
+            mcp::serve(h.clone());
             // 썸네일 캐시 정리 (오래됐거나 한도를 넘은 것)
             if let Ok(root) = thumbs_root(h) {
                 std::thread::spawn(move || prune_thumbs(&root, THUMB_CACHE_MAX, THUMB_MAX_AGE, std::time::SystemTime::now()));
@@ -2075,7 +2084,8 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language,
+            mcp::mcp_ready, mcp::mcp_reply
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -2088,7 +2098,10 @@ pub fn run() {
                 }
             }
             // 어떤 경로로든 종료되면 ffmpeg와 임시 출력 정리
-            tauri::RunEvent::Exit => kill_all_and_cleanup(app),
+            tauri::RunEvent::Exit => {
+                kill_all_and_cleanup(app);
+                mcp::cleanup();
+            }
             // Finder에서 열기·`open 파일` (프로젝트 파일, 영상·음악)
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Opened { urls } => {

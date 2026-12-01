@@ -2,9 +2,62 @@
 
 **한국어** · [English](agents.en.md)
 
-Claude, Codex 같은 AI 데스크탑·CLI 도구가 Dadumi를 다룰 때 보는 안내입니다. 화면을 눌러서 하기 어려운 일(파일 고르기, 정확한 시각에 자르기, 숫자 입력)은 **파일과 명령으로** 하고, 화면은 결과를 확인하고 인코딩을 시작하는 데 씁니다.
+Claude, Codex 같은 AI 데스크탑·CLI 도구가 Dadumi를 다룰 때 보는 안내입니다. 화면을 눌러서 하기 어려운 일(파일 고르기, 정확한 시각에 자르기, 숫자 입력, 진행 상황 읽기)은 **MCP 도구나 파일·명령으로** 하고, 화면은 결과를 눈으로 확인하는 데 씁니다.
 
-## 1. 파일 넘기기 — 파일 열기 창 없이
+## 1. MCP로 연결하기 (권장)
+
+Dadumi 앱 안에 MCP 서버가 들어 있습니다. 에이전트에 한 번 등록하면 프로젝트 읽기·편집, 큐에 넣기, 인코딩 시작, 진행 상황 읽기를 모두 도구로 할 수 있습니다. Dadumi가 꺼져 있으면 첫 도구를 부를 때 켜집니다.
+
+```bash
+# Claude Code
+claude mcp add dadumi -- /Applications/Dadumi.app/Contents/MacOS/dadumi --mcp
+
+# Codex
+codex mcp add dadumi -- /Applications/Dadumi.app/Contents/MacOS/dadumi --mcp
+```
+
+Claude 데스크탑 앱은 `claude_desktop_config.json`에 넣습니다.
+
+```json
+{
+  "mcpServers": {
+    "dadumi": { "command": "/Applications/Dadumi.app/Contents/MacOS/dadumi", "args": ["--mcp"] }
+  }
+}
+```
+
+- Codex는 MCP 도구를 부를 때마다 승인을 묻습니다. `codex exec`처럼 물을 사람이 없을 때는 `~/.codex/config.toml`의 `[mcp_servers.dadumi]`에 `default_tools_approval_mode = "approve"`를 넣어야 도구가 실행됩니다.
+- 도구마다 읽기 전용(`readOnlyHint`)·되돌릴 수 없음(`destructiveHint`) 표시가 붙어 있어, 클라이언트가 묻지 않고 실행할 도구를 고를 수 있습니다.
+
+### 도구
+
+| 도구 | 하는 일 |
+|---|---|
+| `get_status` | 지금 프로젝트(이름·파일·저장 안 한 변경·클립 수·길이·인코딩을 막는 문제), 큐 요약, 창 위쪽 알림. **처음에 부르세요** |
+| `get_project` | 지금 프로젝트를 `.dadumi` 문서로 (2절 형식) |
+| `set_project` | `.dadumi` 문서로 프로젝트 바꾸기. 준 칸만 바뀌고 빠진 칸은 그대로. 경로만 써도 됨 |
+| `open_project` | `.dadumi` 파일 열기. 저장 안 한 변경이 있으면 `discard_unsaved: true`일 때만 |
+| `add_files` | 영상은 타임라인 끝에, 음악은 음악 목록에 추가 |
+| `save_project` | 프로젝트 파일에 저장. `path`를 주면 그곳에 저장하고 그 파일이 프로젝트 파일이 됨 |
+| `update_settings` | 출력 설정(2절 settings 키)·이름·결과 방식 바꾸기. 받지 않은 키는 `rejected`로 알림 |
+| `enqueue` | 창 없이 큐에 추가: `outputDir`에 `nameRule` 이름으로, 화질이 같은 가장 빠른 방법으로 (재는 데 1분까지) |
+| `get_queue` | 작업마다 상태·진행률(0~1)·남은 시간(초)·출력 경로·오류 |
+| `start_encoding` / `pause_encoding` | 인코딩 시작 / 다음 작업 시작 멈춤 (지금 작업은 계속) |
+| `cancel_job` | 작업 취소 (진행 중이면 멈추고 덜 된 파일 삭제) |
+
+### 흔한 순서
+
+1. `get_status` → 2. `add_files` 또는 `set_project`(구간 `segments`까지 한 번에) → 3. `update_settings`(`outputDir` 등) → 4. `enqueue` → 5. `start_encoding` → 6. 모든 작업이 `done`이 될 때까지 `get_queue`.
+
+에이전트가 하는 일은 모두 창에 그대로 보이고, 타임라인·음악 변경은 편집 › 실행 취소로 되돌릴 수 있습니다. 설정 변경은 화면에서 바꾼 것처럼 다음 실행에도 남습니다.
+
+### 연결 방식
+
+`dadumi --mcp`는 창을 띄우지 않는 작은 중계기입니다. 에이전트와 표준 입출력으로 MCP를 주고받고, 도구 호출은 켜져 있는 앱의 소켓(`~/Library/Application Support/com.pathcosmos.dadumi/mcp.sock`, 이 사용자만 읽고 쓰기)으로 넘깁니다. 네트워크 포트는 열지 않습니다. 개발 빌드를 설치한 앱과 함께 돌릴 때는 두 쪽 모두 `DADUMI_MCP_SOCKET` 환경 변수로 다른 소켓을 쓰게 할 수 있습니다.
+
+## 2. 파일 넘기기 — 파일 열기 창 없이
+
+MCP를 쓰지 않을 때의 방법입니다.
 
 macOS의 `open` 명령으로 파일을 넘깁니다. 앱이 꺼져 있으면 켜면서, 켜져 있으면 그 창으로 받습니다.
 
@@ -22,9 +75,9 @@ open -a Dadumi /Users/me/Projects/trip.dadumi
 - 프로젝트와 영상을 함께 넘기면 프로젝트를 먼저 열고 영상을 그 뒤에 붙입니다.
 - 이미 타임라인에 있는 영상 파일은 다시 붙지 않습니다(같은 파일 중복 방지). 같은 파일의 여러 구간은 프로젝트 파일의 `segments`로 정합니다.
 
-## 2. 프로젝트 파일(.dadumi) 직접 쓰기
+## 3. 프로젝트 파일(.dadumi) 직접 쓰기
 
-`.dadumi`는 JSON입니다. 에이전트는 편집 계획을 이 파일로 만들고 1번 방법으로 엽니다. 스키마: [dadumi-project.schema.json](dadumi-project.schema.json)
+`.dadumi`는 JSON입니다. 에이전트는 편집 계획을 이 파일로 만들고 MCP의 `open_project`·`set_project`나 2절의 `open` 명령으로 엽니다. 스키마: [dadumi-project.schema.json](dadumi-project.schema.json)
 
 ### 가장 작은 파일
 
@@ -116,7 +169,7 @@ open -a Dadumi /Users/me/Projects/trip.dadumi
 - 길이를 모르는 클립·곡(경로만 쓴 것)은 프로젝트에서 빼고, 화면 위쪽에 뺀 파일 이름을 알립니다.
 - 길이가 적힌 클립(앱이 저장한 파일)은 그대로 두고 "원본 없음"으로 표시합니다. 외장 드라이브를 연결하면 다시 찾습니다.
 
-## 3. 그다음 화면에서 할 일
+## 4. MCP 없이 화면에서 할 일
 
 메뉴바는 접근성 API로 잘 보이고 이름이 바뀌지 않아, 화면 버튼보다 안정적입니다.
 
@@ -129,9 +182,6 @@ open -a Dadumi /Users/me/Projects/trip.dadumi
 
 결과 영상은 `settings.outputDir`(기본 `~/Movies/Dadumi`)에 `nameRule` 이름으로 생깁니다.
 
-## 아직 안 되는 것
+## MCP로 아직 못 하는 것
 
-- 인코딩 진행 상황·타임라인 상태를 화면 밖에서 읽는 방법이 없습니다(화면을 찍어 읽어야 함).
-- 큐 추가·인코딩 시작은 화면(메뉴)에서 해야 합니다.
-
-두 가지는 MCP 서버(앱 상태 읽기와 명령)로 열 계획입니다.
+미리보기 화면 보기, 프리셋 고르기, 색 비교, 환경 점검, 끝난 작업 정리·다시 하기는 화면에서 합니다.

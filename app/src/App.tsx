@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { getVersion } from "@tauri-apps/api/app";
 import { getCurrentWebview } from "@tauri-apps/api/webview";
 import { ask, message, open, save } from "@tauri-apps/plugin-dialog";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
@@ -12,6 +13,7 @@ import { tauriBackend } from "./core/tauriBackend";
 import { recommend, type SystemInfo } from "./core/recommend";
 import { deletePreset, parsePresets, savePreset, type Preset } from "./core/presets";
 import * as H from "./core/history";
+import * as M from "./core/mcp";
 import { completeProject, isProjectPath, makeDoc, parseProject, parseProjectDraft, PROJECT_EXT, PROJECT_EXTS, projectNameFromPath, referencedPaths, serializeProject, withProjectExt, type ProjectDoc } from "./core/projectDoc";
 import { ProjectBar } from "./components/ProjectBar";
 import { EnqueueBar } from "./components/EnqueueBar";
@@ -95,6 +97,11 @@ const load = <T,>(key: string, fallback: T): T => {
 
 /** 큐에 넣을 때 고른 방식 (취소하면 null) */
 type SpeedChoice = { option: SpeedOption | null; speed?: number; key?: string; note: string; plan?: Plan; why?: string } | null;
+
+/** 큐에 넣은 결과. none: 시작하기 전에 그만둠 / failed: 오류 */
+type EnqueueResult = "done" | "cancelled" | "none" | "failed";
+/** 에이전트(MCP)가 큐에 넣을 때: 창 없이, 실패 이유를 여기에 받는다 */
+type AgentRun = { error?: string };
 
 export default function App() {
   const { t } = useTranslation("app");
@@ -238,7 +245,8 @@ export default function App() {
 
   const addPaths = useCallback(async (paths: string[]) => {
     const files = paths.filter((p) => VIDEO_EXT.test(p) || AUDIO_EXT.test(p));
-    if (!files.length) return;
+    const result = { added: [] as string[], failed: [] as { file: string; error: string }[], ignored: paths.filter((p) => !files.includes(p)) };
+    if (!files.length) return result;
     setBusy(true);
     setError(null);
     for (const path of files) {
@@ -250,11 +258,14 @@ export default function App() {
         } else {
           setClips((cs) => E.addClip(cs, clipInfo(path, info), id));
         }
+        result.added.push(path);
       } catch (e) {
         setError(`${E.basename(path)}: ${String(e).slice(0, 200)}`);
+        result.failed.push({ file: path, error: String(e).slice(0, 200) });
       }
     }
     setBusy(false);
+    return result;
   }, [setClips, setMusic]);
 
   // ───────── 프로젝트 ─────────
@@ -431,18 +442,22 @@ export default function App() {
     return () => void un.then((f) => f());
   }, []);
 
-  const applyDoc = useCallback((doc: ProjectDoc, path: string | null, snapshot: string | null) => {
+  /** 프로젝트에 적힌 색 분석값을 캐시에 넣는다 (이미 하늘 정도까지 잰 캐시는 프로젝트의 예전 값으로 덮지 않는다) */
+  const seedColors = useCallback((doc: ProjectDoc) => {
     const seeded = Object.fromEntries(doc.clips.filter((c) => c.colorStats).map((c) => [c.path, c.colorStats!]));
-    // 이미 하늘 정도까지 잰 캐시는 프로젝트의 예전 값으로 덮지 않는다
     if (Object.keys(seeded).length)
       setColorCache((m) => ({ ...m, ...Object.fromEntries(Object.entries(seeded).filter(([k]) => m[k]?.sky === undefined)) }));
+  }, []);
+
+  const applyDoc = useCallback((doc: ProjectDoc, path: string | null, snapshot: string | null) => {
+    seedColors(doc);
     setHist(H.initHistory({ clips: doc.clips, music: doc.music }));
     setSettings(doc.settings);
     setOutputMode(doc.mode);
     setProjectName(doc.name);
     setProjectPath(path);
     setSavedJson(snapshot);
-  }, []);
+  }, [seedColors]);
 
   const addRecent = (p: string) => setRecent((r) => [p, ...r.filter((x) => x !== p)].slice(0, RECENT_MAX));
 
@@ -464,22 +479,29 @@ export default function App() {
     });
   };
 
-  const openPath = async (p: string) => {
+  /** 프로젝트 글(JSON)을 읽는다. 직접 쓴 파일(경로만 있는 클립·곡)이면 빠진 원본 정보를 ffprobe로 채운다. 앱이 저장한 파일은 그대로 */
+  const readDoc = (text: string) =>
+    completeProject(parseProjectDraft(text), async (path) => {
+      const { path: _p, ...rest } = clipInfo(path, await invoke<MediaInfo>("probe", { path }));
+      return rest;
+    });
+
+  /** 프로젝트 파일 열기. 열지 못하면 화면에 알리고, rethrow면 부른 쪽(에이전트)에도 오류를 넘긴다 */
+  const openPath = async (p: string, rethrow = false): Promise<{ failed: string[] } | null> => {
     try {
       const text = await invoke<string>("read_project_file", { path: p });
-      // 직접 쓴 파일(경로만 있는 클립·곡)이면 빠진 원본 정보를 ffprobe로 채운다. 앱이 저장한 파일은 그대로
-      const { doc, failed, incomplete } = await completeProject(parseProjectDraft(text), async (path) => {
-        const { path: _p, ...rest } = clipInfo(path, await invoke<MediaInfo>("probe", { path }));
-        return rest;
-      });
+      const { doc, failed, incomplete } = await readDoc(text);
       // 정보를 채운 파일은 저장 전까지 "변경 있음"으로 둔다 (저장하면 채운 정보가 파일에 남는다)
       applyDoc(doc, p, incomplete ? null : serializeProject(doc));
       addRecent(p);
       setError(failed.length ? t("project.skipped", { files: failed.map(E.basename).join(", ") }) : null);
       setNotice(t("project.opened", { name: projectNameFromPath(p) }));
+      return { failed };
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
       setRecent((r) => r.filter((x) => x !== p));
+      if (rethrow) throw e;
+      return null;
     }
   };
 
@@ -507,18 +529,23 @@ export default function App() {
       p = withProjectExt(r);
       localStorage.setItem("lastProjectDir", p.slice(0, p.lastIndexOf("/")));
     }
-    const name = isUntitled(projectName) ? projectNameFromPath(p) : projectName;
-    const json = serializeProject(makeDoc(name, clips, music, settings, outputMode));
     try {
-      await invoke("write_project_file", { path: p, json });
-      setProjectName(name);
-      setProjectPath(p);
-      setSavedJson(json);
-      addRecent(p);
-      setNotice(t("project.saved", { name: projectNameFromPath(p) }));
+      await writeProjectTo(p);
     } catch (e) {
       setError(String(e instanceof Error ? e.message : e));
     }
+  };
+
+  /** 지금 프로젝트를 이 경로에 쓰고, 그 파일을 프로젝트 파일로 삼는다 (실패하면 오류를 던진다) */
+  const writeProjectTo = async (p: string) => {
+    const name = isUntitled(projectName) ? projectNameFromPath(p) : projectName;
+    const json = serializeProject(makeDoc(name, clips, music, settings, outputMode));
+    await invoke("write_project_file", { path: p, json });
+    setProjectName(name);
+    setProjectPath(p);
+    setSavedJson(json);
+    addRecent(p);
+    setNotice(t("project.saved", { name: projectNameFromPath(p) }));
   };
 
   const doUndo = () => {
@@ -1025,8 +1052,8 @@ export default function App() {
   };
 
   /** 출력 경로 정하기: 규칙으로 이름을 만들고, 큐에 잡혔거나 이미 있는 이름이면 _2, _3… */
-  const resolveTarget = async (project: string, firstPath: string, reserved: Set<string>): Promise<string | null> => {
-    if (settings.askEachTime) {
+  const resolveTarget = async (project: string, firstPath: string, reserved: Set<string>, noDialog = false): Promise<string | null> => {
+    if (settings.askEachTime && !noDialog) {
       const name = fileNameFromRule(settings.nameRule, { project, firstPath, today: new Date() });
       const path = await save({ defaultPath: `${lastDir.current ?? outDir}/${name}`, filters: [{ name: t("filter.mp4"), extensions: ["mp4"] }] });
       if (!path) return null;
@@ -1196,9 +1223,16 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [enq]);
 
-  /** 큐에 추가: 결과 방식에 따라 타임라인 전체를 1편으로, 또는 클립마다 1편씩 */
-  const enqueue = async () => {
-    if (enqueueing.current) return setNotice(t("notice.alreadyEnqueueing"));
+  /**
+   * 큐에 추가: 결과 방식에 따라 타임라인 전체를 1편으로, 또는 클립마다 1편씩.
+   * agent(MCP)면 창을 하나도 띄우지 않고(저장 창·속도 선택·확인) 같은 화질의 가장 빠른 방법을 쓰며, 실패 이유를 agent.error로 돌려준다
+   */
+  const enqueue = async (agent?: AgentRun): Promise<EnqueueResult> => {
+    if (enqueueing.current) {
+      if (agent) agent.error = "Dadumi is already adding to the queue. Try again when it finishes.";
+      else setNotice(t("notice.alreadyEnqueueing"));
+      return "none";
+    }
     let abort!: (e: Error) => void;
     const aborted = new Promise<never>((_, reject) => (abort = reject));
     aborted.catch(() => undefined);
@@ -1221,13 +1255,15 @@ export default function App() {
       },
     };
     try {
-      const r = await (mode === "each" ? enqueueEach(ctl) : enqueueJoin(ctl));
+      const r = await (mode === "each" ? enqueueEach(ctl, agent) : enqueueJoin(ctl, agent));
       // none: 시작하기 전에 그만둠 (저장 창 취소 등) / failed: 오류는 위 배너에 보인다
       setEnq((p) => (p && r === "done" ? EP.finish(p, "done", Date.now()) : r === "cancelled" && p ? EP.finish(p, "cancelled", Date.now()) : null));
+      return r;
     } catch (e) {
       if (!(e instanceof EP.Cancelled)) throw e;
       setEnq((p) => (p ? EP.finish(p, "cancelled", Date.now()) : null));
       setNotice(t("notice.notQueued"));
+      return "cancelled";
     } finally {
       enqueueing.current = null;
     }
@@ -1246,14 +1282,14 @@ export default function App() {
     setEnq((x) => (x && x.status === "running" ? { ...x, status: "cancelling" } : x));
   };
 
-  const enqueueJoin = async (ctl: EP.EnqueueCtl): Promise<"done" | "cancelled" | "none" | "failed"> => {
-    if (!clips.length || issues.errors.length) return "none";
+  const enqueueJoin = async (ctl: EP.EnqueueCtl, agent?: AgentRun): Promise<EnqueueResult> => {
+    if (!clips.length || issues.errors.length) return notReady(agent);
     try {
       ctl.step({ id: "target" });
-      const path = await resolveTarget(projectLabel, clips[0].path, new Set());
+      const path = await resolveTarget(projectLabel, clips[0].path, new Set(), !!agent);
       if (!path) return "none";
       const project = makeProject(clips, path);
-      const choice = await chooseSpeed(project, false, ctl);
+      const choice = await chooseSpeed(project, !!agent, ctl);
       if (!choice) {
         setNotice(t("notice.notQueued"));
         return "cancelled";
@@ -1271,18 +1307,26 @@ export default function App() {
       return "done";
     } catch (e) {
       if (e instanceof EP.Cancelled) throw e;
-      setError(String(e instanceof Error ? e.message : e));
+      const msg = String(e instanceof Error ? e.message : e);
+      setError(msg);
+      if (agent) agent.error = msg;
       return "failed";
     }
   };
 
+  /** 큐에 넣을 수 없는 상태 (타임라인이 비었거나 설정·원본 문제): 에이전트에게는 이유를 알린다 */
+  const notReady = (agent?: AgentRun): EnqueueResult => {
+    if (agent) agent.error = !clips.length ? "The timeline is empty." : issues.errors.join(" ");
+    return "none";
+  };
+
   /** 클립(파일 또는 컴파운드)마다 따로 작업: 각 클립의 조각을 같은 음악·설정으로 */
-  const enqueueEach = async (ctl: EP.EnqueueCtl): Promise<"done" | "cancelled" | "none" | "failed"> => {
+  const enqueueEach = async (ctl: EP.EnqueueCtl, agent?: AgentRun): Promise<EnqueueResult> => {
     const us = units(clips);
-    if (us.length < 2 || issues.errors.length) return "none";
-    const ok = await ask(t("enqueueEach.message", { count: us.length }), {
+    if (us.length < 2 || issues.errors.length) return notReady(agent);
+    const ok = agent || (await ask(t("enqueueEach.message", { count: us.length }), {
       title: t("enqueueEach.title"), okLabel: t("enqueueEach.ok"), cancelLabel: t("cancel"),
-    });
+    }));
     if (!ok) return "none";
     const reserved = new Set<string>();
     let n = 0;
@@ -1292,14 +1336,14 @@ export default function App() {
       const jobs: { project: Project; path: string; unit: string }[] = [];
       for (const u of us) {
         const part = clips.slice(u.first, u.last + 1);
-        const path = await resolveTarget("", part[0].path, reserved);
+        const path = await resolveTarget("", part[0].path, reserved, !!agent);
         if (!path) break;
         reserved.add(path);
         jobs.push({ project: makeProject(part, path), path, unit: unitName(clips, u) });
       }
       if (!jobs.length) return "none";
       const longest = jobs.reduce((a, b) => (projectDuration(b.project) > projectDuration(a.project) ? b : a));
-      const choice = await chooseSpeed(longest.project, false, ctl);
+      const choice = await chooseSpeed(longest.project, !!agent, ctl);
       if (!choice) {
         setNotice(t("notice.notQueued"));
         return "cancelled";
@@ -1322,10 +1366,149 @@ export default function App() {
       return "done";
     } catch (e) {
       if (e instanceof EP.Cancelled) throw e;
-      setError(t("error.stoppedAfter", { count: n, error: String(e instanceof Error ? e.message : e) }));
+      const msg = String(e instanceof Error ? e.message : e);
+      setError(t("error.stoppedAfter", { count: n, error: msg }));
+      if (agent) agent.error = n ? `Stopped after adding ${n} job(s): ${msg}` : msg;
       return n ? "done" : "failed";
     }
   };
+
+  // ───────── AI 에이전트 (MCP) ─────────
+  /**
+   * 에이전트의 도구 호출 하나를 처리한다 (도구 목록과 설명: src-tauri/src/mcp.rs).
+   * 메뉴 명령처럼 매 렌더마다 바꿔 늘 지금 상태로 처리한다. 화면에서 하는 것과 같은 길을 쓰되 창은 띄우지 않는다
+   */
+  const mcpRef = useRef<(tool: string, args: M.Args) => Promise<unknown>>(async () => undefined);
+  mcpRef.current = async (tool, args) => {
+    const summary = () => M.queueSummary(runner.queue, runner.isPaused, Date.now());
+    switch (tool) {
+      case "get_status":
+        return {
+          app: { name: "Dadumi", version: await getVersion() },
+          project: {
+            name: projectLabel || null,
+            file: projectPath,
+            unsaved: dirty,
+            mode,
+            clips: clips.length,
+            music: music.length,
+            lengthSec: Math.round(videoTotal * 10) / 10,
+            problems: issues.errors,
+            warnings: issues.warnings,
+            missingFiles: [...missing],
+            readingFiles: busy,
+          },
+          encoding: { ...summary(), adding: !!enqueueing.current },
+          message: { error, notice },
+        };
+      case "get_project":
+        return { file: projectPath, unsaved: dirty, project: JSON.parse(currentJson) };
+      case "set_project": {
+        // 빠진 칸은 지금 값을 그대로 둔다 (설정은 준 키만 바꾼다)
+        const raw = M.optObject(args, "project");
+        if (!raw) throw new M.McpError("project is required.");
+        const { doc, failed } = await readDoc(JSON.stringify({ app: "Dadumi", version: 1, ...raw }));
+        const has = (k: string) => raw[k] !== undefined;
+        const next = { clips: has("clips") ? doc.clips : clips, music: has("music") ? doc.music : music };
+        seedColors(doc);
+        editDoc(() => next);
+        const patched = M.optObject(raw, "settings");
+        if (patched) setSettings((st) => M.patchSettings(st, patched).settings);
+        if (has("mode")) setOutputMode(doc.mode);
+        if (has("name")) setProjectName(doc.name);
+        setError(failed.length ? t("project.skipped", { files: failed.map(E.basename).join(", ") }) : null);
+        return {
+          file: projectPath,
+          clips: next.clips.length,
+          music: next.music.length,
+          lengthSec: Math.round(E.timeline(next.clips).total * 10) / 10,
+          skipped: failed,
+          ...(patched ? { rejectedSettings: M.patchSettings(settings, patched).rejected } : {}),
+        };
+      }
+      case "open_project": {
+        const p = M.absPath(args, "path");
+        // 화면의 "그래도 열까요?" 대신: 저장하지 않은 변경이 있으면 버려도 된다고 할 때만 연다
+        if (dirty && (clips.length || projectPath) && !M.optBool(args, "discard_unsaved"))
+          throw new M.McpError("The current project has unsaved changes. Save them with save_project, or pass discard_unsaved: true.");
+        const r = await openPath(p, true);
+        return { file: p, skipped: r?.failed ?? [] };
+      }
+      case "add_files": {
+        const paths = M.absPaths(args, "paths");
+        const already = paths.filter((p) => VIDEO_EXT.test(p) && clips.some((c) => c.path === p));
+        const r = await addPaths(paths.filter((p) => !already.includes(p)));
+        return {
+          added: r.added,
+          alreadyOnTimeline: already,
+          failed: r.failed,
+          ignored: r.ignored.map((file) => ({ file, reason: "Not a video or audio file Dadumi can use." })),
+        };
+      }
+      case "save_project": {
+        const given = M.optAbsPath(args, "path");
+        const p = given ? withProjectExt(given) : projectPath;
+        if (!p) throw new M.McpError("This project has never been saved. Pass a path.");
+        await writeProjectTo(p);
+        return { file: p };
+      }
+      case "update_settings": {
+        const patch = M.optObject(args, "settings") ?? {};
+        const name = M.optString(args, "name");
+        const m = args.mode;
+        if (m !== undefined && m !== "join" && m !== "each") throw new M.McpError('mode must be "join" or "each".');
+        const r = M.patchSettings(settings, patch);
+        setSettings(r.settings);
+        if (name !== undefined) setProjectName(name);
+        if (m) setOutputMode(m);
+        return { settings: r.settings, rejected: r.rejected, name: name ?? (projectLabel || null), mode: m ?? outputMode };
+      }
+      case "enqueue": {
+        const before = new Set(runner.queue.map((j) => j.id));
+        const agent: AgentRun = {};
+        const r = await enqueue(agent);
+        if (r === "cancelled") throw new M.McpError("Adding to the queue was cancelled in the app.");
+        if (r !== "done") throw new M.McpError(agent.error || "Nothing was added to the queue.");
+        const added = M.queueView(runner.queue, runner.isPaused, Date.now()).jobs.filter((j) => !before.has(j.id));
+        return { added, paused: runner.isPaused, ...(agent.error ? { warning: agent.error } : {}) };
+      }
+      case "get_queue":
+        return M.queueView(runner.queue, runner.isPaused, Date.now());
+      case "start_encoding":
+        if (!runner.queue.some((j) => j.status === "queued" || j.status === "running"))
+          throw new M.McpError("Nothing is waiting in the queue. Use enqueue first.");
+        await runner.setPaused(false);
+        return summary();
+      case "pause_encoding":
+        await runner.setPaused(true);
+        return summary();
+      case "cancel_job": {
+        const id = M.optString(args, "id");
+        if (!id) throw new M.McpError("id is required.");
+        const j = runner.queue.find((x) => x.id === id);
+        if (!j) throw new M.McpError(`No job with id ${id}.`);
+        if (j.status !== "queued" && j.status !== "running") throw new M.McpError(`That job is already ${j.status}.`);
+        await runner.cancel(id);
+        return summary();
+      }
+    }
+    throw new M.McpError(`Unknown tool: ${tool}`);
+  };
+  useEffect(() => {
+    const un = listen<M.McpCall>("mcp-call", async (e) => {
+      const { id, tool, args } = e.payload;
+      try {
+        // 막 켜진 앱이면 지난 상태 복원(자동 보관·받은 파일)이 끝난 뒤에 처리한다
+        for (let i = 0; i < 100 && !restored.current; i++) await new Promise((r) => setTimeout(r, 100));
+        const value = await mcpRef.current(tool, args ?? {});
+        await invoke("mcp_reply", { id, ok: true, value: value ?? null });
+      } catch (err) {
+        await invoke("mcp_reply", { id, ok: false, error: String(err instanceof Error ? err.message : err) });
+      }
+    });
+    void un.then(() => invoke("mcp_ready"));
+    return () => void un.then((f) => f());
+  }, []);
 
   // ───────── 완료 알림 ─────────
   const prevStatus = useRef(new Map<string, string>());
