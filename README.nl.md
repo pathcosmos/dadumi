@@ -215,6 +215,7 @@ Ondersteunde formaten: video `mp4 mov m4v mkv avi mts m2ts`, muziek `mp3 wav m4a
    - Dadumi gebruikt geen Volledige schijftoegang, Foto's, camera, microfoon of schermopname.
    - Start de eerste taak vanaf een SD-kaart of NAS met het scherm ontgrendeld; op een vergrendeld scherm kan niemand de toestemmingsvraag beantwoorden.
 4. **Meldingen bij voltooiing** zet je aan en uit in macOS bij Systeeminstellingen > Berichtgeving > Dadumi.
+5. **Updates**: als er een nieuwe versie is, meldt Dadumi dat bij het starten. Klik op **Werk nu bij**: Dadumi downloadt de update, vervangt zichzelf en start opnieuw (je bewerking en de wachtrij blijven behouden). Tijdens het encoderen kun je updaten zodra dat klaar is. Je kunt ook zelf kijken via **Dadumi > Zoek naar updates…**. Versie 0.1.2 en ouder hebben dit niet; vervang die één keer met de dmg.
 
 ## Bouwen
 
@@ -281,6 +282,12 @@ APPLE_SIGNING_IDENTITY=<SHA-1> pnpm build:release
 
 De app en de meegeleverde ffmpeg worden ondertekend met de hardened runtime en een beveiligde tijdstempel (beide vereist voor notarisatie), en het notarisatieprofiel wordt gecontroleerd voordat de build begint. Als de controles slagen, wordt de dmg ondertekend, ter notarisatie ingediend (meestal een paar minuten), gestapled en met Gatekeeper gecontroleerd op "Notarized Developer ID". Als Apple hem afwijst, toont het script het logboek van Apple en stopt het. Gebruik `--notary-profile` voor een andere profielnaam, of `--no-notarize` om alleen de ondertekening te testen.
 Distribueer geen app die met `pnpm build:app` is gebouwd (lokale ontwikkeling, GPL).
+
+**Bestanden voor automatische updates**: bij notarisatie maakt het script ook `Dadumi_<versie>_aarch64.app.tar.gz`, `.sig` en `latest.json` in `release/bundle/updater/` (de app wordt apart genotariseerd en geniet, daarna verpakt en ondertekend). Geïnstalleerde kopieën lezen `latest.json` uit de nieuwste GitHub-release, dus upload deze drie bestanden samen met de dmg naar de release. De sleutel voor het ondertekenen van updates staat los van Apple-certificaten: maak hem één keer aan (hieronder) en zet de inhoud van het `.pub`-bestand in `plugins.updater.pubkey` in `tauri.conf.json`. **Raak je de sleutel kwijt, dan kun je geïnstalleerde kopieën geen updates meer sturen**, dus maak een back-up. Sleutelpad: `--updater-key`; wachtwoord: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` of het sleutelhangerobject `dadumi-updater`; zonder deze bestanden: `--no-updater` ([docs/distribution.md](docs/distribution.md), sectie 10, in het Koreaans).
+
+```bash
+pnpm tauri signer generate -w ~/.tauri/dadumi-updater.key
+```
 
 De LGPL-build heeft geen x264 of x265, dus de modus "Software 2-pass" is verborgen. De standaardmodus (hardware-HEVC met automatische kwaliteit) wordt daar niet door beïnvloed.
 

@@ -117,5 +117,28 @@
     "queue": "Antrean Enkode",
     "waiting_other": "{{count}} menunggu",
     "waitingTitle": "Tekan 'Mulai Enkode' untuk memulai"
+  },
+  "update": {
+    "title": "Pembaruan",
+    "checking": "Memeriksa versi baru…",
+    "upToDate": "Anda memakai versi terbaru ({{version}})",
+    "available": "Versi baru tersedia: {{version}}",
+    "checkFailed": "Tidak dapat memeriksa pembaruan",
+    "failed": "Tidak dapat memperbarui",
+    "versions": "Saat ini {{current}} → baru {{next}}",
+    "restartNote": "Dadumi dimulai ulang setelah instalasi. Yang sedang Anda edit dan antrean dibuka kembali seperti semula.",
+    "busy": "Anda dapat memperbarui setelah enkode selesai.",
+    "install": "Perbarui Sekarang",
+    "later": "Nanti",
+    "skip": "Lewati Versi Ini",
+    "downloading": "Mengunduh… {{progress}}",
+    "restarting": "Terinstal. Memulai ulang…",
+    "problem": {
+      "readOnly": "Dadumi berjalan langsung dari image disk (dmg) sehingga tidak dapat diganti. Pindahkan Dadumi ke folder Aplikasi, lalu coba lagi.",
+      "permission": "Anda tidak punya izin menulis ke folder tempat Dadumi berada. Coba lagi dari akun administrator, atau unduh versi baru dari halaman unduhan."
+    },
+    "openPage": "Buka Halaman Unduhan",
+    "retry": "Coba Lagi",
+    "close": "Tutup"
   }
 }

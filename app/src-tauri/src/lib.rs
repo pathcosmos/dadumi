@@ -1305,6 +1305,7 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
         true,
         &[
             &P::about(h, Some(&t("menu.app.about")), Some(AboutMetadata { name: Some("Dadumi".into()), ..Default::default() }))?,
+            &item("check-update", "menu.app.checkUpdate", None)?,
             &sep()?,
             &P::services(h, Some(&t("menu.app.services")))?,
             &sep()?,
@@ -2024,6 +2025,10 @@ pub fn run() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
+        // 새 릴리스 감지·설치 (tauri.conf.json plugins.updater: GitHub 최신 릴리스의 latest.json, 서명 공개 키)
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        // 업데이트를 설치한 뒤 다시 실행
+        .plugin(tauri_plugin_process::init())
         .manage(Running::default())
         .manage(Parts::default())
         .manage(AllowExit::default())

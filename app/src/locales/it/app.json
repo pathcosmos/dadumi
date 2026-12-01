@@ -135,5 +135,28 @@
     "waiting_many": "{{count}} in attesa",
     "waiting_other": "{{count}} in attesa",
     "waitingTitle": "Premi \"Avvia codifica\" per iniziare"
+  },
+  "update": {
+    "title": "Aggiornamento",
+    "checking": "Ricerca di una nuova versione…",
+    "upToDate": "Hai la versione più recente ({{version}})",
+    "available": "Nuova versione disponibile: {{version}}",
+    "checkFailed": "Impossibile cercare aggiornamenti",
+    "failed": "Impossibile aggiornare",
+    "versions": "Attuale {{current}} → nuova {{next}}",
+    "restartNote": "Dadumi si riavvia dopo l'installazione. Il lavoro in corso e la coda si riaprono come erano.",
+    "busy": "Potrai aggiornare al termine della codifica.",
+    "install": "Aggiorna ora",
+    "later": "Più tardi",
+    "skip": "Salta questa versione",
+    "downloading": "Download in corso… {{progress}}",
+    "restarting": "Installata. Riavvio…",
+    "problem": {
+      "readOnly": "Dadumi è in esecuzione direttamente dall'immagine disco (dmg) e non può essere sostituito. Sposta Dadumi nella cartella Applicazioni e riprova.",
+      "permission": "Non hai il permesso di scrivere nella cartella in cui si trova Dadumi. Riprova da un account amministratore oppure scarica la nuova versione dalla pagina di download."
+    },
+    "openPage": "Apri pagina di download",
+    "retry": "Riprova",
+    "close": "Chiudi"
   }
 }

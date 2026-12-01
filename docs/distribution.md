@@ -127,3 +127,29 @@
 - **업데이트**: 배포 앱의 지정 요구 사항은 `identifier "com.pathcosmos.dadumi" and anchor apple generic and … certificate leaf[subject.OU] = R4DW6S5WZ7` [확인] → 같은 팀으로 서명하는 한 허용이 유지된다. 개발 빌드(Apple Development·임시 서명)는 같은 번들 ID라 이 Mac에서 번갈아 실행하면 다시 물을 수 있다.
 - **새 Mac·새 사용자 계정에서 확인할 것** [미확인]: 다운로드·문서 폴더에서 고른 파일을 ffprobe가 읽을 때 묻는지, SD·NAS 허용 창이 언제 어떤 이름으로 뜨는지(이유 문구가 보이는지), 거부 뒤 "설정 열기" 버튼, 첫 알림, dmg에서 바로 실행.
 
+
+## 10. 자동 업데이트 (2026-12-01)
+
+설치된 앱이 새 릴리스를 스스로 감지해 내려받고, 앱을 바꾼 뒤 다시 시작한다. Tauri 공식 플러그인 `tauri-plugin-updater`·`tauri-plugin-process`.
+
+**동작**
+- 켤 때(8초 뒤) 한 번, 켜 둔 동안 12시간마다 `https://github.com/pathcosmos/dadumi/releases/latest/download/latest.json`을 확인한다. 개발 실행(`pnpm tauri dev`)에서는 자동 확인을 하지 않는다. **Dadumi > 업데이트 확인…** 메뉴는 결과(최신·실패 포함)를 늘 보여 준다.
+- 새 버전이면 업데이트 창: 지금 버전 → 새 버전, 그 언어의 릴리스 노트(요약·바뀐 점), **지금 업데이트 / 나중에 / 이 버전 건너뛰기**. 건너뛴 버전은 자동 확인에서 다시 묻지 않는다(메뉴로 확인하면 다시 보인다).
+- 인코딩 중이거나 큐에 넣는 중이면 설치 버튼을 막는다(다시 시작하면 작업이 끊김). 다시 시작한 뒤에는 자동 보관된 프로젝트와 큐가 그대로 열린다.
+- 실패하면 원문 오류와 **다운로드 페이지 열기 / 다시 시도**. dmg 안에서 바로 실행 중(읽기 전용)이거나 앱 폴더에 쓸 권한이 없으면 고치는 방법을 안내한다. 관리자 권한이 필요한 위치면 플러그인이 macOS 관리자 암호 창을 띄운다.
+- 지원하지 않는 것: 0.1.2 이하에는 이 기능이 없어, 이 기능이 들어간 첫 버전은 dmg로 한 번 직접 설치해야 한다.
+
+**보안**
+- 업데이트 파일(`.app.tar.gz`)은 Tauri 업데이트 키(minisign, Apple 인증서와 별개)로 서명하고, 앱에 넣은 공개 키(`tauri.conf.json` `plugins.updater.pubkey`)로 검증한다. 검증에 실패하면 설치하지 않는다 [확인: 바꾼 파일은 "The signature verification failed"로 거절].
+- `requireSignedVersion: true`: 서명에 버전을 넣어(`tauri signer sign --app-version`), `latest.json`의 버전과 다르면 거절한다. 옛 릴리스 파일을 새 버전인 것처럼 내놓는 되돌리기를 막는다.
+- 업데이트로 받은 앱도 Developer ID 서명·공증·staple 상태여서, 같은 팀 ID로 서명하는 한 파일·폴더 허용이 유지된다(9절).
+- **키를 잃으면 설치된 앱에 업데이트를 보낼 수 없다** (다시 dmg로 설치하게 해야 함). 비공개 키 `~/.tauri/dadumi-updater.key`와 암호를 따로 백업한다.
+
+**릴리스 만들기** (`pnpm build:release`, Developer ID일 때)
+1. 빌드 전에 업데이트 키와 암호로 시험 서명을 해서, 그 키가 앱의 공개 키와 짝인지 확인한다(짝이 아니면 몇 분 빌드하기 전에 멈춤).
+2. dmg 공증(지금과 같음) → 앱을 따로 zip으로 공증하고 앱에 staple → `Dadumi_<버전>_aarch64.app.tar.gz`(맨 위에 `Dadumi.app`) → 서명(`.sig`) → `latest.json`. 공증 제출이 두 번이 된다.
+3. `latest.json`의 `notes`는 영어, `notes_i18n`은 `docs/release-notes/v<버전>.md`에서 언어마다 요약과 바뀐 점(설치·요구 사항 앞까지)을 뽑은 것. 앱은 `Update.rawJson`에서 지금 언어 → (번체면 간체) → 영어 순으로 고른다.
+4. 결과는 `release/bundle/updater/`. dmg·`.sha256`과 함께 릴리스에 올린다(스크립트가 `gh release create` 명령을 출력). 최신(Latest) 릴리스여야 `releases/latest/download/latest.json`이 그 파일을 가리킨다. 프리릴리스로 올리면 업데이트되지 않는다.
+5. 키 암호: `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` → 키체인 항목 `dadumi-updater`(`security add-generic-password -s dadumi-updater -a dadumi -w`) → 물어봄. 업데이트 파일을 빼려면 `--no-updater`(설치된 앱은 그 버전을 받지 못함).
+
+**시험 (2026-12-01)**: 업데이트 주소를 로컬 서버로 바꾼 디버그 빌드(0.1.1)를 실행 → 8초 뒤 업데이트 창이 한국어 노트와 함께 뜸 → **지금 업데이트** → 앱 묶음이 0.1.2로 바뀌고 서명 검증 통과, 같은 경로에서 다시 실행됨 [확인]. 내용을 바꾼 tar.gz는 서명 검증 실패로 거절되고 앱은 그대로 [확인]. 공증된 실제 릴리스로 하는 첫 업데이트는 [미확인].

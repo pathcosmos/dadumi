@@ -15,6 +15,13 @@
    공증 계정은 키체인에 저장한 프로필을 쓴다 (기본 이름 dadumi, --notary-profile 또는 DADUMI_NOTARY_PROFILE로 바꿈).
    한 번만:  xcrun notarytool store-credentials dadumi --apple-id <Apple ID> --team-id <팀 ID>   (앱 암호를 물어봄)
 
+6) 공증까지 하면 자동 업데이트용 파일도 만든다 (release/bundle/updater/):
+   앱을 따로 공증해 결과를 붙이고(stapler) → Dadumi_<버전>_aarch64.app.tar.gz → Tauri 업데이트 키로 서명(.sig) → latest.json.
+   설치된 앱은 GitHub 최신 릴리스의 latest.json을 보고 새 버전을 받는다 (tauri.conf.json plugins.updater).
+   업데이트 키(Apple 인증서와 별개): 기본 ~/.tauri/dadumi-updater.key (--updater-key 또는 DADUMI_UPDATER_KEY로 바꿈).
+   키 암호: TAURI_SIGNING_PRIVATE_KEY_PASSWORD → 키체인 항목 dadumi-updater → 없으면 물어봄.
+   릴리스 노트(docs/release-notes/v<버전>.md)의 언어별 요약·바뀐 점을 latest.json에 넣어 앱의 업데이트 창에 보여 준다.
+
 서명:
 - 인증서 없음: tauri.conf.json의 signingIdentity "-"(임시 서명)로 번들 전체를 서명. 받은 사람은 처음 한 번 "그래도 열기"가 필요.
 - APPLE_SIGNING_IDENTITY=<Developer ID Application 인증서의 SHA-1 또는 이름>: Tauri(앱)와 bundle-ffmpeg.py(ffmpeg)가 그 인증서로,
@@ -31,6 +38,16 @@ BUNDLE = os.path.join(TARGET, "release", "bundle")
 REPO = "pathcosmos/dadumi"
 FFMPEG_TAG = "ffmpeg-9.0.2-1"
 MIN_MACOS = (13, 0)
+NOTES_DIR = os.path.join(os.path.dirname(ROOT), "docs", "release-notes")
+UPDATER_DIR = os.path.join(BUNDLE, "updater")
+UPDATER_PLATFORM = "darwin-aarch64"
+DEFAULT_UPDATER_KEY = os.path.expanduser("~/.tauri/dadumi-updater.key")
+# 릴리스 노트의 언어 이름(## 제목, <summary>) → 앱 언어 코드 (src/i18n/index.ts의 LANGUAGES와 같다)
+NOTE_LANGS = {
+    "English": "en", "한국어": "ko", "日本語": "ja", "简体中文": "zh-Hans", "繁體中文": "zh-Hant", "Español": "es",
+    "Français": "fr", "Deutsch": "de", "Português (Brasil)": "pt-BR", "Italiano": "it", "Русский": "ru", "Polski": "pl",
+    "Nederlands": "nl", "Tiếng Việt": "vi", "ไทย": "th", "Bahasa Indonesia": "id",
+}
 
 
 def run(*a, **kw):
@@ -116,6 +133,146 @@ def notarize(dmg, identity, profile):
     return res.get("id")
 
 
+# ───────── 자동 업데이트 파일 ─────────
+
+def updater_pubkey():
+    """tauri.conf.json의 업데이트 공개 키 (없으면 None)"""
+    conf = json.load(open(os.path.join(TAURI, "tauri.conf.json")))
+    return (conf.get("plugins", {}).get("updater", {}) or {}).get("pubkey") or None
+
+
+def minisign_key_id(b64_text):
+    """minisign 공개 키·서명(Tauri는 전체를 base64로 한 번 더 감싼다)의 키 ID (8바이트 hex)"""
+    import base64
+    lines = base64.b64decode(b64_text).decode().splitlines()
+    return base64.b64decode(lines[1])[2:10].hex().upper()
+
+
+def updater_password():
+    """업데이트 키 암호: 환경변수 → 키체인(dadumi-updater) → 물어봄. 빈 문자열이면 암호 없는 키"""
+    pw = os.environ.get("TAURI_SIGNING_PRIVATE_KEY_PASSWORD")
+    if pw is not None:
+        return pw
+    r = subprocess.run(["security", "find-generic-password", "-s", "dadumi-updater", "-w"], capture_output=True, text=True)
+    if r.returncode == 0:
+        return r.stdout.rstrip("\n")
+    import getpass
+    return getpass.getpass("업데이트 키 암호: ")
+
+
+def sign_update(path, key, password, version):
+    """Tauri 업데이트 키로 서명 → path.sig. 서명에 버전을 넣는다 (requireSignedVersion)"""
+    env = dict(os.environ, TAURI_SIGNING_PRIVATE_KEY_PASSWORD=password)
+    env.pop("TAURI_SIGNING_PRIVATE_KEY", None)
+    r = subprocess.run(["pnpm", "tauri", "signer", "sign", "-f", key, "--app-version", version, path],
+                       cwd=ROOT, env=env, capture_output=True, text=True)
+    sig = path + ".sig"
+    if r.returncode != 0 or not os.path.isfile(sig):
+        sys.exit(f"업데이트 서명 실패 (키 {key}, 암호 확인):\n{r.stdout}{r.stderr}")
+    return open(sig).read().strip()
+
+
+def check_updater_key(key, password, pubkey):
+    """빌드 전에: 키·암호로 서명이 되는지, 그 키가 앱에 넣은 공개 키와 짝인지"""
+    with tempfile.TemporaryDirectory() as tmp:
+        probe = os.path.join(tmp, "probe")
+        open(probe, "w").write("dadumi")
+        sig = sign_update(probe, key, password, "0.0.0")
+    if minisign_key_id(sig) != minisign_key_id(pubkey):
+        sys.exit(f"업데이트 키({minisign_key_id(sig)})가 tauri.conf.json의 공개 키({minisign_key_id(pubkey)})와 짝이 아닙니다.\n"
+                 "이 키로 서명한 업데이트는 설치된 앱이 거절합니다")
+
+
+def notarize_app(app, identity, profile):
+    """업데이트로 받는 앱은 dmg 없이 설치되므로 앱 자체를 공증하고 결과를 붙인다"""
+    with tempfile.TemporaryDirectory() as tmp:
+        z = os.path.join(tmp, "Dadumi.zip")
+        run("ditto", "-c", "-k", "--keepParent", app, z)
+        print(f"앱 공증 제출 중 ({identity})", flush=True)
+        r = subprocess.run(["xcrun", "notarytool", "submit", z, "--keychain-profile", profile, "--wait", "--output-format", "json"],
+                           capture_output=True, text=True)
+    try:
+        res = json.loads(r.stdout)
+    except ValueError:
+        sys.exit(f"앱 공증 제출 실패:\n{r.stdout}{r.stderr}")
+    if res.get("status") != "Accepted":
+        log = out("xcrun", "notarytool", "log", res.get("id", ""), "--keychain-profile", profile)
+        sys.exit(f"앱 공증 거절 ({res.get('status')}): {res.get('message')}\n{log}")
+    run("xcrun", "stapler", "staple", app)
+    run("xcrun", "stapler", "validate", app)
+    return res.get("id")
+
+
+def release_notes(version):
+    """docs/release-notes/v<버전>.md → {언어 코드: 한 줄 요약 + 바뀐 점}. 설치·요구 사항 부분은 뺀다"""
+    path = os.path.join(NOTES_DIR, f"v{version}.md")
+    if not os.path.isfile(path):
+        return {}
+    notes, lang, buf = {}, None, []
+
+    def flush():
+        if lang:
+            keep, heads = [], 0
+            for l in buf:
+                # 굵은 글씨만 있는 줄이 소제목(바뀐 점 → 설치 → …): 두 번째 소제목(설치)부터는 넣지 않는다
+                if re.fullmatch(r"\*\*[^*]+\*\*", l.strip()):
+                    heads += 1
+                    if heads >= 2:
+                        break
+                keep.append(l)
+            text = "\n".join(keep).strip()
+            if text:
+                notes[lang] = text
+
+    for l in open(path, encoding="utf-8").read().splitlines():
+        m = re.fullmatch(r"## (.+)", l.strip()) or re.fullmatch(r"<summary><b>(.+)</b></summary>", l.strip())
+        if m or l.strip() in ("</details>", "---"):
+            flush()
+            lang, buf = (NOTE_LANGS.get(m.group(1).strip()) if m else None), []
+        elif lang:
+            buf.append(l)
+    flush()
+    return notes
+
+
+def updater_files(app, version, key, password, pubkey):
+    """업데이트용 tar.gz·.sig·latest.json을 UPDATER_DIR에 만든다"""
+    import datetime, tarfile
+    shutil.rmtree(UPDATER_DIR, ignore_errors=True)
+    os.makedirs(UPDATER_DIR)
+    name = f"Dadumi_{version}_aarch64.app.tar.gz"
+    tgz = os.path.join(UPDATER_DIR, name)
+
+    def clean(ti):
+        ti.uid = ti.gid = 0
+        ti.uname = ti.gname = ""
+        return ti
+
+    # 맨 위에 Dadumi.app 하나 (업데이터가 첫 경로 요소를 떼고 앱 자리에 푼다)
+    with tarfile.open(tgz, "w:gz", format=tarfile.PAX_FORMAT) as t:
+        t.add(app, arcname="Dadumi.app", filter=clean)
+    sig = sign_update(tgz, key, password, version)
+    if minisign_key_id(sig) != minisign_key_id(pubkey):
+        sys.exit("업데이트 서명 키가 앱의 공개 키와 다릅니다")
+    notes = release_notes(version)
+    if not notes:
+        print(f"주의: {NOTES_DIR}/v{version}.md 가 없어 업데이트 창에 바뀐 점이 나오지 않습니다")
+    elif len(notes) != len(NOTE_LANGS):
+        print(f"주의: 릴리스 노트에서 {len(notes)}개 언어만 찾았습니다: {sorted(notes)}")
+    manifest = {
+        "version": version,
+        "notes": notes.get("en", ""),
+        "notes_i18n": notes,
+        "pub_date": datetime.datetime.now(datetime.timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z"),
+        "platforms": {UPDATER_PLATFORM: {"signature": sig, "url": f"https://github.com/{REPO}/releases/download/v{version}/{name}"}},
+    }
+    latest = os.path.join(UPDATER_DIR, "latest.json")
+    with open(latest, "w", encoding="utf-8") as f:
+        json.dump(manifest, f, ensure_ascii=False, indent=2)
+        f.write("\n")
+    return [tgz, tgz + ".sig", latest]
+
+
 def minos(path):
     m = re.search(r"minos (\d+)\.(\d+)", out("vtool", "-show-build", path))
     return (int(m.group(1)), int(m.group(2))) if m else None
@@ -171,6 +328,9 @@ def main():
     ap.add_argument("--notary-profile", default=os.environ.get("DADUMI_NOTARY_PROFILE", "dadumi"),
                     help="notarytool store-credentials로 저장한 키체인 프로필 이름 (기본 dadumi)")
     ap.add_argument("--no-notarize", action="store_true", help="Developer ID여도 공증하지 않음 (서명만 시험할 때)")
+    ap.add_argument("--updater-key", default=os.environ.get("DADUMI_UPDATER_KEY", DEFAULT_UPDATER_KEY),
+                    help=f"자동 업데이트 서명 키 파일 (기본 {DEFAULT_UPDATER_KEY})")
+    ap.add_argument("--no-updater", action="store_true", help="자동 업데이트 파일을 만들지 않음")
     a = ap.parse_args()
 
     identity = identity_line()
@@ -182,6 +342,19 @@ def main():
     if notarizing and not notary_ready(a.notary_profile):
         sys.exit(f"키체인에 공증 프로필 '{a.notary_profile}'이 없습니다. 한 번만 실행하세요 (앱 암호를 물어봄):\n"
                  f"  xcrun notarytool store-credentials {a.notary_profile} --apple-id <Apple ID> --team-id <팀 ID>")
+
+    # 자동 업데이트 파일은 공증한 빌드에서만 만든다 (임시 서명 앱으로 바꾸면 Gatekeeper·권한 허용이 깨진다)
+    updating = notarizing and not a.no_updater
+    pubkey = updater_pubkey()
+    if updating:
+        if not pubkey:
+            sys.exit("tauri.conf.json에 plugins.updater.pubkey가 없습니다")
+        if not os.path.isfile(a.updater_key):
+            sys.exit(f"업데이트 서명 키가 없습니다: {a.updater_key}\n"
+                     f"  처음 한 번: pnpm tauri signer generate -w {DEFAULT_UPDATER_KEY}  (그다음 .pub 내용을 tauri.conf.json pubkey에)\n"
+                     "  업데이트 파일 없이 만들려면 --no-updater")
+        password = updater_password()
+        check_updater_key(a.updater_key, password, pubkey)
 
     with tempfile.TemporaryDirectory() as tmp:
         prebuilt = os.path.abspath(a.prebuilt) if a.prebuilt else fetch_prebuilt(tmp)
@@ -201,6 +374,13 @@ def main():
     dmg = max(dmgs, key=os.path.getmtime)
     submission = notarize(dmg, identity, a.notary_profile) if notarizing else None
     digest = hashlib.sha256(open(dmg, "rb").read()).hexdigest()
+    with open(dmg + ".sha256", "w") as f:
+        f.write(f"{digest}  {os.path.basename(dmg)}\n")
+    extra = []
+    if updating:
+        version = info.get("CFBundleShortVersionString")
+        app_submission = notarize_app(app, identity, a.notary_profile)
+        extra = updater_files(app, version, a.updater_key, password, pubkey)
     print()
     print(f"✓ Dadumi {info.get('CFBundleShortVersionString')} ({info.get('CFBundleVersion')}), 서명: {identity or '임시(ad-hoc)'}")
     print(f"✓ {dmg}")
@@ -209,6 +389,18 @@ def main():
         print(f"✓ 공증 완료, dmg에 결과를 붙였습니다 (제출 ID {submission}). 받은 사람은 경고 없이 엽니다")
     elif devid:
         print("  공증하지 않았습니다 (--no-notarize). 이 dmg는 배포하지 마세요")
+    if extra:
+        print(f"✓ 자동 업데이트 파일 (앱 공증 제출 ID {app_submission}):")
+        for f in extra:
+            print(f"  {f}")
+        v = info.get("CFBundleShortVersionString")
+        print("  릴리스에 dmg와 함께 올리면 설치된 앱(이 기능이 들어간 버전부터)이 새 버전을 받습니다:")
+        print(f"  gh release create v{v} --title \"Dadumi {v}\" --notes-file docs/release-notes/v{v}.md \\\n"
+              f"    {dmg} {dmg}.sha256 {' '.join(extra)}")
+    elif notarizing and a.no_updater:
+        print("  자동 업데이트 파일은 만들지 않았습니다 (--no-updater). 설치된 앱은 이 버전을 받지 못합니다")
+    elif not notarizing:
+        print("  자동 업데이트 파일은 공증한 빌드(Developer ID)에서만 만듭니다")
     else:
         print("  공증 전이므로 받은 사람은 처음 한 번 시스템 설정 > 개인정보 보호 및 보안 > '그래도 열기'가 필요합니다")
 

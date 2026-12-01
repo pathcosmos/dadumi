@@ -117,5 +117,28 @@
     "queue": "Hàng đợi mã hóa",
     "waiting_other": "{{count}} đang chờ",
     "waitingTitle": "Bấm 'Bắt đầu mã hóa' để bắt đầu"
+  },
+  "update": {
+    "title": "Cập nhật",
+    "checking": "Đang kiểm tra phiên bản mới…",
+    "upToDate": "Bạn đang dùng phiên bản mới nhất ({{version}})",
+    "available": "Có phiên bản mới: {{version}}",
+    "checkFailed": "Không thể kiểm tra cập nhật",
+    "failed": "Không thể cập nhật",
+    "versions": "Hiện tại {{current}} → mới {{next}}",
+    "restartNote": "Dadumi sẽ khởi động lại sau khi cài đặt. Nội dung đang chỉnh sửa và hàng đợi sẽ được mở lại như cũ.",
+    "busy": "Bạn có thể cập nhật sau khi mã hóa xong.",
+    "install": "Cập nhật ngay",
+    "later": "Để sau",
+    "skip": "Bỏ qua phiên bản này",
+    "downloading": "Đang tải xuống… {{progress}}",
+    "restarting": "Đã cài đặt. Đang khởi động lại…",
+    "problem": {
+      "readOnly": "Dadumi đang chạy trực tiếp từ ảnh đĩa (dmg) nên không thể thay thế. Hãy di chuyển Dadumi vào thư mục Ứng dụng rồi thử lại.",
+      "permission": "Bạn không có quyền ghi vào thư mục chứa Dadumi. Hãy thử lại bằng tài khoản quản trị viên hoặc tải phiên bản mới từ trang tải xuống."
+    },
+    "openPage": "Mở trang tải xuống",
+    "retry": "Thử lại",
+    "close": "Đóng"
   }
 }

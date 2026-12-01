@@ -126,5 +126,28 @@
     "waiting_one": "{{count}} wacht",
     "waiting_other": "{{count}} wachten",
     "waitingTitle": "Klik op 'Start encoderen' om te beginnen"
+  },
+  "update": {
+    "title": "Update",
+    "checking": "Zoeken naar een nieuwe versie…",
+    "upToDate": "U hebt de nieuwste versie ({{version}})",
+    "available": "Nieuwe versie beschikbaar: {{version}}",
+    "checkFailed": "Kan niet zoeken naar updates",
+    "failed": "Kan niet updaten",
+    "versions": "Huidig {{current}} → nieuw {{next}}",
+    "restartNote": "Dadumi start opnieuw na de installatie. Uw bewerking en de wachtrij worden ongewijzigd heropend.",
+    "busy": "U kunt updaten zodra het encoderen klaar is.",
+    "install": "Werk nu bij",
+    "later": "Later",
+    "skip": "Sla deze versie over",
+    "downloading": "Downloaden… {{progress}}",
+    "restarting": "Geïnstalleerd. Opnieuw starten…",
+    "problem": {
+      "readOnly": "Dadumi draait rechtstreeks vanaf de schijfkopie (dmg) en kan niet worden vervangen. Verplaats Dadumi naar de map Apps en probeer het opnieuw.",
+      "permission": "U hebt geen schrijfrechten voor de map waarin Dadumi staat. Probeer het opnieuw met een beheerdersaccount of download de nieuwe versie van de downloadpagina."
+    },
+    "openPage": "Open downloadpagina",
+    "retry": "Probeer opnieuw",
+    "close": "Sluit"
   }
 }

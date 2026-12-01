@@ -135,5 +135,28 @@
     "waiting_many": "{{count}} en attente",
     "waiting_other": "{{count}} en attente",
     "waitingTitle": "Cliquez sur « Lancer l'encodage » pour commencer"
+  },
+  "update": {
+    "title": "Mise à jour",
+    "checking": "Recherche d'une nouvelle version…",
+    "upToDate": "Vous avez la dernière version ({{version}})",
+    "available": "Nouvelle version disponible : {{version}}",
+    "checkFailed": "Impossible de rechercher les mises à jour",
+    "failed": "Impossible de mettre à jour",
+    "versions": "Actuelle {{current}} → nouvelle {{next}}",
+    "restartNote": "Dadumi redémarre après l'installation. Votre travail en cours et la file d'attente se rouvrent tels quels.",
+    "busy": "Vous pourrez mettre à jour une fois l'encodage terminé.",
+    "install": "Mettre à jour maintenant",
+    "later": "Plus tard",
+    "skip": "Ignorer cette version",
+    "downloading": "Téléchargement… {{progress}}",
+    "restarting": "Installée. Redémarrage…",
+    "problem": {
+      "readOnly": "Dadumi s'exécute directement depuis l'image disque (dmg) et ne peut pas être remplacé. Déplacez Dadumi dans le dossier Applications, puis réessayez.",
+      "permission": "Vous n'avez pas l'autorisation d'écrire dans le dossier où se trouve Dadumi. Réessayez depuis un compte administrateur ou téléchargez la nouvelle version depuis la page de téléchargement."
+    },
+    "openPage": "Ouvrir la page de téléchargement",
+    "retry": "Réessayer",
+    "close": "Fermer"
   }
 }

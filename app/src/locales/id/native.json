@@ -2,6 +2,7 @@
   "menu": {
     "app": {
       "about": "Tentang Dadumi",
+      "checkUpdate": "Periksa Pembaruan…",
       "services": "Layanan",
       "hide": "Sembunyikan Dadumi",
       "hideOthers": "Sembunyikan Lainnya",

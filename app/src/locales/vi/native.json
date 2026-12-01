@@ -2,6 +2,7 @@
   "menu": {
     "app": {
       "about": "Giới thiệu về Dadumi",
+      "checkUpdate": "Kiểm tra cập nhật…",
       "services": "Dịch vụ",
       "hide": "Ẩn Dadumi",
       "hideOthers": "Ẩn các ứng dụng khác",

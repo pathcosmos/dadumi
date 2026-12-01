@@ -2,6 +2,7 @@
   "menu": {
     "app": {
       "about": "Sobre o Dadumi",
+      "checkUpdate": "Procurar Atualizações…",
       "services": "Serviços",
       "hide": "Ocultar Dadumi",
       "hideOthers": "Ocultar Outros",

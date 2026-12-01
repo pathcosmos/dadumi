@@ -2,6 +2,7 @@
   "menu": {
     "app": {
       "about": "Dadumiについて",
+      "checkUpdate": "アップデートを確認…",
       "services": "サービス",
       "hide": "Dadumiを非表示",
       "hideOthers": "ほかを非表示",
