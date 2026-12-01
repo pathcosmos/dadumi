@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Modal } from "./Modal";
 import { useTranslation } from "react-i18next";
 import { formatDuration } from "../core/eta";
 import type { OptionId, Plan, SpeedOption } from "../core/speedPlan";
@@ -20,8 +21,7 @@ export function SpeedPlanDialog({ plan, where, onPick, onCancel }: { plan: Plan;
   };
   const pick = plan.options.find((o) => o.id === sel)!;
   return (
-    <div className="modal-back" onMouseDown={onCancel}>
-      <div className="modal speed" role="dialog" aria-label={t("speedDialog.aria")} onMouseDown={(e) => e.stopPropagation()}>
+    <Modal className="speed" label={t("speedDialog.aria")} onDismiss={onCancel}>
         <div className="panel-head">
           <b>{t("speedDialog.title")}</b>
           <span className="small dim">{where}</span>
@@ -50,7 +50,6 @@ export function SpeedPlanDialog({ plan, where, onPick, onCancel }: { plan: Plan;
           <button onClick={onCancel}>{t("speedDialog.cancel")}</button>
           <button className="primary" onClick={() => onPick(pick)}>{t("speedDialog.add")}</button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

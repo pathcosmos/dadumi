@@ -1301,8 +1301,11 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
     use tauri::menu::{AboutMetadata, CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
     let t = |key: &str| tr(key, &[]);
     let item = |id: &str, key: &str, accel: Option<&str>| MenuItem::with_id(h, format!("dadumi-{id}"), t(key), true, accel);
-    // 단축키 안내를 이름 뒤에 붙인 항목 (실제 단축키는 편집기가 처리)
-    let hinted = |id: &str, key: &str, hint: &str| MenuItem::with_id(h, format!("dadumi-{id}"), format!("{}        {hint}", t(key)), true, None::<&str>);
+    // 편집기의 한 글자 단축키(B, I, O, Space, Esc …)를 쓰는 항목. 메뉴 단축키로 걸면 입력칸에서 글자를 칠 때도
+    // 메뉴가 키를 가로채므로(프로젝트 이름에 b를 치면 자르기) 단축키는 편집기가 처리하고, 메뉴에는 이름만 둔다.
+    // 예전처럼 이름 뒤에 "        B"를 붙이면 접근성 이름까지 바뀌어 AI 에이전트가 이름으로 메뉴를 찾지 못했다.
+    // 단축키는 도움말 › 키보드 단축키와 편집기 버튼의 도움말에 있다
+    let hinted = |id: &str, key: &str, _shortcut: &str| item(id, key, None);
     let sep = || P::separator(h);
 
     let app_menu = Submenu::with_items(
