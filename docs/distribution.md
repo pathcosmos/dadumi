@@ -112,8 +112,10 @@
 |---|---|---|---|---|
 | [v0.1.0](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.0) | 2026-11-30 | `54c5d50` (PR #10 브랜치 끝, 앱 코드는 main과 같음) | `Dadumi_0.1.0_aarch64.dmg` 23MB, sha256 `f671389d…c94c142` | Developer ID + 공증 |
 | [v0.1.1](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.1) | 2026-11-30 | 이 기록을 합친 main 커밋 (빌드는 `a18d647`, 앱 코드 같음) | `Dadumi_0.1.1_aarch64.dmg` 23MB, sha256 `d5f6790f…5df78305` | Developer ID + 공증 (제출 ID fcf1c71d-…), 격리 표시 복사본 Gatekeeper 통과 |
+| [v0.1.2](https://github.com/pathcosmos/dadumi/releases/tag/v0.1.2) | 2026-12-01 | 이 기록을 합친 main 커밋 (빌드는 `aa8e4c9`, 앱 코드 같음) | `Dadumi_0.1.2_aarch64.dmg` 24MB, sha256 `741fdb85…c49d717c` | Developer ID + 공증 (제출 ID 2ac4f1d1-…), 격리 표시 복사본 Gatekeeper 통과 |
 
 - v0.1.1: 처음 설치할 때의 권한 안내(PR #12).
+- v0.1.2: 미리보기·썸네일을 읽는 중 WebKit이 요청을 멈추면 앱이 꺼지던 문제(릴리스 빌드의 `panic = "abort"`, PR #20). `open`·이중 클릭으로 파일 받기, 경로만 적은 `.dadumi` 열기, AI 에이전트 안내(PR #21). 실행 파일이 5.3MB → 6.9MB (unwind 표).
 - 2026-11-30에 저장소를 공개로 바꿔, 로그인 없이 릴리스를 받을 수 있다 (확인: 최신 릴리스 페이지와 파일 내려받기).
 - 다른 Mac에서 설치·실행·인코딩까지 해 보는 것은 아직 [미확인].
 
