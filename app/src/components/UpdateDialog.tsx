@@ -91,3 +91,18 @@ export function UpdateDialog({
     </Modal>
   );
 }
+
+/** 켤 때 새 버전을 찾으면 오른쪽 위에 띄우는 알림. 작업을 막지 않고, 설치는 업데이트 메뉴(또는 자세히 보기)로 */
+export function UpdateNotice({ version, onOpen, onClose }: { version: string; onOpen: () => void; onClose: () => void }) {
+  const { t } = useTranslation("app");
+  return (
+    <div className="update-notice" role="status">
+      <div>
+        <b>{t("update.notice", { version })}</b>
+        <div className="small dim">{t("update.noticeHint")}</div>
+      </div>
+      <button onClick={onOpen}>{t("update.noticeOpen")}</button>
+      <button className="x" onClick={onClose} aria-label={t("update.close")}>×</button>
+    </div>
+  );
+}

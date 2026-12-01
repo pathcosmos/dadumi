@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Tentang Dadumi",
-      "checkUpdate": "Periksa Pembaruan…",
       "services": "Layanan",
       "hide": "Sembunyikan Dadumi",
       "hideOthers": "Sembunyikan Lainnya",
@@ -55,6 +54,12 @@
       "fullscreen": "Masuk Layar Penuh",
       "language": "Bahasa (Language)",
       "languageAuto": "Otomatis (Bahasa Sistem)"
+    },
+    "update": {
+      "title": "Pembaruan",
+      "install": "Instal Dadumi {{version}}…",
+      "check": "Periksa Pembaruan…",
+      "releasePage": "Buka Halaman Unduhan"
     },
     "window": {
       "title": "Jendela",

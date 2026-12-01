@@ -236,6 +236,9 @@ label.check.inline { padding: 0; }
 .update-progress progress { width: 100%; height: 6px; }
 .update-progress pre { margin: 0; white-space: pre-wrap; word-break: break-word; max-height: 120px; overflow: auto; }
 .modal.update .checkfoot > span { flex: 1; }
+.update-notice { position: fixed; top: 46px; left: 50%; transform: translateX(-50%); width: max-content; z-index: 50; max-width: min(420px, 90vw); display: flex; gap: 10px; align-items: center; padding: 10px 10px 10px 14px; background: #1d2027; border: 1px solid #4f84f5; border-radius: 10px; box-shadow: 0 8px 28px #0008; font-size: 12px; }
+.update-notice > div { flex: 1; display: grid; gap: 3px; }
+.update-notice button.x { padding: 2px 7px; }
 .transport { display: inline-flex; gap: 2px; align-items: center; }
 .transport button.icon { width: 30px; height: 26px; padding: 0; display: grid; place-items: center; }
 .transport button.icon svg { width: 14px; height: 14px; fill: currentColor; }

@@ -157,6 +157,9 @@
     },
     "openPage": "Apri pagina di download",
     "retry": "Riprova",
-    "close": "Chiudi"
+    "close": "Chiudi",
+    "notice": "È disponibile una nuova versione: Dadumi {{version}}",
+    "noticeHint": "Puoi installarla dal menu «Aggiornamento».",
+    "noticeOpen": "Dettagli"
   }
 }

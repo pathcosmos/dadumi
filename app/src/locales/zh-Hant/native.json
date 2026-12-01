@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "關於 Dadumi",
-      "checkUpdate": "檢查更新…",
       "services": "服務",
       "hide": "隱藏 Dadumi",
       "hideOthers": "隱藏其他",
@@ -55,6 +54,12 @@
       "fullscreen": "進入全螢幕",
       "language": "語言 (Language)",
       "languageAuto": "自動（系統語言）"
+    },
+    "update": {
+      "title": "更新",
+      "install": "安裝 Dadumi {{version}}…",
+      "check": "檢查更新…",
+      "releasePage": "開啟下載頁面"
     },
     "window": {
       "title": "視窗",

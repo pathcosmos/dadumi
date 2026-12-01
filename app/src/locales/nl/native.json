@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Over Dadumi",
-      "checkUpdate": "Zoek naar updates…",
       "services": "Voorzieningen",
       "hide": "Verberg Dadumi",
       "hideOthers": "Verberg andere",
@@ -55,6 +54,12 @@
       "fullscreen": "Schakel schermvullende weergave in",
       "language": "Taal (Language)",
       "languageAuto": "Automatisch (systeemtaal)"
+    },
+    "update": {
+      "title": "Update",
+      "install": "Dadumi {{version}} installeren…",
+      "check": "Zoek naar updates…",
+      "releasePage": "Open downloadpagina"
     },
     "window": {
       "title": "Venster",

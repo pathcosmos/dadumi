@@ -139,6 +139,9 @@
     },
     "openPage": "ダウンロードページを開く",
     "retry": "再試行",
-    "close": "閉じる"
+    "close": "閉じる",
+    "notice": "新しいバージョンが出ました: Dadumi {{version}}",
+    "noticeHint": "「アップデート」メニューからインストールできます。",
+    "noticeOpen": "詳細を見る"
   }
 }

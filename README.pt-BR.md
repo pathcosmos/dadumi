@@ -215,7 +215,7 @@ Formatos aceitos: vídeo `mp4 mov m4v mkv avi mts m2ts`, música `mp3 wav m4a aa
    - O Dadumi não usa Acesso Total ao Disco, Fotos, câmera, microfone nem gravação de tela.
    - Comece a primeira tarefa a partir de um cartão SD ou NAS com a tela desbloqueada; ninguém consegue responder ao pedido de permissão com a tela bloqueada.
 4. As **notificações de conclusão** são ativadas e desativadas em Ajustes do Sistema do macOS > Notificações > Dadumi.
-5. **Atualizações**: quando sai uma versão nova, o Dadumi avisa ao abrir. Clique em **Atualizar Agora** e ele baixa a atualização, se substitui e reinicia (o que você está editando e a fila são mantidos). Durante uma codificação, você pode atualizar quando ela terminar. Também dá para verificar em **Dadumi > Procurar Atualizações…**. As versões 0.1.2 e anteriores não têm esse recurso; substitua-as uma vez com o dmg.
+5. **Atualizações**: quando sai uma versão nova, o Dadumi mostra um aviso no canto superior direito ao abrir. As atualizações são instaladas pelo menu: em **Atualização > Procurar Atualizações…** (ou **Atualização > Instalar Dadumi 0.x…** quando uma versão nova já foi encontrada), clique em **Atualizar Agora** e ele baixa a atualização, se substitui e reinicia (o que você está editando e a fila são mantidos). Ele nunca baixa nem instala nada sozinho, e durante uma codificação você pode atualizar quando ela terminar. As versões 0.1.2 e anteriores não têm esse recurso; substitua-as uma vez com o dmg.
 
 ## Compilação
 

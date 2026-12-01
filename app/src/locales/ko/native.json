@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Dadumi 정보",
-      "checkUpdate": "업데이트 확인…",
       "services": "서비스",
       "hide": "Dadumi 가리기",
       "hideOthers": "기타 가리기",
@@ -55,6 +54,12 @@
       "fullscreen": "전체 화면",
       "language": "언어 (Language)",
       "languageAuto": "자동 (시스템 언어)"
+    },
+    "update": {
+      "title": "업데이트",
+      "install": "Dadumi {{version}} 설치…",
+      "check": "업데이트 확인…",
+      "releasePage": "다운로드 페이지 열기"
     },
     "window": {
       "title": "윈도우",

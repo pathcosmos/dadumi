@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Sobre o Dadumi",
-      "checkUpdate": "Procurar Atualizações…",
       "services": "Serviços",
       "hide": "Ocultar Dadumi",
       "hideOthers": "Ocultar Outros",
@@ -55,6 +54,12 @@
       "fullscreen": "Entrar em Tela Cheia",
       "language": "Idioma (Language)",
       "languageAuto": "Automático (Idioma do Sistema)"
+    },
+    "update": {
+      "title": "Atualização",
+      "install": "Instalar Dadumi {{version}}…",
+      "check": "Procurar Atualizações…",
+      "releasePage": "Abrir Página de Download"
     },
     "window": {
       "title": "Janela",

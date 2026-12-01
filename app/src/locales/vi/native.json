@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Giới thiệu về Dadumi",
-      "checkUpdate": "Kiểm tra cập nhật…",
       "services": "Dịch vụ",
       "hide": "Ẩn Dadumi",
       "hideOthers": "Ẩn các ứng dụng khác",
@@ -55,6 +54,12 @@
       "fullscreen": "Vào chế độ toàn màn hình",
       "language": "Ngôn ngữ (Language)",
       "languageAuto": "Tự động (ngôn ngữ hệ thống)"
+    },
+    "update": {
+      "title": "Cập nhật",
+      "install": "Cài đặt Dadumi {{version}}…",
+      "check": "Kiểm tra cập nhật…",
+      "releasePage": "Mở trang tải xuống"
     },
     "window": {
       "title": "Cửa sổ",

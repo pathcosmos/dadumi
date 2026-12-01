@@ -1329,7 +1329,6 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
         true,
         &[
             &P::about(h, Some(&t("menu.app.about")), Some(about_metadata()))?,
-            &item("check-update", "menu.app.checkUpdate", None)?,
             &sep()?,
             &P::services(h, Some(&t("menu.app.services")))?,
             &sep()?,
@@ -1417,6 +1416,21 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
     lang_items.extend(langs[1..].iter().map(|m| m as &dyn IsMenuItem<tauri::Wry>));
     let language = Submenu::with_items(h, t("menu.view.language"), true, &lang_items)?;
     let view = Submenu::with_items(h, t("menu.view.title"), true, &[&P::fullscreen(h, Some(&t("menu.view.fullscreen")))?, &sep()?, &language])?;
+    // 업데이트: 켤 때 새 버전을 찾았으면 맨 위에 "Dadumi X 설치…"를 둔다 (set_update_available)
+    let found = h.state::<UpdateFound>().0.lock().map(|g| g.clone()).unwrap_or(None);
+    let install = match &found {
+        Some(v) => Some(MenuItem::with_id(h, "dadumi-update-install", tr("menu.update.install", &[("version", v)]), true, None::<&str>)?),
+        None => None,
+    };
+    let (check, page, update_sep) = (item("check-update", "menu.update.check", None)?, item("release-page", "menu.update.releasePage", None)?, sep()?);
+    let mut update_items: Vec<&dyn IsMenuItem<tauri::Wry>> = Vec::new();
+    if let Some(i) = &install {
+        update_items.push(i);
+        update_items.push(&update_sep);
+    }
+    update_items.push(&check);
+    update_items.push(&page);
+    let update = Submenu::with_items(h, t("menu.update.title"), true, &update_items)?;
     let window = Submenu::with_items(
         h,
         t("menu.window.title"),
@@ -1429,7 +1443,7 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
         true,
         &[&item("shortcuts", "menu.help.shortcuts", Some("CmdOrCtrl+/"))?, &item("self-check", "menu.help.selfCheck", None)?],
     )?;
-    Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &window, &help])
+    Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &update, &window, &help])
 }
 
 // ───────── 언어 ─────────
@@ -1463,6 +1477,27 @@ fn set_language(app: AppHandle, pref: String) -> Result<i18n::LanguageInfo, Stri
     build_menu(&app, pref).and_then(|m| app.set_menu(m)).map_err(|e| e.to_string())?;
     let _ = app.emit("language-changed", info.clone());
     Ok(info)
+}
+
+// ───────── 업데이트 ─────────
+
+/// 켤 때 확인해서 찾은 새 버전 (업데이트 메뉴에 설치 항목을 보이려고)
+#[derive(Default)]
+struct UpdateFound(std::sync::Mutex<Option<String>>);
+
+/// 화면이 새 버전을 찾았거나(Some) 없을 때(None) 알린다 → 업데이트 메뉴를 다시 만든다
+#[tauri::command]
+fn set_update_available(app: AppHandle, version: Option<String>) -> Result<(), String> {
+    {
+        let found = app.state::<UpdateFound>();
+        let mut g = found.0.lock().map_err(|e| e.to_string())?;
+        if *g == version {
+            return Ok(());
+        }
+        *g = version;
+    }
+    let pref = language_file(&app).map(|p| i18n::read_pref(&p)).unwrap_or("auto");
+    build_menu(&app, pref).and_then(|m| app.set_menu(m)).map(|_| ()).map_err(|e| e.to_string())
 }
 
 // ───────── 출력 폴더 ─────────
@@ -2059,6 +2094,7 @@ pub fn run() {
         .manage(QueueBusy::default())
         .manage(KeepAwake::default())
         .manage(OpenedFiles::default())
+        .manage(UpdateFound::default())
         .manage(mcp::McpHub::default())
         .setup(|app| {
             // 메뉴를 만들기 전에 언어부터 정한다 (설정 파일 → 없거나 "auto"면 macOS 언어)
@@ -2107,7 +2143,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language,
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language, set_update_available,
             mcp::mcp_ready, mcp::mcp_reply
         ])
         .build(tauri::generate_context!())

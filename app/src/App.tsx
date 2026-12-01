@@ -30,7 +30,7 @@ import { QueuePanel } from "./components/QueuePanel";
 import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout";
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
-import { UpdateDialog } from "./components/UpdateDialog";
+import { UpdateDialog, UpdateNotice } from "./components/UpdateDialog";
 import { useUpdater } from "./components/useUpdater";
 import { RELEASES_URL } from "./core/update";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -659,7 +659,9 @@ export default function App() {
       case "recommend": return void (rec && setSettings((st) => ({ ...st, ...rec.settings })));
       case "shortcuts": return showShortcuts();
       case "self-check": return void runCheck(true);
-      case "check-update": return updater.checkNow();
+      case "check-update":
+      case "update-install": return updater.checkNow();
+      case "release-page": return void openUrl(RELEASES_URL);
     }
   };
   useEffect(() => {
@@ -1819,6 +1821,9 @@ export default function App() {
         onApplyRecommend={() => rec && setSettings((st) => ({ ...st, ...rec.settings }))}
         onClose={() => setCheckOpen(false)}
       />
+    )}
+    {updater.notice && updater.state.kind === "idle" && (
+      <UpdateNotice version={updater.notice} onOpen={updater.checkNow} onClose={updater.dismissNotice} />
     )}
     {updater.state.kind !== "idle" && (
       <UpdateDialog

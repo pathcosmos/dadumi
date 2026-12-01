@@ -139,6 +139,9 @@
     },
     "openPage": "다운로드 페이지 열기",
     "retry": "다시 시도",
-    "close": "닫기"
+    "close": "닫기",
+    "notice": "새 버전이 나왔습니다: Dadumi {{version}}",
+    "noticeHint": "“업데이트” 메뉴에서 설치할 수 있습니다.",
+    "noticeOpen": "자세히 보기"
   }
 }

@@ -2,7 +2,6 @@
   "menu": {
     "app": {
       "about": "Acerca de Dadumi",
-      "checkUpdate": "Buscar actualizaciones…",
       "services": "Servicios",
       "hide": "Ocultar Dadumi",
       "hideOthers": "Ocultar otros",
@@ -55,6 +54,12 @@
       "fullscreen": "Entrar en pantalla completa",
       "language": "Idioma (Language)",
       "languageAuto": "Automático (idioma del sistema)"
+    },
+    "update": {
+      "title": "Actualización",
+      "install": "Instalar Dadumi {{version}}…",
+      "check": "Buscar actualizaciones…",
+      "releasePage": "Abrir página de descargas"
     },
     "window": {
       "title": "Ventana",
