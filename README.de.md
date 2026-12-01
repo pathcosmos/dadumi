@@ -215,7 +215,7 @@ Unterstützte Formate: Video `mp4 mov m4v mkv avi mts m2ts`, Musik `mp3 wav m4a 
    - Dadumi verwendet weder Festplattenvollzugriff noch Fotos, Kamera, Mikrofon oder Bildschirmaufnahme.
    - Starte den ersten Auftrag von einer SD-Karte oder einem NAS bei entsperrtem Bildschirm; auf einem gesperrten Bildschirm kann niemand die Berechtigungsabfrage beantworten.
 4. **Mitteilungen bei Abschluss** werden in den macOS-Systemeinstellungen > Mitteilungen > Dadumi ein- und ausgeschaltet.
-5. **Updates**: Wenn eine neue Version erscheint, zeigt Dadumi beim Start oben rechts einen Hinweis. Updates installieren Sie über das Menü: Klicken Sie unter **Update > Nach Updates suchen …** (oder **Update > Dadumi 0.x installieren …**, sobald eine neue Version gefunden wurde) auf **Jetzt aktualisieren** – Dadumi lädt das Update, ersetzt sich und startet neu (Ihre Bearbeitung und die Warteschlange bleiben erhalten). Dadumi lädt und installiert nichts von selbst; während des Codierens können Sie danach aktualisieren. Version 0.1.2 und älter haben diese Funktion nicht; ersetzen Sie sie einmal mit der dmg.
+5. **Updates**: Wenn eine neue Version erscheint, zeigt Dadumi beim Start oben in der Mitte des Fensters einen Hinweis. Updates installieren Sie über das Menü: Klicken Sie unter **Update > Nach Updates suchen …** (oder **Update > Dadumi 0.x installieren …**, sobald eine neue Version gefunden wurde) auf **Jetzt aktualisieren** – Dadumi lädt das Update, ersetzt sich und startet neu (Ihre Bearbeitung und die Warteschlange bleiben erhalten). Dadumi lädt und installiert nichts von selbst; während des Codierens können Sie danach aktualisieren. Version 0.1.2 und älter haben diese Funktion nicht; ersetzen Sie sie einmal mit der dmg.
 
 ## Kompilieren
 

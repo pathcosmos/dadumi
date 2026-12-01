@@ -213,7 +213,7 @@ Accepted formats: video `mp4 mov m4v mkv avi mts m2ts`, music `mp3 wav m4a aac f
    - Dadumi does not use Full Disk Access, Photos, camera, microphone or screen recording.
    - Start the first job from an SD card or NAS with the screen unlocked; nobody can answer the permission prompt on a locked screen.
 4. **Completion notifications** are turned on and off in macOS System Settings > Notifications > Dadumi.
-5. **Updates**: when a new version is out, Dadumi shows a notice in the top-right corner at launch. You install updates from the menu: in **Update > Check for Updates…** (or **Update > Install Dadumi 0.x…** once a new version was found), click **Update Now** and it downloads the update, replaces itself and restarts (your edits and queue are kept). It never downloads or installs on its own, and while encoding you can update once it finishes. Versions 0.1.2 and earlier don't have this, so replace them once with the dmg.
+5. **Updates**: when a new version is out, Dadumi shows a notice at the top center of the window at launch. You install updates from the menu: in **Update > Check for Updates…** (or **Update > Install Dadumi 0.x…** once a new version was found), click **Update Now** and it downloads the update, replaces itself and restarts (your edits and queue are kept). It never downloads or installs on its own, and while encoding you can update once it finishes. Versions 0.1.2 and earlier don't have this, so replace them once with the dmg.
 
 ## Building
 

@@ -215,7 +215,7 @@ Format yang diterima: video `mp4 mov m4v mkv avi mts m2ts`, musik `mp3 wav m4a a
    - Dadumi tidak memakai Akses Disk Penuh, Foto, kamera, mikrofon, atau perekaman layar.
    - Jalankan tugas pertama dari kartu SD atau NAS saat layar tidak terkunci; tidak ada yang bisa menjawab permintaan izin di layar yang terkunci.
 4. **Notifikasi selesai** diaktifkan dan dinonaktifkan di Pengaturan Sistem > Pemberitahuan > Dadumi di macOS.
-5. **Pembaruan**: saat versi baru keluar, Dadumi menampilkan pemberitahuan di pojok kanan atas ketika dibuka. Pembaruan dipasang lewat menu: di **Pembaruan > Periksa Pembaruan…** (atau **Pembaruan > Instal Dadumi 0.x…** jika versi baru sudah ditemukan), klik **Perbarui Sekarang** dan Dadumi mengunduh pembaruan, mengganti dirinya, lalu memulai ulang (yang sedang Anda edit dan antrean tetap ada). Dadumi tidak pernah mengunduh atau menginstal sendiri, dan saat enkode berjalan Anda bisa memperbarui setelah selesai. Versi 0.1.2 dan sebelumnya belum punya fitur ini, jadi ganti sekali dengan dmg.
+5. **Pembaruan**: saat versi baru keluar, Dadumi menampilkan pemberitahuan di bagian atas tengah jendela ketika dibuka. Pembaruan dipasang lewat menu: di **Pembaruan > Periksa Pembaruan…** (atau **Pembaruan > Instal Dadumi 0.x…** jika versi baru sudah ditemukan), klik **Perbarui Sekarang** dan Dadumi mengunduh pembaruan, mengganti dirinya, lalu memulai ulang (yang sedang Anda edit dan antrean tetap ada). Dadumi tidak pernah mengunduh atau menginstal sendiri, dan saat enkode berjalan Anda bisa memperbarui setelah selesai. Versi 0.1.2 dan sebelumnya belum punya fitur ini, jadi ganti sekali dengan dmg.
 
 ## Membangun aplikasi
 
