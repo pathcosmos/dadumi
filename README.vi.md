@@ -215,7 +215,7 @@ Phím tắt vẫn hoạt động khi đang bật bộ gõ tiếng Việt (Telex,
    - Dadumi không dùng Truy cập toàn bộ ổ đĩa, Ảnh, camera, micrô hay ghi màn hình.
    - Hãy bắt đầu tác vụ đầu tiên từ thẻ SD hoặc NAS khi màn hình đang mở khóa; trên màn hình đã khóa thì không ai trả lời được yêu cầu cấp quyền.
 4. **Thông báo hoàn tất** được bật và tắt trong Cài đặt hệ thống > Thông báo > Dadumi của macOS.
-5. **Cập nhật**: khi có phiên bản mới, Dadumi hiện thông báo ở góc trên bên phải lúc khởi động. Bạn cài cập nhật từ menu: trong **Cập nhật > Kiểm tra cập nhật…** (hoặc **Cập nhật > Cài đặt Dadumi 0.x…** khi đã tìm thấy phiên bản mới), bấm **Cập nhật ngay** để tải về, thay thế và khởi động lại (nội dung đang chỉnh sửa và hàng đợi được giữ nguyên). Ứng dụng không tự tải về hay cài đặt, và khi đang mã hóa, bạn có thể cập nhật sau khi xong. Phiên bản 0.1.2 trở về trước không có tính năng này, nên hãy thay bằng dmg một lần.
+5. **Cập nhật**: khi có phiên bản mới, Dadumi hiện thông báo ở giữa phía trên cửa sổ lúc khởi động. Bạn cài cập nhật từ menu: trong **Cập nhật > Kiểm tra cập nhật…** (hoặc **Cập nhật > Cài đặt Dadumi 0.x…** khi đã tìm thấy phiên bản mới), bấm **Cập nhật ngay** để tải về, thay thế và khởi động lại (nội dung đang chỉnh sửa và hàng đợi được giữ nguyên). Ứng dụng không tự tải về hay cài đặt, và khi đang mã hóa, bạn có thể cập nhật sau khi xong. Phiên bản 0.1.2 trở về trước không có tính năng này, nên hãy thay bằng dmg một lần.
 
 ## Biên dịch
 
