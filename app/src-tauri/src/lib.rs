@@ -6,6 +6,7 @@ use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter, Manager, State};
 
 mod i18n;
+mod proxy;
 use i18n::tr;
 mod mcp;
 
@@ -248,6 +249,7 @@ fn remove_part(path: String) -> Result<(), String> {
 
 /// 실행 중인 ffmpeg를 모두 즉시 종료하고 임시 출력(.part)을 지운다 (앱 종료 시)
 fn kill_all_and_cleanup(app: &AppHandle) {
+    app.state::<proxy::ProxyJob>().kill();
     let pids: Vec<u32> = app.state::<Running>().0.lock().unwrap().values().copied().collect();
     for pid in pids {
         unsafe {
@@ -1702,9 +1704,9 @@ fn parse_showinfo_times(log: &str) -> Vec<f64> {
         .collect()
 }
 
-/// 썸네일 캐시 정리: 다 못 만든 폴더(index.json 없음)는 하루, 다 만든 것은 마지막으로 쓴 지 60일이 지나면 지운다.
+/// 캐시(썸네일·미리보기 사본) 정리: 다 못 만든 폴더(index.json 없음)는 하루, 다 만든 것은 마지막으로 쓴 지 60일이 지나면 지운다.
 /// 남은 것이 한도보다 크면 오래 안 쓴 것부터 지운다. 지운 폴더 수를 돌려준다
-fn prune_thumbs(root: &std::path::Path, max_bytes: u64, max_age: u64, now: std::time::SystemTime) -> usize {
+fn prune_cache(root: &std::path::Path, max_bytes: u64, max_age: u64, now: std::time::SystemTime) -> usize {
     let Ok(rd) = std::fs::read_dir(root) else { return 0 };
     let mut kept: Vec<(std::time::SystemTime, u64, std::path::PathBuf)> = Vec::new();
     let mut removed = 0;
@@ -2093,6 +2095,7 @@ pub fn run() {
         .manage(AllowExit::default())
         .manage(QueueBusy::default())
         .manage(KeepAwake::default())
+        .manage(proxy::ProxyJob::default())
         .manage(OpenedFiles::default())
         .manage(UpdateFound::default())
         .manage(mcp::McpHub::default())
@@ -2107,7 +2110,10 @@ pub fn run() {
             mcp::serve(h.clone());
             // 썸네일 캐시 정리 (오래됐거나 한도를 넘은 것)
             if let Ok(root) = thumbs_root(h) {
-                std::thread::spawn(move || prune_thumbs(&root, THUMB_CACHE_MAX, THUMB_MAX_AGE, std::time::SystemTime::now()));
+                std::thread::spawn(move || prune_cache(&root, THUMB_CACHE_MAX, THUMB_MAX_AGE, std::time::SystemTime::now()));
+            }
+            if let Ok(root) = proxy::proxies_root(h) {
+                std::thread::spawn(move || prune_cache(&root, proxy::PROXY_CACHE_MAX, proxy::PROXY_MAX_AGE, std::time::SystemTime::now()));
             }
             Ok(())
         })
@@ -2143,7 +2149,7 @@ pub fn run() {
             probe, tool_info, startup_files, smoke_dir, smoke_scenario, smoke_log, render, run_ffmpeg, cancel_render, temp_dir, file_size,
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
-            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, system_info, self_check, save_queue, load_queue, get_language, set_language, set_update_available,
+            save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, proxy::video_proxy, system_info, self_check, save_queue, load_queue, get_language, set_language, set_update_available,
             mcp::mcp_ready, mcp::mcp_reply
         ])
         .build(tauri::generate_context!())
@@ -2563,7 +2569,7 @@ frame=    2 fps=0.0";
     }
 
     #[test]
-    fn prune_thumbs_drops_old_partial_and_oversize() {
+    fn prune_cache_drops_old_partial_and_oversize() {
         use std::time::{Duration, SystemTime};
         let root = std::env::temp_dir().join(format!("dadumi-thumbs-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&root);
@@ -2588,7 +2594,7 @@ frame=    2 fps=0.0";
         // 다 못 만든 폴더는 폴더 시각으로 본다: 이틀 전
         std::fs::File::open(root.join("partial")).unwrap().set_modified(ago(2 * 24 * 3600)).unwrap();
         // 한도 1000바이트: old·partial은 나이로, a(더 오래 안 씀)는 크기로 지워지고 b만 남는다
-        assert_eq!(prune_thumbs(&root, 1000, 60 * 24 * 3600, now), 3);
+        assert_eq!(prune_cache(&root, 1000, 60 * 24 * 3600, now), 3);
         let left: Vec<_> = std::fs::read_dir(&root).unwrap().flatten().map(|e| e.file_name().into_string().unwrap()).collect();
         assert_eq!(left, vec!["b".to_string()]);
         std::fs::remove_dir_all(&root).unwrap();

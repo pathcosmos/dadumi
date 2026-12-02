@@ -41,10 +41,10 @@ hasm() { echo "$1" | grep -qE "^ [ DE.]+ $2 "; }
 for e in hevc_videotoolbox h264_videotoolbox aac mjpeg; do has "$enc" "$e" && ok "인코더 $e" || bad "인코더 $e 없음"; done
 for e in libx264 libx265; do has "$enc" "$e" && bad "GPL 인코더 $e 포함" || true; done
 miss=""
-for f in scale pad setsar fps format concat setpts lutyuv lut3d signalstats metadata apad afade atrim aresample aformat libvmaf testsrc2 split; do
+for f in scale pad setsar fps format concat setpts lutyuv lut3d signalstats metadata apad afade atrim aresample aformat select showinfo scale_vt bwdif libvmaf testsrc2 split; do
   echo "$fil" | grep -qE "^ [A-Z.]{2,3} $f " || miss="$miss $f"
 done
-[ -z "$miss" ] && ok "필터 21종 (앱 17종 + 점검용)" || bad "필터 없음:$miss"
+[ -z "$miss" ] && ok "필터 25종 (앱 21종 + 점검용)" || bad "필터 없음:$miss"
 for m in mp4 null image2; do hasm "$mux" "$m" && ok "먹서 $m" || bad "먹서 $m 없음"; done
 
 echo "== 실제 동작"

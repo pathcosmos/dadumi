@@ -28,6 +28,10 @@ button:disabled { opacity: .4; cursor: default; }
 .vstack { flex: 1; min-height: 0; position: relative; background: #000; border-radius: 6px; overflow: hidden; }
 .vstack video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0; pointer-events: none; }
 .vstack video.on { opacity: 1; }
+/* 끄는 동안 원본 위에 겹치는 미리보기 사본 */
+.vstack video.quick { z-index: 1; }
+.vstack video.quick.on { opacity: 1; }
+.vnote { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 2; max-width: 80%; padding: 8px 14px; border-radius: 6px; background: #000a; color: #d7dbe3; font-size: 13px; text-align: center; pointer-events: none; }
 .scrub { position: relative; height: 22px; background: #262a33; border-radius: 4px; cursor: pointer; flex: none; }
 .scrub-seg { position: absolute; top: 0; bottom: 0; background: #34c38f66; border-left: 1px solid #34c38f; border-right: 1px solid #34c38f; }
 .scrub-in { position: absolute; top: 0; bottom: 0; width: 2px; background: #f1b44c; }
