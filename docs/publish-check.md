@@ -137,3 +137,22 @@ App Store에 같은 이름의 앱이 있는 이름(Snipwise, Reelsmith, Clipfold
 - 기본 Tauri 아이콘 → 자체 아이콘 (브랜딩)
 - README: 무엇을 하는지, 설치·빌드 방법(`pnpm install`, `python3 scripts/bundle-ffmpeg.py`, `pnpm tauri build`), Apple Silicon·macOS 요건, ffmpeg 라이선스 안내, Resolve와 무관 문구
 - 테스트 예시의 "제주 1일차"·"파리"는 그대로 두어도 무방
+
+## 9. 릴리스 전 안정성 점검 (2026-12-03 추가)
+
+dmg·업데이트 파일을 GitHub 릴리스에 올리기 전에 확인한다. 배경과 근거는 [stability-plan.md](stability-plan.md).
+
+| # | 항목 | 확인 방법 | 통과 기준 |
+|---|---|---|---|
+| 1 | **스모크 통과** | `pnpm build:release`가 끝에 자동으로 실행 (서명·공증 여부와 무관). 이미 만든 앱만 다시 보려면 `python3 scripts/build-release.py --smoke-only [Dadumi.app]` | 끝에 `✓ 스모크 통과`. 실패하면 빌드 스크립트가 실패 코드로 끝나므로 올리지 않는다. 확인하는 것: 앱이 켜지고 버팀 · `self_check`의 번들 ffmpeg·ffprobe 실행 성공 · 로그에 PANIC 없음 · SIGTERM에 정상 종료 · `running.lock`이 실행 중엔 있고 종료 뒤엔 없음 · 다시 켰을 때 "정상 종료되지 않았음" 없음 · `last-signal`에 CRASH 없음 |
+| 2 | **soak 결과** | `python3 scripts/soak.py --minutes 480` 뒤 `python3 scripts/soak-report.py` (방법은 stability-plan.md 8절). 이번 릴리스에서 인코딩·큐·MCP·편집 코드를 바꿨을 때만 새로 돌린다 | 종합 `평탄`(또는 이유를 적은 `의심`), 크래시·PANIC 0, SIGTERM 뒤 `running.lock` 삭제됨. 마지막 실행 기록(날짜·시간·종합)을 아래 칸에 적는다 |
+| 3 | **크래시 수집 동작** | 릴리스 번들로 직접 확인: `kill -SEGV <pid>` 뒤 다시 실행 → 화면 위쪽 안내가 보이고, 도움말 › 진단 정보 내보내기로 만든 zip에 `dadumi.log`·`last-signal.txt`·`.ips`가 있으며 홈 경로가 없다 | 안내가 뜸 · zip 항목 확인 · `kill -TERM`은 안내 없이(종료 요청으로만 기록) |
+| 4 | **자동 시험** | `cd src-tauri && cargo test --lib` · `npx vitest run --exclude '**/e2e*'` · `npx tsc --noEmit` | 모두 통과 (퍼즈 20 시드, 장애 시험 포함) |
+
+항목 1·4는 자동이라 빼먹을 수 없다. 항목 3의 SEGV 시험은 서명·hardened runtime 번들에서 크래시 리포트(.ips)가 실제로 생기고 수집되는지가 핵심이라 번들이 바뀔 때마다(서명 방식 변경 포함) 한 번 해 본다.
+
+**알려진 한계**: 릴리스 번들은 `strip`되어 크래시 리포트·panic 백트레이스에 함수 이름이 없고 주소만 나온다 (dSYM 미보관). 스모크는 화면 조작·인코딩을 하지 않고 시작·점검·종료만 본다. 하드웨어 인코더(`hevc`·`h264`)와 VMAF 점검은 이 Mac 사정에 따라 실패할 수 있어 스모크는 알리기만 하고 통과 여부에 넣지 않는다.
+
+**기록** (릴리스마다 한 줄)
+- 2026-12-03: 스모크 도입. soak: 개발 빌드 30분(시드 1) 평탄, 8시간은 미실행.
+

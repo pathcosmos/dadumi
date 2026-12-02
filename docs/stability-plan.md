@@ -1,6 +1,6 @@
 # Dadumi 안정성 계획 (비정상 종료 수집 + 안정성 테스트)
 
-작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~5단계 구현 완료**(5단계는 30분 시험만, 8시간 실행은 아래 8절 명령으로), 6단계 대기
+작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~6단계 구현 완료**(5단계는 30분 시험만, 8시간 실행은 아래 8절 명령으로). 정리는 9절
 
 ## 1. 목표
 
@@ -68,7 +68,7 @@
 - 8~24시간 동안 메모리(RSS)·열린 파일 수·자식 프로세스 수·로그 증가량을 주기 기록해 누수를 찾는다.
 - 완료 기준: 24시간 동안 크래시 0, RSS·FD·자식 프로세스가 상한 안에서 평탄.
 
-### 6단계 — 릴리스 파이프라인 연결과 정착
+### 6단계 ✅ — 릴리스 파이프라인 연결과 정착
 - 서명된 번들을 실제로 띄워 `self_check`를 돌리는 스모크를 `build-release.py` 후 단계에 포함.
 - 발견·수정한 크래시 목록과 재발 방지 테스트를 이 문서 끝에 기록.
 - 완료 기준: 릴리스 전 체크리스트(`docs/publish-check.md`)에 안정성 항목 추가.
@@ -166,6 +166,8 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
   - 하네스를 만들며 알게 된 점: 디버그 빌드는 `devUrl`(localhost:1420)을 보므로 화면이 없어 MCP가 "window isn't ready"로 답한다 → `cargo build --features tauri/custom-protocol`로 `dist`를 넣어야 함(`--build` 옵션이 처리). 유닉스 소켓 경로는 약 100자 제한이라 작업 폴더는 `/tmp` 아래로 둠.
   - 알려진 한계: ① 30분은 누수를 단정하기엔 짧다(8시간 실행 필요). ② 앱 프로세스의 RSS만 잰다 — WebView(WebKit WebContent) 프로세스의 메모리는 포함되지 않아 화면 쪽 누수는 못 본다. ③ 인코더는 `h264_videotoolbox` 고정 비트레이트라 `enqueue`의 화질 측정 경로·libx265 경로는 돌지 않는다. ④ 3단계에서 못 만든 앱 전체 장애 시험(`.part` 정리 등)은 이 하네스의 취소·재시도 경로로 일부만 덮인다(취소 46번 후 출력 폴더에 `.part` 잔존 없음 확인은 아직 자동화하지 않음).
 
+- 2026-12-03: 6단계 수행 (브랜치 `stability-release`, `stability-soak` 위). `build-release.py` 끝에 스모크 단계, `publish-check.md` 9절 안정성 점검, 이 문서 9절 정리. 검증은 아래 9절 앞 줄과 대화 기록.
+
 ## 7. 3단계 점검 결과 (2026-12-02)
 
 ### 7.1 위험 코드 점검 (프로덕션 코드, `lib.rs`·`proxy.rs`·`mcp.rs`·`diag.rs`)
@@ -253,3 +255,38 @@ python3 scripts/soak-report.py            # /tmp/dadumi-soak/soak.csv 분석
 6. **WARN**: `ffmpeg 실패 … 시그널 9`는 `cancel_job`이 돌던 ffmpeg를 죽인 정상 기록이다. 그 밖의 WARN·모든 PANIC은 로그에서 원인을 확인한다 (`grep -E " WARN | PANIC " .../dadumi.log*`).
 7. **크래시**: `crash.txt`의 로그 끝과 `~/Library/Logs/DiagnosticReports`가 아니라 시험용 HOME 아래의 `.ips` 사본(2단계 수집기가 복사)을 함께 본다.
 8. 합격 기준(4~5절): 24시간 크래시 0, RSS·열린 파일 수·자식 프로세스가 평탄. 8시간 결과는 이 문서 6절에 날짜·시드·판정과 함께 한 줄로 남긴다.
+
+## 9. 1~6단계에서 발견·수정한 크래시와 재발 방지 테스트 (2026-12-03 정리)
+
+"크래시"는 앱이 죽거나 멈추는 것 + 죽을 수 있는 경로 + 죽음을 못 알아보던 것을 모두 포함한다. 수정한 순서대로.
+
+| # | 단계 | 문제 | 터지는 조건 | 수정 | 재발 방지 테스트 |
+|---|---|---|---|---|---|
+| 1 | 1 | 비정상 종료를 알 방법이 없음 (로그·panic 기록 없음) | 모든 종류의 크래시 | `diag.rs` 로그(1MB×5)·panic 훅·`running.lock`·프런트 `onerror`·ErrorBoundary | `diag.rs` 단위 5개, `diag.test.ts` 4개 |
+| 2 | 2 | SIGTERM(로그아웃·시스템 종료)이 비정상 종료로 보임, 네이티브 크래시는 흔적 없음 | 시그널로 종료 | 시그널 처리기(`last-signal`), `.ips` 수집, 안내·진단 zip | `diag.rs` 단위 8개(시그널 파일·`.ips` 복사·마스킹·zip), 실제 `kill -SEGV`/`-TERM` 확인 |
+| 3 | 3 | `text[len-4000..]` 바이트 슬라이스 panic | ffmpeg stderr의 한글·이모지 가운데에서 자름 | `tail_str`(글자 경계) | `old_byte_slice_panics_on_multibyte_text`, `tail_str_never_splits_a_character` |
+| 4 | 3 | `lock().unwrap()` 독(poison) 연쇄로 앱을 끌 수 없음 | 잠금을 쥔 스레드의 panic | `lock_safe()` 44곳 | `poisoned_lock_does_not_cascade` |
+| 5 | 3 | 깨진 UTF-8 stderr에서 읽기가 멈춰 ffmpeg가 파이프에 막힘 | NAS·옛 인코딩 파일 이름 | `lines_lossy` | `lossy_lines_keep_reading_after_invalid_utf8`, `child_with_invalid_utf8_stderr_is_drained_and_exits` |
+| 6 | 3 | `measure_speed` 인덱스 panic (잠금 쥔 채) | 실행 수와 시리즈 수 불일치 | `get_mut` | 코드 읽기로만 확인 (재현 시험 없음) |
+| 7 | 3 | 전체 길이 0일 때 진행률 inf·NaN | 길이 0 입력 | 0이면 0 | `fault_tests` 입력 행렬 |
+| 8 | 3 | 손상 파일 오류가 내부 표시·경로 그대로 | 0바이트·잘린 파일 | `unreadable_media` | `fault_tests::media_faul…` (20개 파일 × 8개 기능) |
+| 9 | 3 | ffmpeg가 시그널로 죽으면 오류 문구가 비어 있음 | `kill -9` | `failure_text` | `failure_text_names_the_signal_when_stderr_is_empty`, `e2e-fault.test.ts` |
+| 10 | 3 | 큐 JSON에 쓰레기 항목 하나가 있으면 정상 작업까지 전부 사라짐 | 손상된 `queue.json` | 작업 모양이 맞는 것만 살림 (`isJobShape`) | `queueFault.test.ts` |
+| 11 | 3 | 오디오만 있는 파일을 영상으로 넣으면 나중에 인코딩이 "스트림 없음"으로 실패 | 오디오 전용 .mp4 | 넣을 때 막고 음악 목록 안내 | 입력 행렬 + `App.tsx` 가드 |
+| 12 | 3 | 디스크 가득·권한 없음·원본 없음 오류가 원문만 | 해당 환경 | `errorHint.ts` 안내 | `errorHint.test.ts`, `e2e-fault.test.ts` |
+| 13 | 3 | 앱이 죽은 뒤 고아 ffmpeg·`.part`가 남는지 미확인 | 앱 `kill -9` | (이미 안전, 확인만) | `real_ffmpeg_is_reaped…` |
+| 14 | 4 | `moveClip`이 컴파운드 구성원 하나만 옮겨 컴파운드가 흩어짐 | 컴파운드 구성원 이동 (현재 UI는 `moveUnit`만 써서 화면에선 닿지 않음) | 컴파운드 전체를 한 단위로 이동 | `editFuzzRegression.test.ts`, 시드 20개 × 500단계 퍼즈 (`editFuzz.test.ts`) |
+| 15 | 5 | (발견 없음) 30분 soak: 크래시 0·PANIC 0·WARN 2(의도한 `cancel_job`)·RSS +3.4%·종합 평탄 | – | – | `soak.py` + `soak-report.py` (수동 실행) |
+| 16 | 6 | 릴리스 번들이 실제로 뜨는지·종료 후 흔적이 정상인지 보는 단계가 없음 | 서명·번들·ffmpeg 구성 실수 | `build-release.py` 스모크, `self_check`가 결과를 로그에 한 줄 남김 | `--smoke-only`로 언제든 재실행, 빌드가 실패 코드로 끝남 |
+
+### 남은 위험
+
+1. **8시간·24시간 soak 미실행** — 30분(시드 1)만 돌렸다. 느린 누수·로그 로테이션·장시간 NAS 경로는 못 봤다 (8절 명령으로 돌릴 것).
+2. **WebView 메모리 미측정** — soak은 앱 프로세스 RSS만 잰다. 화면(WebKit WebContent) 쪽 누수·썸네일·프록시 캐시 한도(4단계 계획의 "4K 클립 다수 로드")는 측정하지 못했다.
+3. **릴리스 크래시 리포트의 함수 이름 없음** — `strip = true`라 `.ips`·panic 백트레이스에 주소만 나온다. dSYM 보관 여부를 정하지 못했다 (정하면 `build-release.py`가 dSYM을 릴리스 옆에 남기게 할 것).
+4. **실제 메모리 접근 오류는 시험하지 못함** — `kill -SEGV`로 보낸 시그널로만 처리기를 확인했다. 스택 넘침(대체 스택 없음)처럼 처리기가 못 도는 크래시는 `.ips`만 남는다.
+5. **하드웨어 의존 장애 미재현** — NAS·SD카드가 인코딩 중 빠지는 경우, 오류 문장 분류만 시험했다. 7.3절의 앱 전체 장애 시험(`fault-app.py`)은 만들지 않았다.
+6. **스모크의 범위** — 시작·`self_check`·종료만 본다. 인코딩·화면 조작은 하지 않고, 서명·공증된 번들이 다른 Mac(Gatekeeper)에서 열리는지는 사람이 해야 한다 (`publish-check.md` 9절 3번).
+7. **오류 안내 정규식** — ffmpeg가 영어 문구를 바꾸면 안내가 안 뜬다 (원문은 그대로 보임).
+8. **퍼즈 범위** — 음악·설정 변경은 다루지 않고, `removeClip`·`moveClip`은 화면에서 쓰이지 않는 코드다.
+

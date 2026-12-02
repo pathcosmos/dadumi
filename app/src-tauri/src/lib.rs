@@ -1207,6 +1207,18 @@ async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
             Some(d) if !d.is_empty() => check_out_dir(d),
             _ => (None, None),
         };
+        // 배포 전 스모크(build-release.py)가 읽는 한 줄. 결과를 로그에도 남긴다
+        diag::log(
+            if ok && ffprobe_ok && hevc_error.is_none() { "INFO" } else { "WARN" },
+            &format!(
+                "self_check ffmpeg={} ffprobe={} hevc={} h264={} vmaf={}",
+                if ok { "ok" } else { "fail" },
+                if ffprobe_ok { "ok" } else { "fail" },
+                if hevc_error.is_none() { "ok" } else { "fail" },
+                if h264_error.is_none() { "ok" } else { "fail" },
+                if vmaf_error.is_none() { "ok" } else { "fail" },
+            ),
+        );
         CheckReport {
             os_version: sysctl("kern.osproductversion"),
             ffmpeg_path: bin("ffmpeg"),
