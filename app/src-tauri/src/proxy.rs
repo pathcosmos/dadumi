@@ -327,6 +327,7 @@ fn run(
     let tail = errs.join().unwrap_or_default();
     let ok = status.success() && std::fs::metadata(part).is_ok_and(|m| m.len() > 0);
     if !ok {
+        super::diag::ffmpeg_failed("proxy", &status, args, &tail);
         let _ = std::fs::remove_file(part);
         return Err(if tail.is_empty() { format!("ffmpeg {status}") } else { tail });
     }

@@ -5,6 +5,7 @@ use std::sync::{Arc, Mutex};
 use std::process::{Command, Stdio};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+mod diag;
 mod i18n;
 mod proxy;
 use i18n::tr;
@@ -340,7 +341,13 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
                 text = text[text.len() - 4000..].to_string();
             }
         }
-        let ok = child.wait().map(|s| s.success()).unwrap_or(false);
+        let wait = child.wait();
+        let ok = wait.as_ref().map(|s| s.success()).unwrap_or(false);
+        if let Ok(st) = &wait {
+            if !st.success() {
+                diag::ffmpeg_failed("run_ffmpeg", st, &args, &text);
+            }
+        }
         (ok, text)
     })
     .await
@@ -440,6 +447,8 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
                     status[i] = Some(st.success());
                     if !st.success() && failed.is_none() {
                         failed = Some(i);
+                        let tail = tails[i].lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
+                        diag::ffmpeg_failed(&format!("run_many {key}#{i}"), &st, &runs[i], &tail);
                         for p in &pids {
                             unsafe {
                                 libc::kill(*p as i32, libc::SIGTERM);
@@ -868,11 +877,16 @@ fn render(
                     );
                 }
             }
-            let pass_ok = child.wait().map(|s| s.success()).unwrap_or(false);
+            let wait = child.wait();
+            let pass_ok = wait.as_ref().map(|s| s.success()).unwrap_or(false);
             let _ = reader.join();
             app.state::<Running>().0.lock().unwrap().remove(&job_id);
             if !pass_ok {
                 let tail_text = tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
+                match &wait {
+                    Ok(st) => diag::ffmpeg_failed(&format!("render pass {}/{}", i + 1, passes.len()), st, &args, &tail_text),
+                    Err(e) => diag::log("ERROR", &format!("ffmpeg wait 실패 [render]: {e}")),
+                }
                 // 미리 잡아 둔 색인 자리가 모자라 마지막에 실패했으면, 예전 방식(+faststart)으로 그 패스를 한 번 더 한다
                 if !retried && tail_text.contains("reserved_moov_size is too small") {
                     if let Some(fallback) = faststart_fallback(&args) {
@@ -2073,6 +2087,10 @@ fn startup_files(opened: State<'_, OpenedFiles>) -> Vec<String> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // 가장 먼저: panic 기록과 실행 마커 (이후 어떤 단계에서 죽어도 남도록)
+    if let Some(dir) = diag::default_dir() {
+        diag::init(dir);
+    }
     if let Ok(home) = std::env::var("HOME") {
         migrate_legacy_data(&std::path::Path::new(&home).join("Library"));
     }
@@ -2150,7 +2168,7 @@ pub fn run() {
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, proxy::video_proxy, system_info, self_check, save_queue, load_queue, get_language, set_language, set_update_available,
-            mcp::mcp_ready, mcp::mcp_reply
+            mcp::mcp_ready, mcp::mcp_reply, diag::log_event
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")
@@ -2166,6 +2184,7 @@ pub fn run() {
             tauri::RunEvent::Exit => {
                 kill_all_and_cleanup(app);
                 mcp::cleanup();
+                diag::clean_exit();
             }
             // Finder에서 열기·`open 파일` (프로젝트 파일, 영상·음악)
             #[cfg(target_os = "macos")]
