@@ -6,6 +6,7 @@ import { firstSong, layoutMusic } from "../core/musicLayout";
 import { musicFades } from "../core/buildCommand";
 import { dbToGain, fadeAt, musicAt, previewLevels } from "../core/musicPreview";
 import { pickThumb, stripTiles, thumbPath, type ThumbSet } from "../core/thumbs";
+import { unplayable, type ProxyProgress } from "../core/proxy";
 import { Wave } from "./Wave";
 import { color } from "./ClipList";
 import { useTranslation } from "react-i18next";
@@ -78,6 +79,10 @@ export interface EditorProps {
   peaks?: Record<string, Uint8Array>;
   /** 필름스트립 썸네일 (경로 → 키프레임 그림들, 만들 수 없었으면 null) */
   thumbs?: Record<string, ThumbSet | null>;
+  /** 미리보기용 사본 (원본 경로 → 사본 파일, null: 없음). 끄는 동안 겹쳐 보여 주고, 원본을 재생할 수 없으면 사본으로 재생 */
+  proxies?: Record<string, string | null>;
+  /** 만드는 중인 사본의 진행 */
+  proxyProgress?: Record<string, ProxyProgress>;
   /** 원본 소리를 유지하는지 (음악 트랙 이름에 표시) */
   keepOriginal?: boolean;
   /** 미리보기 재생의 소리 크기 (인코딩과 같게): 원본·음악 크기, 곡마다 크기 맞추기(dB, 경로별) */
@@ -143,6 +148,17 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   trimRef.current = trim;
 
   const pathOf = useCallback((id: string) => clips.find((c) => c.id === id)?.path ?? null, [clips]);
+  const proxiesRef = useRef(props.proxies);
+  proxiesRef.current = props.proxies;
+  /** 원본을 열어 보니 WebKit이 재생하지 못한 파일 (확장자로 모르는 경우) */
+  const broken = useRef(new Set<string>());
+  /** 원본을 재생할 수 없는 파일인지 */
+  const needsProxy = useCallback((p: string) => unplayable(p) || broken.current.has(p), []);
+  /** 플레이어에 여는 주소: 원본을 재생할 수 없고 사본이 있으면 사본, 아니면 원본 */
+  const srcOf = useCallback((p: string) => {
+    const px = proxiesRef.current?.[p];
+    return convertFileSrc(px && needsProxy(p) ? px : p);
+  }, [needsProxy]);
   const missingNames = useMemo(
     () => [...new Set(blocks.map((b) => clips.find((c) => c.id === b.clipId)!).filter((c) => missing.has(c.path)).map((c) => c.name))],
     [blocks, clips, missing],
@@ -246,7 +262,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     const path = slots.current[k].path;
     want.current[k] = { source, play: false };
     // 그 파일이 이미 열려 있으면 바로 이동, 아니면 열린 뒤(loadedmetadata) 이동
-    if (!v || !path || v.getAttribute("src") !== convertFileSrc(path) || v.readyState < 1) {
+    if (!v || !path || v.getAttribute("src") !== srcOf(path) || v.readyState < 1) {
       pending.current[k] = { source, play, fast };
       return;
     }
@@ -254,7 +270,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     moveTo(v, source, fast, wasFast.current[k]);
     wasFast.current[k] = fast;
     if (play) void v.play();
-  }, []);
+  }, [srcOf]);
 
   /** 조각 i를 맡을 플레이어: 이미 맡은 것 → 같은 파일을 연 것 → 빈 것. keep의 조각을 맡은 플레이어는 되도록 남긴다 */
   const slotFor = useCallback((i: number, path: string, keep: number[]) => {
@@ -314,7 +330,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     slots.current.forEach((sl, k) => {
       const p = pending.current[k];
       const v = vids.current[k];
-      if (!p || !v || !sl.path || v.readyState < 1 || v.getAttribute("src") !== convertFileSrc(sl.path)) return;
+      if (!p || !v || !sl.path || v.readyState < 1 || v.getAttribute("src") !== srcOf(sl.path)) return;
       pending.current[k] = null;
       moveTo(v, p.source, !!p.fast, true);
       wasFast.current[k] = !!p.fast;
@@ -527,6 +543,53 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   // 타임라인 끌기(스크럽): 누른 채 좌우로 움직이면 재생 위치가 따라간다. 화면 갱신마다 한 번만 이동.
   // 움직이는 동안은 빠른 이동(가까운 키프레임), 잠깐 멈추거나 놓으면 정확한 프레임으로.
   // 파일·자르기 경계, 처음·끝, 범위 표시(I/O)에 붙는다(⌘를 누르면 붙지 않음). ⌥를 누른 채 끌면 1/10 속도로 세밀하게.
+  // 끄는 동안의 빠른 미리보기: 사본(core/proxy)을 원본 위에 겹쳐 보여 준다. 사본은 정확한 이동이 1~3ms라 끄는 대로 따라온다.
+  // 놓으면(트랙패드는 잠깐 멈추면) 원본이 그 프레임을 보여 줄 때까지 기다렸다가 사본을 숨긴다. 재생과 멈춘 화면은 원본 화질.
+  const quick = useRef<HTMLVideoElement>(null);
+  const [quickOn, setQuickOn] = useState(false);
+  const [quickClip, setQuickClip] = useState<string | null>(null);
+  /** 끄는 중이라 사본 그림을 보여도 되는지 */
+  const quickLive = useRef(false);
+  /** 사본 파일을 여는 중이면 열린 뒤 갈 위치 */
+  const quickWant = useRef<number | null>(null);
+  /** 마우스로 끄는 중 (트랙패드 쓸기와 달리 놓을 때까지 사본을 둔다) */
+  const dragging = useRef(false);
+  const quickTo = useCallback((x: number) => {
+    const q = quick.current;
+    if (!q || !blocks.length) return;
+    const b = blocks[blockAt(blocks, Math.min(Math.max(0, x), total))];
+    const path = pathOf(b.clipId);
+    const px = path ? proxiesRef.current?.[path] : null;
+    // 사본이 없거나, 플레이어가 이미 사본을 연 파일(원본을 재생할 수 없는 파일)이면 겹치지 않는다
+    if (!path || !px || needsProxy(path)) {
+      quickLive.current = false;
+      setQuickOn(false);
+      return;
+    }
+    quickLive.current = true;
+    setQuickClip(b.clipId);
+    const source = Math.min(b.end, b.start + (x - b.offset));
+    const url = convertFileSrc(px);
+    if (q.getAttribute("src") !== url) {
+      setQuickOn(false); // 다른 파일의 마지막 그림이 보이지 않게
+      quickWant.current = source;
+      q.src = url;
+    } else if (q.readyState < 1) quickWant.current = source;
+    else q.currentTime = source;
+  }, [blocks, total, pathOf, needsProxy]);
+  /** 끄기를 마쳤을 때: 원본이 그 프레임을 보여 주면 사본을 숨긴다 (늦어도 1.5초 뒤) */
+  const quickSettle = useCallback(() => {
+    quickLive.current = false;
+    const since = performance.now();
+    const check = () => {
+      if (quickLive.current) return; // 다시 끄기 시작
+      const v = video.current;
+      if (!v || (!v.seeking && v.readyState >= 2) || performance.now() - since > 1500) setQuickOn(false);
+      else requestAnimationFrame(check);
+    };
+    requestAnimationFrame(check);
+  }, [video]);
+
   const scrubEl = useRef<HTMLElement | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
   const settle = useRef(0);
@@ -535,10 +598,14 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
   /** 끄는 중의 이동: 크게 건너뛰면 빠른 이동, 잠깐 멈추면 정확한 프레임으로 다시 맞춘다 */
   const glide = useCallback((x: number) => {
     goTo(x, false, Math.abs(x - glideFrom.current) > FAST_OVER);
+    quickTo(x);
     glideFrom.current = x;
     clearTimeout(settle.current);
-    settle.current = window.setTimeout(() => goTo(x, false), SETTLE_MS);
-  }, [goTo]);
+    settle.current = window.setTimeout(() => {
+      goTo(x, false);
+      if (!dragging.current) quickSettle();
+    }, SETTLE_MS);
+  }, [goTo, quickTo, quickSettle]);
   useEffect(() => () => clearTimeout(settle.current), []);
   const snapPoints = useMemo(() => [0, total, ...boundaries(blocks).map((b) => b.at)], [blocks, total]);
   /** x(초)를 가까운 경계에 붙인다. px당 시간은 끄는 요소의 폭으로 */
@@ -562,6 +629,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     const x = ((e.clientX - r.left) / r.width) * total;
     goTo(e.metaKey ? x : snap(x, r.width), false);
     glideFrom.current = tRef.current;
+    dragging.current = true;
+    quickTo(tRef.current);
     setScrubbing(true);
   };
   useEffect(() => {
@@ -588,6 +657,8 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       cancelAnimationFrame(raf);
       clearTimeout(settle.current);
       goTo(at(ev), false);
+      dragging.current = false;
+      quickSettle();
       setScrubbing(false);
       // 놓으면 미리보기 그림을 닫는다 (마우스를 다시 움직이면 그 자리 그림이 다시 뜬다). 놓은 뒤 바로 창 밖으로 나가면
       // WebKit이 mouseleave를 보내지 않아 그림이 남기 때문 (앱에서 확인)
@@ -600,7 +671,7 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
       window.removeEventListener("mousemove", move);
       window.removeEventListener("mouseup", up);
     };
-  }, [scrubbing, goTo, glide, total]);
+  }, [scrubbing, goTo, glide, total, quickSettle]);
 
   // 트랙패드 좌우 쓸기(또는 Shift+휠): 재생 위치를 조금씩 옮긴다. 손가락 이동 1px = 타임라인 1px (⌥: 1/10)
   const tlEl = useRef<HTMLDivElement>(null);
@@ -740,6 +811,17 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
     </button>
   );
 
+  // 원본을 재생할 수 없는 파일: 사본이 생길 때까지 진행을 보여 준다
+  const activePath = slots.current[active.current]?.path ?? null;
+  let proxyNote: string | null = null;
+  if (activePath && needsProxy(activePath) && !props.proxies?.[activePath]) {
+    const pr = props.proxyProgress?.[activePath];
+    const pct = Math.round((pr?.ratio ?? 0) * 100);
+    if (pr?.paused) proxyNote = tl("editor.proxyPaused", { pct });
+    else if (!pr && props.proxies && activePath in props.proxies) proxyNote = tl("editor.proxyNone");
+    else proxyNote = tl("editor.proxyMaking", { pct });
+  }
+
   return (
     <div className="player">
       <div className="vstack" onClick={togglePlay}>
@@ -752,7 +834,15 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
               ref={(el) => { vids.current[k] = el; }}
               className={k === active.current ? "on" : ""}
               style={f ? { filter: f } : undefined}
-              src={sl.path ? convertFileSrc(sl.path) : undefined}
+              src={sl.path ? srcOf(sl.path) : undefined}
+              onError={(e) => {
+                // 원본을 WebKit이 재생하지 못하면 그 파일은 사본으로 (사본이 생기면 바로 바꿔 연다)
+                const err = e.currentTarget.error;
+                if (!sl.path || err?.code !== MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED || broken.current.has(sl.path)) return;
+                if (e.currentTarget.getAttribute("src") !== convertFileSrc(sl.path)) return;
+                broken.current.add(sl.path);
+                rerender((n) => n + 1);
+              }}
               onLoadedMetadata={(e) => {
                 const p = pending.current[k] ?? want.current[k]; // 다시 연 경우엔 마지막으로 가려던 위치로
                 pending.current[k] = null;
@@ -762,12 +852,31 @@ export const Editor = forwardRef<EditorHandle, EditorProps>(function Editor(prop
                 wasFast.current[k] = !!p.fast;
                 if (p.play && k === active.current) void e.currentTarget.play();
               }}
-              onPlay={() => k === active.current && setPlaying(true)}
+              onPlay={() => {
+                if (k !== active.current) return;
+                setPlaying(true);
+                quickLive.current = false;
+                setQuickOn(false);
+              }}
               onPause={() => k === active.current && setPlaying(false)}
               preload="auto"
             />
           );
         })}
+        <video
+          ref={quick}
+          className={`quick ${quickOn ? "on" : ""}`}
+          style={preview && quickClip && props.previewFilters[quickClip] ? { filter: props.previewFilters[quickClip] } : undefined}
+          muted
+          preload="auto"
+          onLoadedMetadata={(e) => {
+            const w = quickWant.current;
+            quickWant.current = null;
+            if (w != null) e.currentTarget.currentTime = w;
+          }}
+          onSeeked={() => quickLive.current && setQuickOn(true)}
+        />
+        {proxyNote && <div className="vnote">{proxyNote}</div>}
       </div>
       <div className="controls">
         <span className="transport" role="group" aria-label={tl("editor.transport")}>

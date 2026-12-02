@@ -40,6 +40,7 @@ import { describeProfile, modelSpeeds, profileValid, runDeviceBench, suggestedSp
 import { canSplit, decodeProbeArgs, fpsOf, probeAt } from "./core/parallel";
 import { learnedSpeed, projectDuration } from "./core/eta";
 import { needsQuick, THUMB_STEP, usedRanges, withProgress, type ThumbSet } from "./core/thumbs";
+import { nextProxy, type ProxyProgress } from "./core/proxy";
 import type { Project } from "./core/project";
 import { capsFromInfo, capsOf, checkRows, modeProblem, withCheck, worstLevel, type CheckReport } from "./core/selfCheck";
 import { isProtectedPath } from "./core/permissions";
@@ -434,6 +435,40 @@ export default function App() {
       })
       .finally(() => { thumbsBusy.current = false; thumbsFull.current = null; setThumbTick((n) => n + 1); });
   }, [clips, thumbs, missing, ranges, thumbTick]);
+
+  // 미리보기용 사본(core/proxy): 썸네일을 다 만든 뒤 하나씩, 재생할 수 없는 파일 먼저. 결과는 앱 캐시에 남는다.
+  // 긴 원본은 몇 분 걸리고, 큐가 인코딩하는 동안은 Rust가 멈춰 두었다가 이어서 만든다
+  const [proxies, setProxies] = useState<Record<string, string | null>>({});
+  const [proxyProg, setProxyProg] = useState<Record<string, ProxyProgress>>({});
+  const proxyBusy = useRef(false);
+  const [proxyTick, setProxyTick] = useState(0);
+  useEffect(() => {
+    const un = listen<{ path: string } & ProxyProgress>("proxy-progress", (e) =>
+      setProxyProg((m) => ({ ...m, [e.payload.path]: { ratio: e.payload.ratio, paused: e.payload.paused } })),
+    );
+    return () => void un.then((f) => f());
+  }, []);
+  useEffect(() => {
+    if (proxyBusy.current || quickBusy.current || thumbsBusy.current) return;
+    const paths = [...new Set(clips.filter((c) => !missing.has(c.path)).map((c) => c.path))];
+    // 썸네일 먼저 (같은 원본을 함께 읽으면 SD카드에서 둘 다 느려진다): 다 만들었거나 실패한 뒤에
+    const thumbsDone = (p: string) => thumbs[p] === null || (thumbs[p] && !thumbs[p]!.partial) || fullFailed.current.has(p);
+    if (!paths.every(thumbsDone)) return;
+    const next = nextProxy(paths, (p) => p in proxies);
+    if (!next) return;
+    proxyBusy.current = true;
+    setProxyProg((m) => ({ ...m, [next]: { ratio: 0, paused: false } }));
+    void invoke<string | null>("video_proxy", { path: next })
+      // null: 사본이 필요 없는 파일 (작고 재생되는 파일)
+      .then((file) => setProxies((m) => ({ ...m, [next]: file })))
+      // 실패하면 다시 시도하지 않는다 (끌 때는 원본으로, 재생할 수 없는 파일은 미리보기 없이)
+      .catch(() => setProxies((m) => ({ ...m, [next]: null })))
+      .finally(() => {
+        proxyBusy.current = false;
+        setProxyProg(({ [next]: _, ...rest }) => rest);
+        setProxyTick((n) => n + 1);
+      });
+  }, [clips, thumbs, proxies, missing, proxyTick, thumbTick]);
   // 만드는 중에도 그때까지 만든 그림을 보여 준다
   useEffect(() => {
     const un = listen<{ path: string; set: ThumbSet }>("thumbs-progress", (e) => {
@@ -1734,6 +1769,8 @@ export default function App() {
           musicFadeOut={settings.musicFadeOutSec}
           peaks={peaks}
           thumbs={thumbs}
+          proxies={proxies}
+          proxyProgress={proxyProg}
           keepOriginal={(settings.originalAudio ?? "drop") === "keep"}
           audioMix={previewMix}
           missing={missing}
