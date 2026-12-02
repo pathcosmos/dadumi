@@ -8,9 +8,9 @@
 //! 1시간에 1.4GB 안팎. 하드웨어로 디코딩·축소·인코딩해서 CPU는 거의 안 쓰고 4K60 원본의 3배속쯤 (30초 → 9초).
 //! 큐가 인코딩하거나 다른 ffmpeg 작업(분석, 기기 측정)이 도는 동안은 멈춰 두었다가 끝나면 이어서 만든다.
 
-use super::{bin, ffmpeg_cmd, free_bytes, prune_cache, spawn_reaper, QueueBusy, Running};
+use super::{bin, ffmpeg_cmd, free_bytes, lines_lossy, prune_cache, spawn_reaper, LockExt, QueueBusy, Running};
 use serde::{Deserialize, Serialize};
-use std::io::{BufRead, BufReader};
+use std::io::BufReader;
 use std::process::{Command, Stdio};
 use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
@@ -51,7 +51,7 @@ pub struct ProxyJob {
 
 impl ProxyJob {
     pub fn kill(&self) {
-        if let Some((pid, part)) = self.pid.lock().unwrap().take() {
+        if let Some((pid, part)) = self.pid.lock_safe().take() {
             unsafe {
                 libc::kill(pid as i32, libc::SIGKILL);
             }
@@ -175,7 +175,7 @@ struct ProxyProgress {
 
 /// 다른 ffmpeg 작업(큐 인코딩, 분석, 기기 측정)이 도는 중인지
 fn busy(app: &AppHandle) -> bool {
-    app.state::<QueueBusy>().0.load(Ordering::SeqCst) || !app.state::<Running>().0.lock().unwrap().is_empty()
+    app.state::<QueueBusy>().0.load(Ordering::SeqCst) || !app.state::<Running>().0.lock_safe().is_empty()
 }
 
 /// 원본의 미리보기용 사본 경로. 필요 없는 파일(작고 재생되는 파일, 영상 없음)이면 None.
@@ -192,7 +192,7 @@ pub async fn video_proxy(app: AppHandle, path: String) -> Result<Option<String>,
             let _ = a.emit("proxy-progress", ProxyProgress { path: p.clone(), ratio, paused });
         };
         let a2 = app.clone();
-        make_proxy(&root, &path, &|| busy(&a2), &emit, &|pid, part| *job.pid.lock().unwrap() = pid.map(|p| (p, part.to_string())))
+        make_proxy(&root, &path, &|| busy(&a2), &emit, &|pid, part| *job.pid.lock_safe() = pid.map(|p| (p, part.to_string())))
     })
     .await
     .map_err(|e| e.to_string())?
@@ -284,16 +284,16 @@ fn run(
     let d2 = done.clone();
     let stdout = child.stdout.take().unwrap();
     let reader = std::thread::spawn(move || {
-        for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+        for line in lines_lossy(BufReader::new(stdout)) {
             if let Some(t) = parse_progress(&line) {
-                *d2.lock().unwrap() = t;
+                *d2.lock_safe() = t;
             }
         }
     });
     let stderr = child.stderr.take().unwrap();
     let errs = std::thread::spawn(move || {
         let mut tail: std::collections::VecDeque<String> = Default::default();
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        for line in lines_lossy(BufReader::new(stderr)) {
             tail.push_back(line);
             if tail.len() > 4 {
                 tail.pop_front();
@@ -317,7 +317,7 @@ fn run(
         }
         if last.elapsed().as_millis() >= 500 {
             last = std::time::Instant::now();
-            let t = *done.lock().unwrap();
+            let t = *done.lock_safe();
             emit(if duration > 0.0 { (t / duration).clamp(0.0, 1.0) } else { 0.0 }, b);
         }
         std::thread::sleep(std::time::Duration::from_millis(200));
@@ -427,8 +427,8 @@ mod tests {
         let root = d.join("cache");
         let seen = Mutex::new(Vec::new());
         let tracked = Mutex::new(Vec::new());
-        let emit = |r: f64, _p: bool| seen.lock().unwrap().push(r);
-        let track = |pid: Option<u32>, _: &str| tracked.lock().unwrap().push(pid.is_some());
+        let emit = |r: f64, _p: bool| seen.lock_safe().push(r);
+        let track = |pid: Option<u32>, _: &str| tracked.lock_safe().push(pid.is_some());
         let file = make_proxy(&root, &mkv, &|| false, &emit, &track).unwrap().unwrap();
         assert!(file.ends_with("/proxy.mp4"), "{file}");
         let probe = Command::new(bin("ffprobe"))
@@ -437,18 +437,18 @@ mod tests {
             .unwrap();
         let text = String::from_utf8_lossy(&probe.stdout);
         assert!(text.contains("hevc,320,180") && text.contains("aac"), "{text}");
-        assert_eq!(seen.lock().unwrap().last(), Some(&1.0));
-        assert_eq!(*tracked.lock().unwrap(), vec![true, false]);
+        assert_eq!(seen.lock_safe().last(), Some(&1.0));
+        assert_eq!(*tracked.lock_safe(), vec![true, false]);
         // 두 번째: 캐시 (ffmpeg를 다시 돌리지 않음)
         let again = make_proxy(&root, &mkv, &|| false, &emit, &track).unwrap().unwrap();
         assert_eq!(again, file);
-        assert_eq!(tracked.lock().unwrap().len(), 2);
+        assert_eq!(tracked.lock_safe().len(), 2);
         // 작고 재생되는 파일은 사본이 필요 없다
         assert_eq!(make_proxy(&root, &mp4, &|| false, &emit, &track).unwrap(), None);
         // 하드웨어 실패 → 소프트웨어 (ffmpeg 두 번)
         let soft = make_proxy(&root, &avi, &|| false, &emit, &track).unwrap().unwrap();
         assert_ne!(soft, file);
-        assert_eq!(tracked.lock().unwrap().len(), 6);
+        assert_eq!(tracked.lock_safe().len(), 6);
         std::fs::remove_dir_all(&d).unwrap();
     }
 }

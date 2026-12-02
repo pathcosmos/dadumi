@@ -76,7 +76,8 @@
     "alreadyQueued": "In coda c'è già un'operazione con lo stesso percorso di output",
     "stoppedAfter_one": "Interrotto dopo aver aggiunto {{count}} operazione: {{error}}",
     "stoppedAfter_many": "Interrotto dopo aver aggiunto {{count}} operazioni: {{error}}",
-    "stoppedAfter_other": "Interrotto dopo aver aggiunto {{count}} operazioni: {{error}}"
+    "stoppedAfter_other": "Interrotto dopo aver aggiunto {{count}} operazioni: {{error}}",
+    "noVideoStream": "{{name}} non contiene video (solo audio). Aggiungilo invece all’elenco musica"
   },
   "notice": {
     "measuringWait": "Misurazione delle prestazioni di codifica in corso. La codifica inizierà appena termina (meno di 20 secondi)",

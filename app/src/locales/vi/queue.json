@@ -228,5 +228,12 @@
   "permission": {
     "hint": "macOS đã chặn truy cập tệp hoặc thư mục này. Hãy cho phép Dadumi trong Cài đặt hệ thống > Quyền riêng tư & Bảo mật > Tệp & Thư mục rồi thử lại.",
     "open": "Mở Cài đặt"
+  },
+  "hint": {
+    "diskFull": "Không đủ dung lượng lưu trữ. Hãy giải phóng dung lượng trên ổ đĩa chứa thư mục xuất rồi thử lại.",
+    "noWriteAccess": "Không ghi được vào thư mục xuất. Hãy kiểm tra quyền ghi của thư mục hoặc chọn thư mục khác.",
+    "sourceMissing": "Không tìm thấy tệp nguồn. Hãy kiểm tra xem tệp đã bị di chuyển hoặc xóa chưa, hoặc ổ ngoài/NAS có bị ngắt kết nối không.",
+    "badMedia": "Tệp nguồn bị hỏng hoặc có định dạng không được hỗ trợ. Hãy kiểm tra xem ứng dụng khác có mở được không.",
+    "ioError": "Đã xảy ra lỗi đọc/ghi. Hãy kiểm tra ổ ngoài, thẻ SD hoặc kết nối mạng."
   }
 }

@@ -66,7 +66,8 @@
     "noOutputDir": "請選擇輸出檔案夾",
     "sameAsSource": "輸出檔案與原始影片的路徑相同",
     "alreadyQueued": "佇列中已有相同輸出路徑的工作",
-    "stoppedAfter_other": "加入 {{count}} 個工作後中斷：{{error}}"
+    "stoppedAfter_other": "加入 {{count}} 個工作後中斷：{{error}}",
+    "noVideoStream": "{{name}} 沒有影像(僅有聲音)。請改為加入音樂清單"
   },
   "notice": {
     "measuringWait": "正在測量編碼效能。測量完成後會立即開始編碼（20 秒內）",

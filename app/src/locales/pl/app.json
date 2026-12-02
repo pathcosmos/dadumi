@@ -81,7 +81,8 @@
     "stoppedAfter_one": "Zatrzymano po dodaniu {{count}} zadania: {{error}}",
     "stoppedAfter_few": "Zatrzymano po dodaniu {{count}} zadań: {{error}}",
     "stoppedAfter_many": "Zatrzymano po dodaniu {{count}} zadań: {{error}}",
-    "stoppedAfter_other": "Zatrzymano po dodaniu {{count}} zadania: {{error}}"
+    "stoppedAfter_other": "Zatrzymano po dodaniu {{count}} zadania: {{error}}",
+    "noVideoStream": "{{name}} nie zawiera wideo (tylko dźwięk). Dodaj go do listy muzyki"
   },
   "notice": {
     "measuringWait": "Trwa pomiar wydajności kodowania. Kodowanie rozpocznie się zaraz po jego zakończeniu (poniżej 20 sekund)",

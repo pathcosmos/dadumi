@@ -121,7 +121,8 @@ export class QueueRunner {
     if (opts.paused !== undefined) this.paused = opts.paused;
     try {
       const parsed = JSON.parse(await this.be.load());
-      const loaded: Q.Queue = Array.isArray(parsed) ? parsed : [];
+      // 손상된 항목은 버리고 쓸 수 있는 작업은 살린다
+      const loaded: Q.Queue = Array.isArray(parsed) ? parsed.filter(Q.isJobShape) : [];
       // 앱이 종료될 때 실행 중이던 작업의 미완성 임시 파일을 지운다
       for (const j of loaded.filter((x) => x.status === "running"))
         await this.be.removePart(partPathFor(j.project.output.path)).catch(() => undefined);

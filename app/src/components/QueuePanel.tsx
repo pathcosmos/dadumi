@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Trans, useTranslation } from "react-i18next";
 import type { QueueRunner } from "../core/runner";
+import { ErrorHint } from "./ErrorHint";
 import { PermissionHint } from "./PermissionHint";
 import { originLabel, type Queue } from "../core/queue";
 import { estimatedBytes, formatBytes, formatDuration, learnedSpeed, projectDuration, remainingSec } from "../core/eta";
@@ -67,6 +68,7 @@ export function QueuePanel({ runner, queue, paused }: { runner: QueueRunner; que
             {j.note && <div className="small dim note">{j.note}</div>}
             {j.error && <pre className="err">{j.error}</pre>}
             <PermissionHint message={j.error} />
+            <ErrorHint message={j.error} />
             {(j.status === "queued" || j.status === "running") && <button onClick={() => runner.cancel(j.id)}>{t("job.cancel")}</button>}
             {(j.status === "failed" || j.status === "cancelled") && <button onClick={() => runner.retry(j.id)}>{t("job.retry")}</button>}
             {j.status === "done" && <button onClick={() => reveal(j.project.output.path)}>{t("job.reveal")}</button>}

@@ -71,7 +71,8 @@
     "sameAsSource": "Die Ausgabedatei hat denselben Pfad wie ein Quellvideo",
     "alreadyQueued": "Ein Auftrag mit demselben Ausgabepfad ist bereits in der Warteschlange",
     "stoppedAfter_one": "Nach dem Hinzufügen von {{count}} Auftrag abgebrochen: {{error}}",
-    "stoppedAfter_other": "Nach dem Hinzufügen von {{count}} Aufträgen abgebrochen: {{error}}"
+    "stoppedAfter_other": "Nach dem Hinzufügen von {{count}} Aufträgen abgebrochen: {{error}}",
+    "noVideoStream": "{{name}} enthält kein Video (nur Audio). Füge die Datei stattdessen der Musikliste hinzu"
   },
   "notice": {
     "measuringWait": "Die Codierleistung wird gemessen. Die Codierung beginnt, sobald dies abgeschlossen ist (unter 20 Sekunden)",

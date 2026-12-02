@@ -99,6 +99,8 @@
     "badName": "名称无效",
     "frameRender": "无法生成帧：{{error}}",
     "badLanguage": "不支持的语言：{{pref}}",
-    "driveNotConnected": "驱动器未连接：{{volume}}"
+    "driveNotConnected": "驱动器未连接：{{volume}}",
+    "mediaUnreadable": "无法读取该视频或音乐文件(可能已损坏或格式不受支持):{{detail}}",
+    "ffmpegExit": "ffmpeg 异常退出({{how}})"
   }
 }

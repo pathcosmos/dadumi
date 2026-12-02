@@ -99,6 +99,8 @@
     "badName": "Ongeldige naam",
     "frameRender": "Kan het beeld niet renderen: {{error}}",
     "badLanguage": "Niet-ondersteunde taal: {{pref}}",
-    "driveNotConnected": "De schijf is niet verbonden: {{volume}}"
+    "driveNotConnected": "De schijf is niet verbonden: {{volume}}",
+    "mediaUnreadable": "Dit video- of muziekbestand kan niet worden gelezen (mogelijk beschadigd of een niet-ondersteund formaat): {{detail}}",
+    "ffmpegExit": "ffmpeg is abnormaal beëindigd ({{how}})"
   }
 }

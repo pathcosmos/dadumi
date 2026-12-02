@@ -76,7 +76,8 @@
     "alreadyQueued": "Ya hay en la cola una tarea con la misma ruta de salida",
     "stoppedAfter_one": "Detenido tras añadir {{count}} tarea: {{error}}",
     "stoppedAfter_many": "Detenido tras añadir {{count}} tareas: {{error}}",
-    "stoppedAfter_other": "Detenido tras añadir {{count}} tareas: {{error}}"
+    "stoppedAfter_other": "Detenido tras añadir {{count}} tareas: {{error}}",
+    "noVideoStream": "{{name}} no tiene vídeo (solo audio). Añádelo a la lista de música"
   },
   "notice": {
     "measuringWait": "Midiendo el rendimiento de codificación. La codificación empezará en cuanto termine (menos de 20 segundos)",

@@ -66,7 +66,8 @@
     "noOutputDir": "出力フォルダを選択してください",
     "sameAsSource": "出力ファイルが元のビデオと同じパスです",
     "alreadyQueued": "同じ出力パスのジョブがすでにキューにあります",
-    "stoppedAfter_other": "{{count}}個を追加したあと中断しました: {{error}}"
+    "stoppedAfter_other": "{{count}}個を追加したあと中断しました: {{error}}",
+    "noVideoStream": "{{name}} には映像がありません(音声のみ)。代わりに音楽リストに追加してください"
   },
   "notice": {
     "measuringWait": "エンコード性能を測定しています。終わりしだいエンコードを開始します（20秒以内）",

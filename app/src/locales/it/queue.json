@@ -244,5 +244,12 @@
   "permission": {
     "hint": "macOS ha bloccato l'accesso a questo file o cartella. Consenti Dadumi in Impostazioni di Sistema > Privacy e sicurezza > File e cartelle, poi riprova.",
     "open": "Apri Impostazioni"
+  },
+  "hint": {
+    "diskFull": "Spazio di archiviazione insufficiente. Libera spazio sul disco della cartella di output e riprova.",
+    "noWriteAccess": "Impossibile scrivere nella cartella di output. Controlla i permessi di scrittura della cartella o scegline un’altra.",
+    "sourceMissing": "File di origine non trovato. Controlla se è stato spostato o eliminato, o se l’unità esterna o il NAS è scollegato.",
+    "badMedia": "Il file di origine è danneggiato o in un formato non supportato. Controlla se un’altra app riesce ad aprirlo.",
+    "ioError": "Si è verificato un errore di lettura o scrittura. Controlla l’unità esterna, la scheda SD o la connessione di rete."
   }
 }

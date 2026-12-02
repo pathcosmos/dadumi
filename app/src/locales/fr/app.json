@@ -76,7 +76,8 @@
     "alreadyQueued": "Une tâche avec le même chemin de sortie est déjà dans la file",
     "stoppedAfter_one": "Arrêt après l'ajout de {{count}} tâche : {{error}}",
     "stoppedAfter_many": "Arrêt après l'ajout de {{count}} tâches : {{error}}",
-    "stoppedAfter_other": "Arrêt après l'ajout de {{count}} tâches : {{error}}"
+    "stoppedAfter_other": "Arrêt après l'ajout de {{count}} tâches : {{error}}",
+    "noVideoStream": "{{name}} ne contient pas de vidéo (audio seul). Ajoutez-le plutôt à la liste de musique"
   },
   "notice": {
     "measuringWait": "Mesure des performances d'encodage en cours. L'encodage démarrera dès qu'elle sera terminée (moins de 20 secondes)",

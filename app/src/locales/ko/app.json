@@ -66,7 +66,8 @@
     "noOutputDir": "출력 폴더를 정해 주세요",
     "sameAsSource": "출력 파일이 원본 영상과 같은 경로입니다",
     "alreadyQueued": "같은 출력 경로의 작업이 이미 큐에 있습니다",
-    "stoppedAfter_other": "{{count}}개 추가 후 중단: {{error}}"
+    "stoppedAfter_other": "{{count}}개 추가 후 중단: {{error}}",
+    "noVideoStream": "{{name}}에는 영상이 없습니다 (소리만 있는 파일). 음악 목록에 추가해 주세요"
   },
   "notice": {
     "measuringWait": "인코딩 성능을 재는 중입니다. 끝나면 바로 인코딩을 시작합니다 (20초 안쪽)",

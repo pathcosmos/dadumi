@@ -71,7 +71,8 @@
     "sameAsSource": "The output file has the same path as a source video",
     "alreadyQueued": "A job with the same output path is already in the queue",
     "stoppedAfter_one": "Stopped after adding {{count}} job: {{error}}",
-    "stoppedAfter_other": "Stopped after adding {{count}} jobs: {{error}}"
+    "stoppedAfter_other": "Stopped after adding {{count}} jobs: {{error}}",
+    "noVideoStream": "{{name}} has no video (audio only). Add it to the music list instead"
   },
   "notice": {
     "measuringWait": "Measuring encoding performance. Encoding starts as soon as it's done (under 20 seconds)",

@@ -71,7 +71,8 @@
     "sameAsSource": "Het uitvoerbestand heeft hetzelfde pad als een bronvideo",
     "alreadyQueued": "Er staat al een taak met hetzelfde uitvoerpad in de wachtrij",
     "stoppedAfter_one": "Gestopt na het toevoegen van {{count}} taak: {{error}}",
-    "stoppedAfter_other": "Gestopt na het toevoegen van {{count}} taken: {{error}}"
+    "stoppedAfter_other": "Gestopt na het toevoegen van {{count}} taken: {{error}}",
+    "noVideoStream": "{{name}} bevat geen video (alleen audio). Voeg het bestand toe aan de muzieklijst"
   },
   "notice": {
     "measuringWait": "Encodeerprestaties worden gemeten. Het encoderen begint zodra dat klaar is (minder dan 20 seconden)",

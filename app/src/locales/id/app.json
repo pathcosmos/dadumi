@@ -66,7 +66,8 @@
     "noOutputDir": "Pilih folder output",
     "sameAsSource": "File output memiliki jalur yang sama dengan video sumber",
     "alreadyQueued": "Tugas dengan jalur output yang sama sudah ada di antrean",
-    "stoppedAfter_other": "Berhenti setelah menambahkan {{count}} tugas: {{error}}"
+    "stoppedAfter_other": "Berhenti setelah menambahkan {{count}} tugas: {{error}}",
+    "noVideoStream": "{{name}} tidak memiliki video (hanya audio). Tambahkan ke daftar musik"
   },
   "notice": {
     "measuringWait": "Mengukur performa enkode. Enkode dimulai begitu selesai (kurang dari 20 detik)",

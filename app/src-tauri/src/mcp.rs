@@ -18,6 +18,8 @@ use std::sync::{mpsc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Emitter, Manager, State};
 
+use super::LockExt;
+
 const IDENTIFIER: &str = "com.pathcosmos.dadumi";
 /// 지원하는 MCP 버전 (새것부터). 클라이언트가 이 중 하나를 달라면 그대로, 아니면 첫 번째로 답한다
 const PROTOCOL_VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
@@ -169,32 +171,32 @@ pub struct McpHub {
 
 impl McpHub {
     fn set_ready(&self) {
-        *self.ready.lock().unwrap() = true;
+        *self.ready.lock_safe() = true;
         self.ready_cv.notify_all();
     }
 
     /// 화면이 준비되기를 기다렸다가(막 켜진 앱) 호출을 넘기고 답을 기다린다
     fn call(&self, emit: impl FnOnce(Value) -> Result<(), String>, tool: &str, args: Value, ready_wait: Duration, wait: Duration) -> Reply {
         {
-            let g = self.ready.lock().unwrap();
-            let (g, _) = self.ready_cv.wait_timeout_while(g, ready_wait, |r| !*r).unwrap();
+            let g = self.ready.lock_safe();
+            let (g, _) = self.ready_cv.wait_timeout_while(g, ready_wait, |r| !*r).unwrap_or_else(std::sync::PoisonError::into_inner);
             if !*g {
                 return Err("Dadumi's window isn't ready yet. Try again in a moment.".into());
             }
         }
         let id = self.seq.fetch_add(1, Ordering::SeqCst) + 1;
         let (tx, rx) = mpsc::channel();
-        self.pending.lock().unwrap().insert(id, tx);
+        self.pending.lock_safe().insert(id, tx);
         let r = emit(json!({ "id": id, "tool": tool, "args": args })).and_then(|_| {
             rx.recv_timeout(wait)
                 .unwrap_or_else(|_| Err(format!("Dadumi didn't answer within {} seconds.", wait.as_secs())))
         });
-        self.pending.lock().unwrap().remove(&id);
+        self.pending.lock_safe().remove(&id);
         r
     }
 
     fn reply(&self, id: u64, r: Reply) {
-        if let Some(tx) = self.pending.lock().unwrap().remove(&id) {
+        if let Some(tx) = self.pending.lock_safe().remove(&id) {
             let _ = tx.send(r);
         }
     }
@@ -549,7 +551,7 @@ mod tests {
         // 답이 없으면 시간 제한
         let r = hub.call(|_| Ok(()), "get_status", json!({}), Duration::from_secs(1), Duration::from_millis(20));
         assert!(r.unwrap_err().contains("didn't answer"));
-        assert!(hub.pending.lock().unwrap().is_empty());
+        assert!(hub.pending.lock_safe().is_empty());
         // 늦게 온 답은 버린다
         hub.reply(999, Ok(json!(1)));
     }
