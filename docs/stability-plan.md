@@ -1,6 +1,6 @@
 # Dadumi 안정성 계획 (비정상 종료 수집 + 안정성 테스트)
 
-작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~3단계 구현 완료**, 4~6단계 대기
+작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~4단계 구현 완료**, 5~6단계 대기
 
 ## 1. 목표
 
@@ -58,7 +58,7 @@
 - 프로세스: 인코딩 중 ffmpeg `kill -9`, 앱 `kill -9` 후 고아 프로세스·`.part` 잔존 여부.
 - 완료 기준: 위 항목마다 자동화된 테스트(또는 재현 스크립트)가 있고, 앱이 죽지 않거나 사람이 읽을 오류를 낸다.
 
-### 4단계 — 편집 불변식 퍼즈와 UI 부하
+### 4단계 ✅ — 편집 불변식 퍼즈와 UI 부하
 - `core/editor.ts` 등 순수 로직에 임의 편집 시퀀스(추가·삭제·자르기·붙이기·undo/redo)를 돌려 불변식(길이 합, 구간 겹침 없음, undo 왕복)을 검증.
 - 4K 클립 다수 로드 시 메모리·썸네일·프록시 캐시 한도 확인.
 - 완료 기준: 시드 고정 퍼즈 수천 회 통과, 발견된 버그는 최소 재현 테스트로 고정.
@@ -149,6 +149,15 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
   - 미확인: 화면 위쪽 안내(`CrashNotice`)가 실제로 보이는지와 메뉴에서 저장 창을 거친 내보내기(같은 `export_diagnostics` 경로를 CLI로만 확인), 실제 메모리 접근 오류·스택 넘침으로 난 SIGSEGV(보낸 시그널로만 확인), 릴리스(서명) 번들.
 - 2026-12-02: 3단계 수행 (브랜치 `stability-fault-tests`, `stability-crash-report` 위). 위험 코드 7건 수정, 장애 시험 추가, 결과는 7절.
   - 검증: `cargo test --lib` 83개 통과(fault_tests 12개 추가), `vitest` 전체 335개 통과·9개 건너뜀(환경변수가 있어야 도는 기존 e2e), `tsc` 통과.
+- 2026-12-02: 4단계 수행 (브랜치 `stability-fuzz`, `stability-fault-tests` 위). 편집 로직 퍼즈 테스트 추가, 버그 1건 수정.
+  - 구성: `app/src/core/editFuzzKit.ts`(시드 고정 mulberry32, 연산 선택·적용, 불변식 검사), `editFuzz.test.ts`(시드 1~20 × 500단계), `editFuzzRegression.test.ts`(찾은 버그의 최소 재현). 외부 라이브러리 없음.
+  - 연산: addClip·removeClip·moveClip·addSegment·updateSegment(범위 밖·거꾸로 값 포함)·removeSegment·clearSegments·splitAt·removeRange·deletePieces·mergePieces·trimPiece·makeCompound·compoundAll·moveUnit·removeUnit·normalizeEntries, undo/redo(history), 매 단계 저장→불러오기(`makeDoc`→`serializeProject`→`parseProject`).
+  - 불변식: 구간이 0~원본 길이 안·시작 순·겹치지 않음·길이 > 0, 타임라인 총 길이 = 구간 길이 합(블록 오프셋 연속), NaN·음수·무한대 없음, id 중복 없음, 컴파운드 구성원은 이어져 있음, push 뒤 undo → 이전 상태, undo→redo·redo→undo 원복, 저장→불러오기 결과가 깊은 비교로 같음.
+  - **발견·수정한 버그**
+    1. `moveClip`(editor.ts)이 컴파운드 구성원 하나만 이웃과 맞바꿔 컴파운드가 흩어짐(시드 1·단계 47 등 13개 시드에서 재현). 컴파운드 전체를 한 단위로 옮기도록 수정, 최소 재현을 `editFuzzRegression.test.ts`에 고정. 현재 UI는 `moveUnit`을 쓰므로 화면에서는 닿지 않는 경로였음.
+  - 오탐으로 판명: 저장→불러오기 비교에서 키 순서만 다른 것(JSON 문자열 비교) — 깊은 비교로 바꿈. 버그 아님.
+  - 알려진 한계: `removeClip`·`moveClip`은 화면에서 쓰이지 않음(죽은 코드). 퍼즈는 같은 경로 항목이 여러 개인 경우를 섞지만 음악·설정은 다루지 않음. UI 부하는 5단계 범위.
+  - 검증: `vitest` 전체 통과(퍼즈 20개 + 회귀 2개 포함), `tsc` 통과.
 
 ## 7. 3단계 점검 결과 (2026-12-02)
 
