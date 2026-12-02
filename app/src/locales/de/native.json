@@ -69,7 +69,8 @@
     "help": {
       "title": "Hilfe",
       "shortcuts": "Kurzbefehle und Bedienung",
-      "selfCheck": "Systemprüfung …"
+      "selfCheck": "Systemprüfung …",
+      "exportDiagnostics": "Diagnosedaten exportieren …"
     }
   },
   "error": {

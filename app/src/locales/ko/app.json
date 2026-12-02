@@ -143,5 +143,14 @@
     "notice": "새 버전이 나왔습니다: Dadumi {{version}}",
     "noticeHint": "“업데이트” 메뉴에서 설치할 수 있습니다.",
     "noticeOpen": "자세히 보기"
+  },
+  "diag": {
+    "crashTitle": "지난번에 Dadumi가 예기치 않게 종료되었습니다",
+    "crashHint": "진단 정보를 내보내 개발자에게 보내 주시면 원인을 찾는 데 도움이 됩니다. 자동으로 전송되지 않습니다.",
+    "export": "진단 정보 내보내기…",
+    "close": "닫기",
+    "filter": "ZIP 파일",
+    "exported": "진단 정보를 저장했습니다: {{file}}",
+    "exportFailed": "진단 정보를 만들지 못했습니다: {{error}}"
   }
 }

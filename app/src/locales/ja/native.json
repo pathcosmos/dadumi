@@ -69,7 +69,8 @@
     "help": {
       "title": "ヘルプ",
       "shortcuts": "ショートカットと使いかた",
-      "selfCheck": "環境チェック…"
+      "selfCheck": "環境チェック…",
+      "exportDiagnostics": "診断情報を書き出す…"
     }
   },
   "error": {

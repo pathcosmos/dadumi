@@ -31,6 +31,7 @@ import { firstSong, jobSeed, playOrder, reshuffleSeed } from "./core/musicLayout
 import { SelfCheck } from "./components/SelfCheck";
 import { SpeedPlanDialog } from "./components/SpeedPlan";
 import { UpdateDialog, UpdateNotice } from "./components/UpdateDialog";
+import { CrashNotice, type CrashInfo } from "./components/CrashNotice";
 import { useUpdater } from "./components/useUpdater";
 import { RELEASES_URL } from "./core/update";
 import { openUrl } from "@tauri-apps/plugin-opener";
@@ -195,6 +196,24 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  // 지난 실행이 비정상 종료였으면 안내 (docs/stability-plan.md 2단계)
+  const [crash, setCrash] = useState<CrashInfo | null>(null);
+  useEffect(() => void invoke<CrashInfo | null>("crash_notice").then(setCrash).catch(() => undefined), []);
+  /** 진단 정보(로그·크래시 리포트·환경)를 zip으로 저장. 어디에도 보내지 않는다 */
+  const exportDiagnostics = async () => {
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+    const path = await save({ defaultPath: `Dadumi-diagnostics-${stamp}.zip`, filters: [{ name: t("diag.filter"), extensions: ["zip"] }] });
+    if (!path) return;
+    try {
+      await invoke("export_diagnostics", { path });
+      setCrash(null);
+      setNotice(t("diag.exported", { file: E.basename(path) }));
+      void invoke("reveal_in_finder", { path }).catch(() => undefined);
+    } catch (e) {
+      setError(t("diag.exportFailed", { error: String(e) }));
+    }
+  };
   const [tool, setTool] = useState<{ path: string; bundled: boolean } | null>(null);
   useEffect(() => void invoke<{ path: string; bundled: boolean }>("tool_info").then(setTool), []);
   // 이 Mac 정보(인코더 목록) + 환경 점검(실제 시험 인코딩) → 추천 설정과 쓸 수 있는 기능
@@ -697,6 +716,7 @@ export default function App() {
       case "check-update":
       case "update-install": return updater.checkNow();
       case "release-page": return void openUrl(RELEASES_URL);
+      case "export-diagnostics": return void exportDiagnostics();
     }
   };
   useEffect(() => {
@@ -1859,6 +1879,7 @@ export default function App() {
         onClose={() => setCheckOpen(false)}
       />
     )}
+    {crash && <CrashNotice info={crash} onExport={() => void exportDiagnostics()} onClose={() => setCrash(null)} />}
     {updater.notice && updater.state.kind === "idle" && (
       <UpdateNotice version={updater.notice} onOpen={updater.checkNow} onClose={updater.dismissNotice} />
     )}

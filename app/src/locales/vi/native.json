@@ -69,7 +69,8 @@
     "help": {
       "title": "Trợ giúp",
       "shortcuts": "Phím tắt và cách dùng",
-      "selfCheck": "Kiểm tra hệ thống…"
+      "selfCheck": "Kiểm tra hệ thống…",
+      "exportDiagnostics": "Xuất thông tin chẩn đoán…"
     }
   },
   "error": {

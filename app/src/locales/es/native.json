@@ -69,7 +69,8 @@
     "help": {
       "title": "Ayuda",
       "shortcuts": "Atajos y modo de uso",
-      "selfCheck": "Comprobación del sistema…"
+      "selfCheck": "Comprobación del sistema…",
+      "exportDiagnostics": "Exportar diagnóstico…"
     }
   },
   "error": {

@@ -152,5 +152,14 @@
     "notice": "Eine neue Version ist da: Dadumi {{version}}",
     "noticeHint": "Sie können sie über das Menü „Update“ installieren.",
     "noticeOpen": "Details"
+  },
+  "diag": {
+    "crashTitle": "Dadumi wurde beim letzten Mal unerwartet beendet",
+    "crashHint": "Exportiere die Diagnosedaten und sende sie an den Entwickler, um die Ursache zu finden. Es wird nichts automatisch gesendet.",
+    "export": "Diagnosedaten exportieren …",
+    "close": "Schließen",
+    "filter": "ZIP-Datei",
+    "exported": "Diagnosedaten gespeichert: {{file}}",
+    "exportFailed": "Diagnosedaten konnten nicht erstellt werden: {{error}}"
   }
 }

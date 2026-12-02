@@ -69,7 +69,8 @@
     "help": {
       "title": "Help",
       "shortcuts": "Toetscombinaties en gebruik",
-      "selfCheck": "Systeemcontrole…"
+      "selfCheck": "Systeemcontrole…",
+      "exportDiagnostics": "Diagnosegegevens exporteren…"
     }
   },
   "error": {

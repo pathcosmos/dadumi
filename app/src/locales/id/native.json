@@ -69,7 +69,8 @@
     "help": {
       "title": "Bantuan",
       "shortcuts": "Pintasan dan Cara Penggunaan",
-      "selfCheck": "Pemeriksaan Sistem…"
+      "selfCheck": "Pemeriksaan Sistem…",
+      "exportDiagnostics": "Ekspor Info Diagnostik…"
     }
   },
   "error": {

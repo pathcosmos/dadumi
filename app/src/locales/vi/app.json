@@ -143,5 +143,14 @@
     "notice": "Đã có phiên bản mới: Dadumi {{version}}",
     "noticeHint": "Bạn có thể cài đặt từ menu “Cập nhật”.",
     "noticeOpen": "Chi tiết"
+  },
+  "diag": {
+    "crashTitle": "Lần trước Dadumi đã thoát đột ngột",
+    "crashHint": "Hãy xuất thông tin chẩn đoán và gửi cho nhà phát triển để giúp tìm nguyên nhân. Không có gì được gửi tự động.",
+    "export": "Xuất thông tin chẩn đoán…",
+    "close": "Đóng",
+    "filter": "Tệp ZIP",
+    "exported": "Đã lưu thông tin chẩn đoán: {{file}}",
+    "exportFailed": "Không thể tạo thông tin chẩn đoán: {{error}}"
   }
 }

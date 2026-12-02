@@ -161,5 +161,14 @@
     "notice": "Une nouvelle version est disponible : Dadumi {{version}}",
     "noticeHint": "Vous pouvez l’installer depuis le menu « Mise à jour ».",
     "noticeOpen": "Détails"
+  },
+  "diag": {
+    "crashTitle": "Dadumi s’est fermé de manière inattendue la dernière fois",
+    "crashHint": "Exportez les diagnostics et envoyez-les au développeur pour aider à trouver la cause. Rien n’est envoyé automatiquement.",
+    "export": "Exporter les diagnostics…",
+    "close": "Fermer",
+    "filter": "Fichier ZIP",
+    "exported": "Diagnostics enregistrés : {{file}}",
+    "exportFailed": "Impossible de créer les diagnostics : {{error}}"
   }
 }
