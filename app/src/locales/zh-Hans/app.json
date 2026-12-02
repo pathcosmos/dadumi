@@ -143,5 +143,14 @@
     "notice": "新版本已发布：Dadumi {{version}}",
     "noticeHint": "可以在“更新”菜单中安装。",
     "noticeOpen": "查看详情"
+  },
+  "diag": {
+    "crashTitle": "Dadumi 上次意外退出",
+    "crashHint": "导出诊断信息并发送给开发者，有助于查找原因。不会自动发送。",
+    "export": "导出诊断信息…",
+    "close": "关闭",
+    "filter": "ZIP 文件",
+    "exported": "已保存诊断信息：{{file}}",
+    "exportFailed": "无法创建诊断信息：{{error}}"
   }
 }

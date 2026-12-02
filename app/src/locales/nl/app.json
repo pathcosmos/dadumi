@@ -152,5 +152,14 @@
     "notice": "Er is een nieuwe versie: Dadumi {{version}}",
     "noticeHint": "U kunt deze installeren via het menu ‘Update’.",
     "noticeOpen": "Details"
+  },
+  "diag": {
+    "crashTitle": "Dadumi is de vorige keer onverwacht gestopt",
+    "crashHint": "Exporteer de diagnosegegevens en stuur ze naar de ontwikkelaar om de oorzaak te helpen vinden. Er wordt niets automatisch verzonden.",
+    "export": "Diagnosegegevens exporteren…",
+    "close": "Sluiten",
+    "filter": "ZIP-bestand",
+    "exported": "Diagnosegegevens bewaard: {{file}}",
+    "exportFailed": "Kan diagnosegegevens niet maken: {{error}}"
   }
 }

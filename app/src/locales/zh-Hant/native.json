@@ -69,7 +69,8 @@
     "help": {
       "title": "輔助說明",
       "shortcuts": "快速鍵與使用方式",
-      "selfCheck": "環境檢查…"
+      "selfCheck": "環境檢查…",
+      "exportDiagnostics": "匯出診斷資訊…"
     }
   },
   "error": {

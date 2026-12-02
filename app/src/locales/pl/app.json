@@ -170,5 +170,14 @@
     "notice": "Jest nowa wersja: Dadumi {{version}}",
     "noticeHint": "Zainstalujesz ją z menu „Aktualizacja”.",
     "noticeOpen": "Szczegóły"
+  },
+  "diag": {
+    "crashTitle": "Ostatnio Dadumi nieoczekiwanie się zamknął",
+    "crashHint": "Wyeksportuj dane diagnostyczne i wyślij je twórcy, aby pomóc znaleźć przyczynę. Nic nie jest wysyłane automatycznie.",
+    "export": "Eksportuj dane diagnostyczne…",
+    "close": "Zamknij",
+    "filter": "Plik ZIP",
+    "exported": "Zapisano dane diagnostyczne: {{file}}",
+    "exportFailed": "Nie udało się utworzyć danych diagnostycznych: {{error}}"
   }
 }

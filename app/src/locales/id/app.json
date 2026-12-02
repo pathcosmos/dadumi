@@ -143,5 +143,14 @@
     "notice": "Versi baru sudah tersedia: Dadumi {{version}}",
     "noticeHint": "Anda dapat menginstalnya dari menu “Pembaruan”.",
     "noticeOpen": "Detail"
+  },
+  "diag": {
+    "crashTitle": "Dadumi berhenti secara tak terduga terakhir kali",
+    "crashHint": "Ekspor info diagnostik dan kirimkan ke pengembang untuk membantu menemukan penyebabnya. Tidak ada yang dikirim secara otomatis.",
+    "export": "Ekspor Info Diagnostik…",
+    "close": "Tutup",
+    "filter": "File ZIP",
+    "exported": "Info diagnostik disimpan: {{file}}",
+    "exportFailed": "Tidak dapat membuat info diagnostik: {{error}}"
   }
 }

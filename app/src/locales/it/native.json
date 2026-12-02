@@ -69,7 +69,8 @@
     "help": {
       "title": "Aiuto",
       "shortcuts": "Abbreviazioni e istruzioni",
-      "selfCheck": "Verifica del sistema…"
+      "selfCheck": "Verifica del sistema…",
+      "exportDiagnostics": "Esporta diagnostica…"
     }
   },
   "error": {

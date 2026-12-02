@@ -152,5 +152,14 @@
     "notice": "A new version is out: Dadumi {{version}}",
     "noticeHint": "You can install it from the Update menu.",
     "noticeOpen": "Details"
+  },
+  "diag": {
+    "crashTitle": "Dadumi quit unexpectedly last time",
+    "crashHint": "Export diagnostics and send them to the developer to help find the cause. Nothing is sent automatically.",
+    "export": "Export Diagnostics…",
+    "close": "Close",
+    "filter": "ZIP file",
+    "exported": "Diagnostics saved: {{file}}",
+    "exportFailed": "Couldn't create diagnostics: {{error}}"
   }
 }

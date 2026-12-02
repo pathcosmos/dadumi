@@ -69,7 +69,8 @@
     "help": {
       "title": "วิธีใช้",
       "shortcuts": "ปุ่มลัดและวิธีใช้",
-      "selfCheck": "ตรวจสอบระบบ…"
+      "selfCheck": "ตรวจสอบระบบ…",
+      "exportDiagnostics": "ส่งออกข้อมูลการวินิจฉัย…"
     }
   },
   "error": {

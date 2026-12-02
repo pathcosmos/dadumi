@@ -1,6 +1,6 @@
 # Dadumi 안정성 계획 (비정상 종료 수집 + 안정성 테스트)
 
-작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1단계 구현 완료**, 2~6단계 대기
+작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1·2단계 구현 완료**, 3~6단계 대기
 
 ## 1. 목표
 
@@ -41,11 +41,14 @@
 - 남긴 것(2단계로): 시그널 핸들러, DiagnosticReports 수집, 사용자 화면 안내.
 - 알려진 한계: SIGTERM으로 끝나면(atexit이 안 돌아) 마커가 남아 다음 실행에 "비정상 종료"로 보인다 (로그아웃·시스템 종료 때도 해당할 수 있음) → 2단계 시그널 핸들러에서 SIGTERM은 "종료 요청"으로 따로 기록. 릴리스 빌드는 `strip = true`라 panic 백트레이스에 함수 이름이 없고 주소만 나온다 (dSYM 보관 여부는 2단계에서 결정).
 
-### 2단계 — 네이티브 크래시 수집과 사용자 화면
+### 2단계 — 네이티브 크래시 수집과 사용자 화면 ✅ 구현 완료
 - SIGSEGV/SIGABRT/SIGBUS 핸들러 (async-signal-safe 범위: 미리 열어 둔 fd에 마지막 이벤트·시그널 번호 `write`).
 - 비정상 종료 감지 시 DiagnosticReports의 Dadumi `.ips`를 로그 폴더로 복사.
 - 다음 실행 때 "지난번 문제가 있었습니다" 안내 + 메뉴 "진단 정보 내보내기"(로그·크래시 리포트·버전·OS·ffmpeg 정보 zip, 경로 마스킹). 문구는 16개 언어 카탈로그에 추가.
 - 완료 기준: 앱에 일부러 SIGSEGV를 보내면 다음 실행 때 안내가 뜨고 zip에 `.ips`가 들어 있다.
+- 구현: `diag.rs`의 시그널 처리기(SIGSEGV/SIGABRT/SIGBUS → `last-signal`에 `CRASH n`, 원래 처리기에 넘긴 뒤 기본 동작으로 다시 보냄 / SIGTERM·SIGINT·SIGHUP → `TERM n`, 내 마커만 지우고 끝남), `.ips` 수집(pid가 같은 리포트를 5초 간격 최대 60초 찾아 `crash-reports/`로 복사, 10개 유지), `crash_notice`·`export_diagnostics` 명령, 도움말 › 진단 정보 내보내기, `CrashNotice` 안내, `dadumi --export-diagnostics <파일.zip>`(창 없이).
+- zip: `dadumi.log*`, `last-signal.txt`, `crash-reports/*.ips`, `info.txt`(버전·macOS·칩·메모리·ffmpeg·언어). 홈 경로는 `~`, 다른 `/Users/<이름>`(이스케이프된 `\/Users\/` 포함)은 `<user>`. 확장 속성(`._` 파일)은 넣지 않는다. 마커는 넣지 않는다.
+- 남긴 것: 릴리스 빌드 백트레이스의 함수 이름(dSYM 보관)은 결정하지 않았다 → 6단계 릴리스 연결 때 정한다. `.ips`는 macOS가 이미 사용자 이름을 `USER`로 가려서 쓴다.
 
 ### 3단계 — 정적 점검과 입력·환경 장애 주입 테스트
 - `unwrap/expect/lock().unwrap()`, 인덱싱, 정수 캐스트를 분류해 위험 순서 표를 만든다. 신규 코드에만 `clippy::unwrap_used` 경고.
@@ -137,3 +140,10 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
   - 검증: `cargo test --lib` 63개 통과(diag 5개 추가), `vitest` 296개 통과(diag 4개 추가), `tsc` 통과.
   - 실제 기동 확인: 디버그 빌드 실행 → `running.lock` 생성·시작 로그 → `kill -9` 후 재실행 시 "지난 실행이 정상 종료되지 않았음" WARN 기록.
   - 미확인: 릴리스(서명) 번들에서의 동작, 실제 panic·프런트 예외·ErrorBoundary 화면(단위 테스트로만 확인), 정상 종료(Cmd+Q) 시 마커 삭제.
+- 2026-12-02: 2단계 구현 (브랜치 `stability-crash-report`, `stability-logging` 위).
+  - 검증: `cargo test --lib` 71개 통과(diag 8개 추가: 시그널 파일 형식·해석, 크래시 정보, .ips 찾기·복사·정리, 내보내기 마스킹, zip 내용), `vitest` 296개 통과(i18n 16개 언어 키 일치 포함), `tsc` 통과.
+  - 실제 확인(디버그 빌드, Mac mini M6 · macOS 27.2.1):
+    - `kill -SEGV` → 종료 상태 139, `last-signal`에 `CRASH 11`. 다시 실행하면 로그에 `WARN 지난 실행이 정상 종료되지 않았음: 시그널 SIGSEGV(11)`와 `INFO 크래시 리포트 복사: dadumi-2026-12-02-155229.ips`(같은 pid의 리포트, 실행 직후 바로 찾음).
+    - `kill -TERM` → `TERM 15`, 마커 삭제. 다시 실행하면 경고 없이 `INFO 지난 실행은 종료 요청(SIGTERM(15))으로 끝남`.
+    - `dadumi --export-diagnostics` → zip 6개 항목(폴더 2, .ips, info.txt, last-signal.txt, dadumi.log), 압축을 푼 파일 어디에도 홈 경로·사용자 이름 없음.
+  - 미확인: 화면 위쪽 안내(`CrashNotice`)가 실제로 보이는지와 메뉴에서 저장 창을 거친 내보내기(같은 `export_diagnostics` 경로를 CLI로만 확인), 실제 메모리 접근 오류·스택 넘침으로 난 SIGSEGV(보낸 시그널로만 확인), 릴리스(서명) 번들.

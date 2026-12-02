@@ -69,7 +69,8 @@
     "help": {
       "title": "Help",
       "shortcuts": "Shortcuts and How to Use",
-      "selfCheck": "System Check…"
+      "selfCheck": "System Check…",
+      "exportDiagnostics": "Export Diagnostics…"
     }
   },
   "error": {

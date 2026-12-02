@@ -69,7 +69,8 @@
     "help": {
       "title": "도움말",
       "shortcuts": "단축키와 사용법",
-      "selfCheck": "환경 점검…"
+      "selfCheck": "환경 점검…",
+      "exportDiagnostics": "진단 정보 내보내기…"
     }
   },
   "error": {

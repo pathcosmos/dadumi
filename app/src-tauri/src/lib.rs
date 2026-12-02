@@ -1328,6 +1328,58 @@ fn about_metadata() -> tauri::menu::AboutMetadata<'static> {
     }
 }
 
+// ───────── 진단 정보 내보내기 (docs/stability-plan.md 2단계) ─────────
+
+/// 진단 zip의 info.txt: 버전·OS·기기·ffmpeg (경로는 build_zip이 마스킹)
+fn diagnostics_info() -> String {
+    let ffmpeg = bin("ffmpeg");
+    let ff_ver = Command::new(&ffmpeg)
+        .arg("-version")
+        .output()
+        .ok()
+        .and_then(|o| String::from_utf8_lossy(&o.stdout).lines().next().map(str::to_string))
+        .unwrap_or_else(|| "실행 실패".into());
+    let lang = i18n::current();
+    format!(
+        "Dadumi {}\nmacOS {} ({})\n아키텍처 {}\n칩 {}\n메모리 {} GB\nffmpeg {} ({})\n{}\n언어 {}\n",
+        env!("CARGO_PKG_VERSION"),
+        sysctl("kern.osproductversion"),
+        sysctl("kern.osversion"),
+        std::env::consts::ARCH,
+        sysctl("machdep.cpu.brand_string"),
+        sysctl("hw.memsize").parse::<u64>().unwrap_or(0) / (1024 * 1024 * 1024),
+        ffmpeg,
+        if bundled("ffmpeg").is_some() { "앱에 포함" } else { "시스템" },
+        ff_ver,
+        lang,
+    )
+}
+
+fn export_diagnostics_to(path: &std::path::Path) -> Result<(), String> {
+    let dir = diag::default_dir().ok_or("HOME 없음")?;
+    diag::build_zip(&dir, path, &diagnostics_info())
+}
+
+/// 진단 정보(zip)를 path에 만든다. 어디에도 보내지 않는다.
+#[tauri::command]
+async fn export_diagnostics(path: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || export_diagnostics_to(std::path::Path::new(&path))).await.map_err(|e| e.to_string())?
+}
+
+/// `dadumi --export-diagnostics <파일.zip>`: 창 없이 진단 정보를 만든다 (앱이 켜지지 않을 때 지원용)
+pub fn export_diagnostics_cli(path: &str) -> i32 {
+    match export_diagnostics_to(std::path::Path::new(path)) {
+        Ok(()) => {
+            println!("{path}");
+            0
+        }
+        Err(e) => {
+            eprintln!("{e}");
+            1
+        }
+    }
+}
+
 fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<tauri::Wry>> {
     use tauri::menu::{CheckMenuItem, IsMenuItem, Menu, MenuItem, PredefinedMenuItem as P, Submenu};
     let t = |key: &str| tr(key, &[]);
@@ -1457,7 +1509,12 @@ fn build_menu(h: &AppHandle, pref: &str) -> tauri::Result<tauri::menu::Menu<taur
         h,
         t("menu.help.title"),
         true,
-        &[&item("shortcuts", "menu.help.shortcuts", Some("CmdOrCtrl+/"))?, &item("self-check", "menu.help.selfCheck", None)?],
+        &[
+            &item("shortcuts", "menu.help.shortcuts", Some("CmdOrCtrl+/"))?,
+            &item("self-check", "menu.help.selfCheck", None)?,
+            &sep()?,
+            &item("export-diagnostics", "menu.help.exportDiagnostics", None)?,
+        ],
     )?;
     Menu::with_items(h, &[&app_menu, &file, &edit, &playback, &encode, &view, &update, &window, &help])
 }
@@ -2168,7 +2225,7 @@ pub fn run() {
             remove_temp_file, remove_part, quit_now, measure_speed, write_temp_text, write_speed, free_space, read_speed, audio_peaks,
             audio_loudness, set_busy, read_project_file, write_project_file,
             save_current_project, load_current_project, paths_exist, default_output_dir, ensure_dir, reveal_in_finder, open_privacy_settings, analyze_color, render_frame, video_thumbs, video_thumbs_quick, proxy::video_proxy, system_info, self_check, save_queue, load_queue, get_language, set_language, set_update_available,
-            mcp::mcp_ready, mcp::mcp_reply, diag::log_event
+            mcp::mcp_ready, mcp::mcp_reply, diag::log_event, diag::crash_notice, export_diagnostics
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application")

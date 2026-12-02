@@ -69,7 +69,8 @@
     "help": {
       "title": "帮助",
       "shortcuts": "快捷键与使用方法",
-      "selfCheck": "环境检查…"
+      "selfCheck": "环境检查…",
+      "exportDiagnostics": "导出诊断信息…"
     }
   },
   "error": {
