@@ -57,13 +57,28 @@ export function addClip(
 
 export const removeClip = (clips: Clips, id: string): Clips => clips.filter((c) => c.id !== id);
 
+/** 항목을 앞/뒤로 옮긴다. 컴파운드에 속한 항목이면 컴파운드 전체를 하나로 보고 옮긴다 (구성원이 떨어지지 않게) */
 export function moveClip(clips: Clips, id: string, dir: -1 | 1): Clips {
   const i = clips.findIndex((c) => c.id === id);
-  const k = i + dir;
-  if (i < 0 || k < 0 || k >= clips.length) return clips;
-  const c = [...clips];
-  [c[i], c[k]] = [c[k], c[i]];
-  return c;
+  if (i < 0) return clips;
+  // 이어진 같은 컴파운드 범위 [lo, hi]
+  const span = (at: number): [number, number] => {
+    const cid = clips[at].compound;
+    if (!cid) return [at, at];
+    let lo = at;
+    let hi = at;
+    while (lo > 0 && clips[lo - 1].compound === cid) lo--;
+    while (hi < clips.length - 1 && clips[hi + 1].compound === cid) hi++;
+    return [lo, hi];
+  };
+  const [lo, hi] = span(i);
+  if (dir < 0 ? lo === 0 : hi === clips.length - 1) return clips;
+  const [olo, ohi] = dir < 0 ? span(lo - 1) : span(hi + 1);
+  const mine = clips.slice(lo, hi + 1);
+  const other = clips.slice(olo, ohi + 1);
+  const from = Math.min(lo, olo);
+  const to = Math.max(hi, ohi);
+  return [...clips.slice(0, from), ...(dir < 0 ? [...mine, ...other] : [...other, ...mine]), ...clips.slice(to + 1)];
 }
 
 /** 구간 추가: 범위를 클립 길이로 제한하고, 겹치거나 맞닿은 구간은 합친다. 너무 짧으면 무시. */
