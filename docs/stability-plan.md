@@ -1,6 +1,6 @@
 # Dadumi 안정성 계획 (비정상 종료 수집 + 안정성 테스트)
 
-작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~4단계 구현 완료**, 5~6단계 대기
+작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~5단계 구현 완료**(5단계는 30분 시험만, 8시간 실행은 아래 8절 명령으로), 6단계 대기
 
 ## 1. 목표
 
@@ -63,7 +63,7 @@
 - 4K 클립 다수 로드 시 메모리·썸네일·프록시 캐시 한도 확인.
 - 완료 기준: 시드 고정 퍼즈 수천 회 통과, 발견된 버그는 최소 재현 테스트로 고정.
 
-### 5단계 — 장시간(soak) 테스트
+### 5단계 ✅ — 장시간(soak) 테스트
 - 기존 `mcp.rs` 소켓으로 에이전트를 붙여 클립 편집·큐 적재·취소·일시정지를 반복.
 - 8~24시간 동안 메모리(RSS)·열린 파일 수·자식 프로세스 수·로그 증가량을 주기 기록해 누수를 찾는다.
 - 완료 기준: 24시간 동안 크래시 0, RSS·FD·자식 프로세스가 상한 안에서 평탄.
@@ -158,6 +158,13 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
   - 오탐으로 판명: 저장→불러오기 비교에서 키 순서만 다른 것(JSON 문자열 비교) — 깊은 비교로 바꿈. 버그 아님.
   - 알려진 한계: `removeClip`·`moveClip`은 화면에서 쓰이지 않음(죽은 코드). 퍼즈는 같은 경로 항목이 여러 개인 경우를 섞지만 음악·설정은 다루지 않음. UI 부하는 5단계 범위.
   - 검증: `vitest` 전체 통과(퍼즈 20개 + 회귀 2개 포함), `tsc` 통과.
+- 2026-12-02: 5단계 하네스 구현 (브랜치 `stability-soak`, `stability-fuzz` 위). 실행·분석 방법은 8절.
+  - `app/scripts/soak.py`: 디버그 빌드를 `HOME`을 바꿔 띄우고(설정·큐·로그가 진짜 데이터와 분리) `dadumi --mcp` 중계기로 프로젝트 교체(`set_project`)·`enqueue`·`start/pause_encoding`·`cancel_job`·`retry_job`·`remove_job`·`clear_finished`를 무작위(시드 고정)로 반복. 시험 영상은 ffmpeg testsrc2(1280x720, 30초). 10초마다 RSS·열린 파일 수(lsof)·자식 ffmpeg 수·로그 폴더 크기·큐 상태·WARN/PANIC 개수를 CSV로 기록. 앱이 죽으면 시각·종료 코드·로그 끝을 `crash.txt`에 남기고 멈춤(종료 코드 2). 끝낼 때 SIGTERM을 보내 `running.lock`이 지워지는지도 확인.
+  - `app/scripts/soak-report.py`: 처음 10% 대 마지막 10% 평균으로 증가율·시간당 기울기·판정(평탄/의심/누수).
+  - **30분 실행 결과 (시드 1, 조작 756번, 완료 작업 수백 건)**: 크래시 없음, PANIC 0, WARN 2(둘 다 `cancel_job`이 돌던 ffmpeg를 죽인 `시그널 9`, 의도한 동작), SIGTERM 뒤 `running.lock` 삭제됨. RSS 135.1→139.7MB(+3.4%), 열린 파일 71.2→68.2개, ffmpeg 최대 1개·작업 없는데 남은 표본 0%, 로그 최대 3KB → 종합 **평탄**.
+  - 도구가 거절한 조작 80번은 전부 `start_encoding: Nothing is waiting in the queue`(대기 작업이 없을 때 시작 요청, 정상 거절).
+  - 하네스를 만들며 알게 된 점: 디버그 빌드는 `devUrl`(localhost:1420)을 보므로 화면이 없어 MCP가 "window isn't ready"로 답한다 → `cargo build --features tauri/custom-protocol`로 `dist`를 넣어야 함(`--build` 옵션이 처리). 유닉스 소켓 경로는 약 100자 제한이라 작업 폴더는 `/tmp` 아래로 둠.
+  - 알려진 한계: ① 30분은 누수를 단정하기엔 짧다(8시간 실행 필요). ② 앱 프로세스의 RSS만 잰다 — WebView(WebKit WebContent) 프로세스의 메모리는 포함되지 않아 화면 쪽 누수는 못 본다. ③ 인코더는 `h264_videotoolbox` 고정 비트레이트라 `enqueue`의 화질 측정 경로·libx265 경로는 돌지 않는다. ④ 3단계에서 못 만든 앱 전체 장애 시험(`.part` 정리 등)은 이 하네스의 취소·재시도 경로로 일부만 덮인다(취소 46번 후 출력 폴더에 `.part` 잔존 없음 확인은 아직 자동화하지 않음).
 
 ## 7. 3단계 점검 결과 (2026-12-02)
 
@@ -207,3 +214,42 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
 - NAS·SD카드가 인코딩 중 실제로 빠지는 상황은 하드웨어가 있어야 해서 재현하지 못했다 (오류 문장 분류만 시험).
 - "빠른 썸네일"은 키프레임이 영상 맨 앞 하나뿐인 영상(아주 긴 GOP)에서 실패한다. 일반 썸네일은 정상이고 화면은 계속 동작한다. 카메라 영상은 키프레임이 자주 있어 영향이 작다.
 - 오류 안내 문구(`queue.hint.*`)는 ffmpeg 영어 원문을 정규식으로 알아본다. ffmpeg가 문구를 바꾸면 안내가 안 뜰 뿐 오류 원문은 그대로 보인다.
+
+## 8. soak 실행 방법과 결과 분석 (5단계)
+
+### 준비 (한 번)
+```bash
+cd app
+python3 scripts/soak.py --minutes 1 --build   # 프런트(dist)를 만들고 화면이 들어간 디버그 빌드를 만든 뒤 1분 시험
+```
+- 코드를 바꿨으면 `--build`로 다시 빌드한다 (`npm run build` + `cargo build --features tauri/custom-protocol`).
+- ffmpeg가 PATH에 있어야 한다 (시험 영상을 `testsrc2`로 만듦). 작업 폴더 기본값 `/tmp/dadumi-soak`는 실행할 때마다 지워진다.
+
+### 8시간 실행
+```bash
+cd app
+caffeinate -i nohup python3 scripts/soak.py --minutes 480 --seed 1 > /tmp/dadumi-soak-8h.out 2>&1 &
+# 끝나면
+python3 scripts/soak-report.py            # /tmp/dadumi-soak/soak.csv 분석
+```
+- `caffeinate -i`로 잠자기를 막는다. 화면이 꺼지거나 잠겨도 되지만 앱 창이 닫히면 안 된다.
+- 시드를 바꿔 여러 번(`--seed 2 --workdir /tmp/dadumi-soak2`) 돌리면 조작 순서가 달라진다. 24시간은 `--minutes 1440`.
+- 중간에 보려면: `tail -f /tmp/dadumi-soak/soak.csv`, 또는 그 파일을 `soak-report.py`에 넘긴다(표본 10개 이상). 중단은 Ctrl-C(앱을 SIGTERM으로 끝내고 요약을 씀).
+
+### 산출물 (`/tmp/dadumi-soak/`)
+| 파일 | 내용 |
+|---|---|
+| `soak.csv` | 10초마다 한 줄: 시각, 경과 초, `rss_mb`, `fds`, `ffmpeg`, `log_bytes`, 큐 상태별 개수, 조작 수·거절 수, `warn`, `panic` |
+| `soak-summary.json` | 크래시 여부, 조작 종류별 횟수, 거절 사유, 최종 WARN/PANIC, SIGTERM 뒤 `running.lock` 삭제 여부 |
+| `crash.txt` | 앱이 죽었을 때만: 시각·종료 코드/시그널·`dadumi.log` 끝 60줄·`last-signal` |
+| `home/Library/Logs/com.pathcosmos.dadumi/` | 앱 로그 전체 (이 시험 전용 HOME) |
+
+### 결과를 읽는 방법
+1. **종합 판정**(`soak-report.py` 마지막 줄)이 `평탄`이면 통과. `의심`이면 더 오래 돌리거나 시드를 바꿔 다시 확인. `누수`·`실패`면 아래로 원인을 좁힌다. 종료 코드 0/1로 스크립트에서도 쓸 수 있다.
+2. **RSS**: 증가율보다 `시간당 기울기`를 본다. 8시간에 기울기가 계속 양수이고 마지막 10%가 중간(40~50%)보다 크면 누수. 처음 몇 분의 증가(캐시 채움)는 정상이므로 `--keep` 없이 다시 돌리거나 CSV의 앞부분을 잘라 비교한다.
+3. **열린 파일 수**: 큐가 비는 순간에도 높게 남으면 닫지 않은 파일/소켓이다. 의심되면 시험 중 `lsof -p <앱 pid>`를 두 번 떠서 늘어난 항목(`.part`, `mcp.sock` 연결, 영상 파일)을 비교한다.
+4. **자식 ffmpeg**: `q_running=0`인데 `ffmpeg>0`인 표본이 있으면 고아 프로세스(취소·재시도 경로의 정리 누락). 해당 시각을 CSV에서 찾아 `dadumi.log`의 같은 시각 줄을 본다.
+5. **로그 크기**: 로테이션(1MB×5) 상한을 넘으면 누수. 상한 근처에서 평탄하면 정상(로테이션이 일하는 중).
+6. **WARN**: `ffmpeg 실패 … 시그널 9`는 `cancel_job`이 돌던 ffmpeg를 죽인 정상 기록이다. 그 밖의 WARN·모든 PANIC은 로그에서 원인을 확인한다 (`grep -E " WARN | PANIC " .../dadumi.log*`).
+7. **크래시**: `crash.txt`의 로그 끝과 `~/Library/Logs/DiagnosticReports`가 아니라 시험용 HOME 아래의 `.ips` 사본(2단계 수집기가 복사)을 함께 본다.
+8. 합격 기준(4~5절): 24시간 크래시 0, RSS·열린 파일 수·자식 프로세스가 평탄. 8시간 결과는 이 문서 6절에 날짜·시드·판정과 함께 한 줄로 남긴다.
