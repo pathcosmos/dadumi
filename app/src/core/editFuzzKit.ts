@@ -67,7 +67,7 @@ export function pickOp(r: () => number, clips: E.Clips, ids: { next: () => strin
   const n = (lo: number, hi: number) => lo + r() * (hi - lo);
   const clipAt = () => (clips.length ? clips[Math.floor(r() * clips.length)] : undefined);
   const total = E.timeline(clips).total;
-  const k = Math.floor(r() * 13);
+  const k = Math.floor(r() * 14);
   const c = clipAt();
   const wrap = (name: string, args: unknown[], fn: (c: E.Clips) => E.Clips) => ({ op: { name, args }, apply: fn });
   switch (k) {
@@ -152,6 +152,13 @@ export function pickOp(r: () => number, clips: E.Clips, ids: { next: () => strin
         return r() < 0.7 ? wrap("moveUnit", [key, d], (x) => C.moveUnit(x, key, d as -1 | 1)) : wrap("removeUnit", [key], (x) => C.removeUnit(x, key));
       }
       break;
+    case 12:
+      if (r() < 0.5 && c?.compound) {
+        // 컴파운드 풀기: 구성원의 컴파운드 표시를 지우고, 다시 이어 붙일 수 있는 항목은 정리
+        const cid = c.compound;
+        return wrap("ungroup", [cid], (x) => C.normalizeEntries(x.map((e) => (e.compound === cid ? (({ compound: _d, ...rest }) => rest)(e) : e))));
+      }
+      return wrap("normalizeEntries", [], (x) => C.normalizeEntries(x));
     default:
       return wrap("normalizeEntries", [], (x) => C.normalizeEntries(x));
   }

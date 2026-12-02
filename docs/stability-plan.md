@@ -151,7 +151,7 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
   - 검증: `cargo test --lib` 83개 통과(fault_tests 12개 추가), `vitest` 전체 335개 통과·9개 건너뜀(환경변수가 있어야 도는 기존 e2e), `tsc` 통과.
 - 2026-12-02: 4단계 수행 (브랜치 `stability-fuzz`, `stability-fault-tests` 위). 편집 로직 퍼즈 테스트 추가, 버그 1건 수정.
   - 구성: `app/src/core/editFuzzKit.ts`(시드 고정 mulberry32, 연산 선택·적용, 불변식 검사), `editFuzz.test.ts`(시드 1~20 × 500단계), `editFuzzRegression.test.ts`(찾은 버그의 최소 재현). 외부 라이브러리 없음.
-  - 연산: addClip·removeClip·moveClip·addSegment·updateSegment(범위 밖·거꾸로 값 포함)·removeSegment·clearSegments·splitAt·removeRange·deletePieces·mergePieces·trimPiece·makeCompound·compoundAll·moveUnit·removeUnit·normalizeEntries, undo/redo(history), 매 단계 저장→불러오기(`makeDoc`→`serializeProject`→`parseProject`).
+  - 연산: addClip·removeClip·moveClip·addSegment·updateSegment(범위 밖·거꾸로 값 포함)·removeSegment·clearSegments·splitAt·removeRange·deletePieces·mergePieces·trimPiece·makeCompound·compoundAll·moveUnit·removeUnit·ungroup(컴파운드 풀기 + normalizeEntries)·normalizeEntries, undo/redo(history), 매 단계 저장→불러오기(`makeDoc`→`serializeProject`→`parseProject`).
   - 불변식: 구간이 0~원본 길이 안·시작 순·겹치지 않음·길이 > 0, 타임라인 총 길이 = 구간 길이 합(블록 오프셋 연속), NaN·음수·무한대 없음, id 중복 없음, 컴파운드 구성원은 이어져 있음, push 뒤 undo → 이전 상태, undo→redo·redo→undo 원복, 저장→불러오기 결과가 깊은 비교로 같음.
   - **발견·수정한 버그**
     1. `moveClip`(editor.ts)이 컴파운드 구성원 하나만 이웃과 맞바꿔 컴파운드가 흩어짐(시드 1·단계 47 등 13개 시드에서 재현). 컴파운드 전체를 한 단위로 옮기도록 수정, 최소 재현을 `editFuzzRegression.test.ts`에 고정. 현재 UI는 `moveUnit`을 쓰므로 화면에서는 닿지 않는 경로였음.
