@@ -99,6 +99,8 @@
     "badName": "Ungültiger Name",
     "frameRender": "Das Bild konnte nicht gerendert werden: {{error}}",
     "badLanguage": "Nicht unterstützte Sprache: {{pref}}",
-    "driveNotConnected": "Das Laufwerk ist nicht verbunden: {{volume}}"
+    "driveNotConnected": "Das Laufwerk ist nicht verbunden: {{volume}}",
+    "mediaUnreadable": "Diese Video- oder Musikdatei kann nicht gelesen werden (möglicherweise beschädigt oder nicht unterstütztes Format): {{detail}}",
+    "ffmpegExit": "ffmpeg wurde abnormal beendet ({{how}})"
   }
 }

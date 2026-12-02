@@ -276,6 +276,8 @@ export default function App() {
     for (const path of files) {
       try {
         const info = await invoke<MediaInfo>("probe", { path });
+        // 소리만 있는 파일을 영상으로 넣으면 나중에 인코딩이 "스트림 없음"으로 실패한다
+        if (!AUDIO_EXT.test(path) && (info.width == null || info.height == null)) throw new Error(t("error.noVideoStream", { name: E.basename(path) }));
         const id = `${Date.now()}-${counter.current++}`;
         if (AUDIO_EXT.test(path)) {
           setMusic((m) => E.addMusic(m, { path, duration: info.duration }, id));

@@ -236,5 +236,12 @@
   "permission": {
     "hint": "macOS blocked access to this file or folder. Allow Dadumi in System Settings > Privacy & Security > Files and Folders, then try again.",
     "open": "Open Settings"
+  },
+  "hint": {
+    "diskFull": "Not enough storage space. Free up space on the disk that holds the output folder, then try again.",
+    "noWriteAccess": "Can't write to the output folder. Check the folder's write permission or choose another folder.",
+    "sourceMissing": "The source file wasn't found. Check whether it was moved or deleted, or whether the external drive or NAS is disconnected.",
+    "badMedia": "The source file is damaged or in an unsupported format. Check whether another app can open it.",
+    "ioError": "A read/write error occurred. Check the external drive, SD card or network connection."
   }
 }

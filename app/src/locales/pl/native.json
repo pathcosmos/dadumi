@@ -99,6 +99,8 @@
     "badName": "Nieprawidłowa nazwa",
     "frameRender": "Nie można wyrenderować klatki: {{error}}",
     "badLanguage": "Nieobsługiwany język: {{pref}}",
-    "driveNotConnected": "Dysk nie jest podłączony: {{volume}}"
+    "driveNotConnected": "Dysk nie jest podłączony: {{volume}}",
+    "mediaUnreadable": "Nie można odczytać tego pliku wideo lub muzycznego (może być uszkodzony lub w nieobsługiwanym formacie): {{detail}}",
+    "ffmpegExit": "ffmpeg zakończył się nieprawidłowo ({{how}})"
   }
 }

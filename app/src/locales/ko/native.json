@@ -99,6 +99,8 @@
     "badName": "잘못된 이름",
     "frameRender": "프레임을 만들 수 없습니다: {{error}}",
     "badLanguage": "지원하지 않는 언어입니다: {{pref}}",
-    "driveNotConnected": "드라이브가 연결되어 있지 않습니다: {{volume}}"
+    "driveNotConnected": "드라이브가 연결되어 있지 않습니다: {{volume}}",
+    "mediaUnreadable": "영상·음악 파일을 읽을 수 없습니다 (손상되었거나 지원하지 않는 형식일 수 있습니다): {{detail}}",
+    "ffmpegExit": "ffmpeg가 비정상 종료했습니다 ({{how}})"
   }
 }

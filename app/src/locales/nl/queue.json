@@ -236,5 +236,12 @@
   "permission": {
     "hint": "macOS heeft de toegang tot dit bestand of deze map geblokkeerd. Sta Dadumi toe in Systeeminstellingen > Privacy en beveiliging > Bestanden en mappen en probeer het opnieuw.",
     "open": "Open instellingen"
+  },
+  "hint": {
+    "diskFull": "Onvoldoende opslagruimte. Maak ruimte vrij op de schijf van de uitvoermap en probeer het opnieuw.",
+    "noWriteAccess": "Kan niet naar de uitvoermap schrijven. Controleer de schrijfrechten van de map of kies een andere map.",
+    "sourceMissing": "Het bronbestand is niet gevonden. Controleer of het is verplaatst of verwijderd, of dat de externe schijf of NAS is losgekoppeld.",
+    "badMedia": "Het bronbestand is beschadigd of heeft een niet-ondersteund formaat. Controleer of een andere app het kan openen.",
+    "ioError": "Er is een lees- of schrijffout opgetreden. Controleer de externe schijf, SD-kaart of netwerkverbinding."
   }
 }

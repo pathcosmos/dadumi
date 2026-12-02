@@ -252,5 +252,12 @@
   "permission": {
     "hint": "macOS zablokował dostęp do tego pliku lub folderu. Zezwól Dadumi w Ustawieniach systemowych > Prywatność i ochrona > Pliki i foldery, a potem spróbuj ponownie.",
     "open": "Otwórz ustawienia"
+  },
+  "hint": {
+    "diskFull": "Za mało miejsca. Zwolnij miejsce na dysku z folderem wyjściowym i spróbuj ponownie.",
+    "noWriteAccess": "Nie można zapisać w folderze wyjściowym. Sprawdź uprawnienia zapisu folderu lub wybierz inny folder.",
+    "sourceMissing": "Nie znaleziono pliku źródłowego. Sprawdź, czy nie został przeniesiony lub usunięty, albo czy dysk zewnętrzny lub NAS jest odłączony.",
+    "badMedia": "Plik źródłowy jest uszkodzony lub w nieobsługiwanym formacie. Sprawdź, czy otwiera się w innej aplikacji.",
+    "ioError": "Wystąpił błąd odczytu lub zapisu. Sprawdź dysk zewnętrzny, kartę SD lub połączenie sieciowe."
   }
 }

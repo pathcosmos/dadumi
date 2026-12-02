@@ -76,7 +76,8 @@
     "alreadyQueued": "Já existe na fila uma tarefa com o mesmo caminho de saída",
     "stoppedAfter_one": "Interrompido após adicionar {{count}} tarefa: {{error}}",
     "stoppedAfter_many": "Interrompido após adicionar {{count}} tarefas: {{error}}",
-    "stoppedAfter_other": "Interrompido após adicionar {{count}} tarefas: {{error}}"
+    "stoppedAfter_other": "Interrompido após adicionar {{count}} tarefas: {{error}}",
+    "noVideoStream": "{{name}} não tem vídeo (só áudio). Adicione-o à lista de músicas"
   },
   "notice": {
     "measuringWait": "Medindo o desempenho de codificação. A codificação começa assim que terminar (menos de 20 segundos)",

@@ -99,6 +99,8 @@
     "badName": "Nama tidak valid",
     "frameRender": "Bingkai tidak dapat dirender: {{error}}",
     "badLanguage": "Bahasa tidak didukung: {{pref}}",
-    "driveNotConnected": "Drive tidak terhubung: {{volume}}"
+    "driveNotConnected": "Drive tidak terhubung: {{volume}}",
+    "mediaUnreadable": "Tidak dapat membaca file video atau musik ini (mungkin rusak atau formatnya tidak didukung): {{detail}}",
+    "ffmpegExit": "ffmpeg berhenti secara tidak normal ({{how}})"
   }
 }

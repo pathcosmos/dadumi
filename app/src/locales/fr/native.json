@@ -99,6 +99,8 @@
     "badName": "Nom non valide",
     "frameRender": "Impossible d'effectuer le rendu de l'image : {{error}}",
     "badLanguage": "Langue non prise en charge : {{pref}}",
-    "driveNotConnected": "Le disque n'est pas connecté : {{volume}}"
+    "driveNotConnected": "Le disque n'est pas connecté : {{volume}}",
+    "mediaUnreadable": "Impossible de lire ce fichier vidéo ou musical (il est peut-être endommagé ou dans un format non pris en charge) : {{detail}}",
+    "ffmpegExit": "ffmpeg s’est arrêté anormalement ({{how}})"
   }
 }

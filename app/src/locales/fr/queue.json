@@ -244,5 +244,12 @@
   "permission": {
     "hint": "macOS a bloqué l'accès à ce fichier ou dossier. Autorisez Dadumi dans Réglages Système > Confidentialité et sécurité > Fichiers et dossiers, puis réessayez.",
     "open": "Ouvrir les réglages"
+  },
+  "hint": {
+    "diskFull": "Espace de stockage insuffisant. Libérez de la place sur le disque du dossier de sortie, puis réessayez.",
+    "noWriteAccess": "Impossible d’écrire dans le dossier de sortie. Vérifiez ses autorisations d’écriture ou choisissez un autre dossier.",
+    "sourceMissing": "Le fichier source est introuvable. Vérifiez s’il a été déplacé ou supprimé, ou si le disque externe ou le NAS est déconnecté.",
+    "badMedia": "Le fichier source est endommagé ou dans un format non pris en charge. Vérifiez qu’une autre app peut l’ouvrir.",
+    "ioError": "Une erreur de lecture ou d’écriture s’est produite. Vérifiez le disque externe, la carte SD ou la connexion réseau."
   }
 }

@@ -66,7 +66,8 @@
     "noOutputDir": "请选择输出文件夹",
     "sameAsSource": "输出文件与原始视频的路径相同",
     "alreadyQueued": "队列中已有相同输出路径的任务",
-    "stoppedAfter_other": "添加 {{count}} 个任务后中断：{{error}}"
+    "stoppedAfter_other": "添加 {{count}} 个任务后中断：{{error}}",
+    "noVideoStream": "{{name}} 没有视频(仅音频)。请改为添加到音乐列表"
   },
   "notice": {
     "measuringWait": "正在测量编码性能。测量完成后将立即开始编码（20 秒以内）",

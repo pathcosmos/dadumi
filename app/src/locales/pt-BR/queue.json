@@ -244,5 +244,12 @@
   "permission": {
     "hint": "O macOS bloqueou o acesso a este arquivo ou pasta. Permita o Dadumi em Ajustes do Sistema > Privacidade e Segurança > Arquivos e Pastas e tente de novo.",
     "open": "Abrir Ajustes"
+  },
+  "hint": {
+    "diskFull": "Espaço de armazenamento insuficiente. Libere espaço no disco da pasta de saída e tente novamente.",
+    "noWriteAccess": "Não foi possível gravar na pasta de saída. Verifique a permissão de gravação da pasta ou escolha outra.",
+    "sourceMissing": "O arquivo de origem não foi encontrado. Verifique se foi movido ou excluído, ou se o drive externo ou NAS está desconectado.",
+    "badMedia": "O arquivo de origem está danificado ou em formato não compatível. Verifique se outro app consegue abri-lo.",
+    "ioError": "Ocorreu um erro de leitura ou gravação. Verifique o drive externo, o cartão SD ou a conexão de rede."
   }
 }

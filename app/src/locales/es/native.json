@@ -99,6 +99,8 @@
     "badName": "Nombre no válido",
     "frameRender": "No se ha podido renderizar el fotograma: {{error}}",
     "badLanguage": "Idioma no compatible: {{pref}}",
-    "driveNotConnected": "La unidad no está conectada: {{volume}}"
+    "driveNotConnected": "La unidad no está conectada: {{volume}}",
+    "mediaUnreadable": "No se puede leer este archivo de vídeo o música (puede estar dañado o tener un formato no compatible): {{detail}}",
+    "ffmpegExit": "ffmpeg terminó de forma anormal ({{how}})"
   }
 }

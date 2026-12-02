@@ -99,6 +99,8 @@
     "badName": "名稱無效",
     "frameRender": "無法製作影格：{{error}}",
     "badLanguage": "不支援的語言：{{pref}}",
-    "driveNotConnected": "磁碟未連接：{{volume}}"
+    "driveNotConnected": "磁碟未連接：{{volume}}",
+    "mediaUnreadable": "無法讀取此影片或音樂檔案(可能已損毀或格式不受支援):{{detail}}",
+    "ffmpegExit": "ffmpeg 異常結束({{how}})"
   }
 }

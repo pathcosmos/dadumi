@@ -8,6 +8,8 @@ use tauri::{AppHandle, Emitter, Manager, State};
 mod diag;
 mod i18n;
 mod proxy;
+#[cfg(test)]
+mod fault_tests;
 use i18n::tr;
 mod mcp;
 
@@ -35,6 +37,83 @@ fn bin(name: &str) -> String {
         }
     }
     name.to_string()
+}
+
+/// 잠금이 "독"이 돼도(다른 스레드가 쥔 채 panic) 안의 값을 그대로 쓴다.
+/// `lock().unwrap()`이면 한 번의 panic이 종료 처리·창 닫기 처리까지 연쇄로 panic시킨다 (docs/stability-plan.md 3단계).
+pub(crate) trait LockExt<T> {
+    fn lock_safe(&self) -> std::sync::MutexGuard<'_, T>;
+}
+
+impl<T> LockExt<T> for Mutex<T> {
+    fn lock_safe(&self) -> std::sync::MutexGuard<'_, T> {
+        self.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    }
+}
+
+/// 글의 끝에서 최대 max바이트 (문자를 쪼개지 않는다). `&s[len-max..]`는 한글 같은 여러 바이트 글자의 가운데를 자르면 panic한다
+pub(crate) fn tail_str(s: &str, max: usize) -> &str {
+    if s.len() <= max {
+        return s;
+    }
+    let mut start = s.len() - max;
+    while !s.is_char_boundary(start) {
+        start += 1;
+    }
+    &s[start..]
+}
+
+/// 줄 단위로 읽는다. 유효하지 않은 UTF-8은 깨진 글자(U+FFFD)로 바꿔 계속 읽는다.
+/// `lines().map_while(Result::ok)`는 그런 줄에서 읽기를 멈춰, 파이프가 차면 ffmpeg가 멈춘다.
+pub(crate) fn lines_lossy<R: BufRead>(mut r: R) -> impl Iterator<Item = String> {
+    let mut buf = Vec::new();
+    std::iter::from_fn(move || {
+        buf.clear();
+        match r.read_until(b'\n', &mut buf) {
+            Ok(0) | Err(_) => None,
+            Ok(_) => {
+                while matches!(buf.last(), Some(b'\n' | b'\r')) {
+                    buf.pop();
+                }
+                Some(String::from_utf8_lossy(&buf).into_owned())
+            }
+        }
+    })
+}
+
+/// ffprobe/ffmpeg 오류 원문에서 사람이 볼 한 줄만 남긴다: 마지막 줄, 파일 경로·`[mov,mp4 @ 0x…]` 같은 내부 표시 제거
+pub(crate) fn error_detail(raw: &str, path: &str) -> String {
+    let line = raw.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let mut line = line.replace(path, "").trim_start_matches(':').trim().to_string();
+    if line.starts_with('[') {
+        if let Some(i) = line.find("] ") {
+            line = line[i + 2..].trim().to_string();
+        }
+    }
+    let line = line.trim_start_matches(':').trim();
+    tail_str(line, 200).trim().to_string()
+}
+
+/// 영상·음악 파일을 읽지 못했을 때 화면에 보일 문장
+pub(crate) fn unreadable_media(raw: &str, path: &str) -> String {
+    tr("error.mediaUnreadable", &[("detail", &error_detail(raw, path))])
+}
+
+/// ffmpeg가 정상(0)으로 끝나지 않았을 때 화면에 보일 글: stderr 끝부분이 있으면 그것, 없으면(시그널로 죽는 등) 종료 방식
+pub(crate) fn failure_text(status: Option<&std::process::ExitStatus>, tail: &str) -> String {
+    use std::os::unix::process::ExitStatusExt;
+    if !tail.trim().is_empty() {
+        return tail.to_string();
+    }
+    let how = match status {
+        Some(st) => match (st.code(), st.signal()) {
+            (Some(c), _) => format!("exit {c}"),
+            (None, Some(s)) => format!("signal {s}"),
+            _ => "unknown".to_string(),
+        },
+        None => "unknown".to_string(),
+    };
+    tr("error.ffmpegExit", &[("how", &how)])
 }
 
 /// ffmpeg 실행 명령
@@ -103,12 +182,16 @@ fn probe(path: String) -> Result<MediaInfo, String> {
     let out = Command::new(bin("ffprobe"))
         .args(["-v", "error", "-show_streams", "-show_format", "-of", "json", &path])
         .output()
-        .map_err(|e| e.to_string())?;
+        .map_err(|e| format!("{}: {e}", tr("error.ffmpegUnrunnable", &[])))?;
     if !out.status.success() {
-        return Err(String::from_utf8_lossy(&out.stderr).into_owned());
+        return Err(unreadable_media(&String::from_utf8_lossy(&out.stderr), &path));
     }
-    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| e.to_string())?;
+    let v: serde_json::Value = serde_json::from_slice(&out.stdout).map_err(|e| unreadable_media(&e.to_string(), &path))?;
     let streams = v["streams"].as_array().cloned().unwrap_or_default();
+    // 영상도 소리도 없는 파일(깨진 컨테이너가 헤더만 읽힌 경우)은 쓸 수 없다
+    if !streams.iter().any(|s| s["codec_type"] == "video" || s["codec_type"] == "audio") {
+        return Err(unreadable_media("no video or audio stream", &path));
+    }
     let video = streams.iter().find(|s| s["codec_type"] == "video");
     Ok(MediaInfo {
         duration: v["format"]["duration"].as_str().and_then(|d| d.parse().ok()).unwrap_or(0.0),
@@ -173,7 +256,7 @@ struct KeepAwake(Mutex<Option<awake::Token>>);
 
 impl KeepAwake {
     fn set(&self, on: bool) {
-        let mut t = self.0.lock().unwrap();
+        let mut t = self.0.lock_safe();
         if on && t.is_none() {
             *t = Some(awake::begin());
         } else if !on {
@@ -184,7 +267,7 @@ impl KeepAwake {
     }
     #[cfg(test)]
     fn active(&self) -> bool {
-        self.0.lock().unwrap().is_some()
+        self.0.lock_safe().is_some()
     }
 }
 
@@ -251,13 +334,13 @@ fn remove_part(path: String) -> Result<(), String> {
 /// 실행 중인 ffmpeg를 모두 즉시 종료하고 임시 출력(.part)을 지운다 (앱 종료 시)
 fn kill_all_and_cleanup(app: &AppHandle) {
     app.state::<proxy::ProxyJob>().kill();
-    let pids: Vec<u32> = app.state::<Running>().0.lock().unwrap().values().copied().collect();
+    let pids: Vec<u32> = app.state::<Running>().0.lock_safe().values().copied().collect();
     for pid in pids {
         unsafe {
             libc::kill(pid as i32, libc::SIGKILL);
         }
     }
-    let parts: Vec<String> = app.state::<Parts>().0.lock().unwrap().values().cloned().collect();
+    let parts: Vec<String> = app.state::<Parts>().0.lock_safe().values().cloned().collect();
     for p in parts {
         let _ = std::fs::remove_file(&p);
         remove_part_sidecar(&p);
@@ -274,8 +357,8 @@ fn quit_now(app: AppHandle) {
 
 fn has_running(app: &AppHandle) -> bool {
     app.state::<QueueBusy>().0.load(std::sync::atomic::Ordering::SeqCst)
-        || !app.state::<Running>().0.lock().unwrap().is_empty()
-        || !app.state::<Parts>().0.lock().unwrap().is_empty()
+        || !app.state::<Running>().0.lock_safe().is_empty()
+        || !app.state::<Parts>().0.lock_safe().is_empty()
 }
 
 /// 임시 작업 폴더 (샘플 인코딩, 2-pass 로그). 이 폴더 밖의 파일은 삭제/조회하지 않는다.
@@ -329,16 +412,16 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
         .stderr(Stdio::piped())
         .spawn()
         .map_err(|e| e.to_string())?;
-    running.0.lock().unwrap().insert(job_id.clone(), child.id());
+    running.0.lock_safe().insert(job_id.clone(), child.id());
     spawn_reaper(std::process::id(), child.id(), &[]);
     let stderr = child.stderr.take().ok_or("no stderr")?;
     let res = tauri::async_runtime::spawn_blocking(move || {
         let mut text = String::new();
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        for line in lines_lossy(BufReader::new(stderr)) {
             text.push_str(&line);
             text.push('\n');
             if text.len() > 8000 {
-                text = text[text.len() - 4000..].to_string();
+                text = tail_str(&text, 4000).to_string();
             }
         }
         let wait = child.wait();
@@ -352,10 +435,10 @@ async fn run_ffmpeg(running: State<'_, Running>, job_id: String, args: Vec<Strin
     })
     .await
     .map_err(|e| e.to_string());
-    running.0.lock().unwrap().remove(&job_id);
+    running.0.lock_safe().remove(&job_id);
     let (ok, mut output) = res?;
     if output.len() > 4000 {
-        output = output[output.len() - 4000..].to_string();
+        output = tail_str(&output, 4000).to_string();
     }
     Ok(RunResult { ok, output })
 }
@@ -408,18 +491,18 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
             }
         };
         let k = format!("{key}#{i}");
-        app.state::<Running>().0.lock().unwrap().insert(k.clone(), child.id());
+        app.state::<Running>().0.lock_safe().insert(k.clone(), child.id());
         let mine: Vec<&str> = parts.map(|p| p[i].iter().map(String::as_str).collect()).unwrap_or_default();
         for (j, f) in mine.iter().enumerate() {
-            app.state::<Parts>().0.lock().unwrap().insert(format!("{k}/{j}"), f.to_string());
+            app.state::<Parts>().0.lock_safe().insert(format!("{k}/{j}"), f.to_string());
         }
         spawn_reaper(std::process::id(), child.id(), &mine);
         let stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
         let tail = tails[i].clone();
         readers.push(std::thread::spawn(move || {
-            for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                let mut t = tail.lock().unwrap();
+            for line in lines_lossy(BufReader::new(stderr)) {
+                let mut t = tail.lock_safe();
                 if t.len() >= 20 {
                     t.pop_front();
                 }
@@ -428,7 +511,7 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
         }));
         let cb = on_progress.clone();
         readers.push(std::thread::spawn(move || {
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            for line in lines_lossy(BufReader::new(stdout)) {
                 if let Some(us) = line.strip_prefix("out_time_us=").and_then(|x| x.trim().parse::<f64>().ok()) {
                     cb(i, us / 1e6);
                 }
@@ -440,6 +523,7 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
     let pids: Vec<u32> = children.iter().map(|c| c.id()).collect();
     let mut status: Vec<Option<bool>> = vec![None; children.len()];
     let mut failed: Option<usize> = None;
+    let mut failed_status: Option<std::process::ExitStatus> = None;
     while status.iter().any(|s| s.is_none()) {
         for (i, c) in children.iter_mut().enumerate() {
             if status[i].is_none() {
@@ -447,7 +531,8 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
                     status[i] = Some(st.success());
                     if !st.success() && failed.is_none() {
                         failed = Some(i);
-                        let tail = tails[i].lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
+                        failed_status = Some(st);
+                        let tail = tails[i].lock_safe().iter().cloned().collect::<Vec<_>>().join("\n");
                         diag::ffmpeg_failed(&format!("run_many {key}#{i}"), &st, &runs[i], &tail);
                         for p in &pids {
                             unsafe {
@@ -465,11 +550,11 @@ fn run_many(app: &AppHandle, key: &str, runs: &[Vec<String>], parts: Option<&[Ve
     }
     for i in 0..runs.len() {
         let k = format!("{key}#{i}");
-        app.state::<Running>().0.lock().unwrap().remove(&k);
-        app.state::<Parts>().0.lock().unwrap().retain(|name, _| !name.starts_with(&format!("{k}/")));
+        app.state::<Running>().0.lock_safe().remove(&k);
+        app.state::<Parts>().0.lock_safe().retain(|name, _| !name.starts_with(&format!("{k}/")));
     }
     match failed {
-        Some(i) => Err(tails[i].lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n")),
+        Some(i) => Err(failure_text(failed_status.as_ref(), &tails[i].lock_safe().iter().cloned().collect::<Vec<_>>().join("\n"))),
         None => Ok(()),
     }
 }
@@ -481,7 +566,7 @@ fn run_parallel(app: &AppHandle, job_id: &str, ps: &ParallelStage, weight: f64) 
     let durations = ps.durations.clone();
     let (app2, id) = (app.clone(), job_id.to_string());
     let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| {
-        let mut d = done.lock().unwrap();
+        let mut d = done.lock_safe();
         d[i] = t.min(durations[i]);
         let r = d.iter().sum::<f64>() / total;
         let _ = app2.emit("render-progress", Progress { job_id: id.clone(), ratio: weight * r.clamp(0.0, 1.0), done: false, ok: true, error: None });
@@ -521,12 +606,14 @@ async fn measure_speed(app: AppHandle, runs: Vec<Vec<String>>, warmup: f64) -> R
         let s2 = samples.clone();
         let app2 = app.clone();
         let cb: Arc<dyn Fn(usize, f64) + Send + Sync> = Arc::new(move |i, t| {
-            s2.lock().unwrap()[i].push((start.elapsed().as_secs_f64(), t));
+            if let Some(series) = s2.lock_safe().get_mut(i) {
+                series.push((start.elapsed().as_secs_f64(), t));
+            }
             // 큐에 넣는 중 진행 표시용: 몇 번째 실행이 영상 몇 초까지 처리했는지
             let _ = app2.emit("speed-progress", SpeedTick { run: i, t });
         });
         run_many(&app, "speed-probe", &runs, None, cb)?;
-        let all = samples.lock().unwrap();
+        let all = samples.lock_safe();
         overlap_rate(&all, warmup).ok_or_else(|| tr("error.speedUnmeasurable", &[]))
     })
     .await
@@ -821,7 +908,7 @@ fn render(
             in_work_dir(t)?;
         }
     }
-    app.state::<Parts>().0.lock().unwrap().insert(job_id.clone(), output_part.clone());
+    app.state::<Parts>().0.lock_safe().insert(job_id.clone(), output_part.clone());
     let n = passes.len() as f64;
     // 동시 인코딩이 있으면 진행률의 90%를 그 단계에, 나머지를 이어 붙이기·음악 단계에
     let w1 = if parallel.is_some() { 0.9 } else { 0.0 };
@@ -850,7 +937,7 @@ fn render(
                     break;
                 }
             };
-            app.state::<Running>().0.lock().unwrap().insert(job_id.clone(), child.id());
+            app.state::<Running>().0.lock_safe().insert(job_id.clone(), child.id());
             spawn_reaper(std::process::id(), child.id(), &[output_part.as_str()]);
             let stdout = child.stdout.take().unwrap();
             let stderr = child.stderr.take().unwrap();
@@ -859,8 +946,8 @@ fn render(
             let tail: Arc<Mutex<VecDeque<String>>> = Arc::new(Mutex::new(VecDeque::new()));
             let tail2 = tail.clone();
             let reader = std::thread::spawn(move || {
-                for line in BufReader::new(stderr).lines().map_while(Result::ok) {
-                    let mut t = tail2.lock().unwrap();
+                for line in lines_lossy(BufReader::new(stderr)) {
+                    let mut t = tail2.lock_safe();
                     if t.len() >= 20 {
                         t.pop_front();
                     }
@@ -868,9 +955,9 @@ fn render(
                 }
             });
 
-            for line in BufReader::new(stdout).lines().map_while(Result::ok) {
+            for line in lines_lossy(BufReader::new(stdout)) {
                 if let Some(us) = line.strip_prefix("out_time_us=").and_then(|x| x.trim().parse::<f64>().ok()) {
-                    let r = (us / 1e6 / total_duration).clamp(0.0, 1.0);
+                    let r = if total_duration > 0.0 { (us / 1e6 / total_duration).clamp(0.0, 1.0) } else { 0.0 };
                     let _ = app.emit(
                         "render-progress",
                         Progress { job_id: job_id.clone(), ratio: w1 + (1.0 - w1) * (i as f64 + r) / n, done: false, ok: true, error: None },
@@ -880,9 +967,9 @@ fn render(
             let wait = child.wait();
             let pass_ok = wait.as_ref().map(|s| s.success()).unwrap_or(false);
             let _ = reader.join();
-            app.state::<Running>().0.lock().unwrap().remove(&job_id);
+            app.state::<Running>().0.lock_safe().remove(&job_id);
             if !pass_ok {
-                let tail_text = tail.lock().unwrap().iter().cloned().collect::<Vec<_>>().join("\n");
+                let tail_text = tail.lock_safe().iter().cloned().collect::<Vec<_>>().join("\n");
                 match &wait {
                     Ok(st) => diag::ffmpeg_failed(&format!("render pass {}/{}", i + 1, passes.len()), st, &args, &tail_text),
                     Err(e) => diag::log("ERROR", &format!("ffmpeg wait 실패 [render]: {e}")),
@@ -897,7 +984,7 @@ fn render(
                     }
                 }
                 ok = false;
-                error = Some(tail_text);
+                error = Some(failure_text(wait.as_ref().ok(), &tail_text));
                 break;
             }
             i += 1;
@@ -933,7 +1020,7 @@ fn render(
             let _ = std::fs::remove_file(&output_part);
         }
         remove_part_sidecar(&output_part);
-        app.state::<Parts>().0.lock().unwrap().remove(&job_id);
+        app.state::<Parts>().0.lock_safe().remove(&job_id);
         let _ = app.emit("render-progress", Progress { job_id, ratio: if ok { 1.0 } else { 0.0 }, done: true, ok, error });
     });
     Ok(())
@@ -1145,7 +1232,7 @@ async fn self_check(out_dir: Option<String>) -> Result<CheckReport, String> {
 fn cancel_render(running: State<'_, Running>, job_id: String) -> Result<(), String> {
     // 동시 인코딩 중이면 "job#0", "job#1"… 도 함께 종료
     let prefix = format!("{job_id}#");
-    let pids: Vec<u32> = running.0.lock().unwrap().iter().filter(|(k, _)| **k == job_id || k.starts_with(&prefix)).map(|(_, v)| *v).collect();
+    let pids: Vec<u32> = running.0.lock_safe().iter().filter(|(k, _)| **k == job_id || k.starts_with(&prefix)).map(|(_, v)| *v).collect();
     // 바로 끝낸다(KILL): 쓰던 임시 파일(.part)은 어차피 지운다. TERM이면 ffmpeg가 파일을 마무리하느라
     // NAS에서 수십 초 더 걸렸다 (faststart 시절 32초, 지금도 TERM 9초 / KILL 8초, 10절)
     for pid in pids {
@@ -1894,7 +1981,7 @@ fn make_thumbs(root: &std::path::Path, path: &str, step: f64, every: std::time::
         let mut sent = 0;
         let mut last_sent = std::time::Instant::now();
         let mut tail: std::collections::VecDeque<String> = std::collections::VecDeque::new();
-        for line in BufReader::new(stderr).lines().map_while(Result::ok) {
+        for line in lines_lossy(BufReader::new(stderr)) {
             if let Some(t) = parse_showinfo_times(&line).first() {
                 times.push(*t);
             } else {
@@ -2134,7 +2221,7 @@ impl OpenedQueue {
 #[tauri::command]
 fn startup_files(opened: State<'_, OpenedFiles>) -> Vec<String> {
     let mut files: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-') && std::path::Path::new(a).is_file()).collect();
-    for p in opened.0.lock().unwrap().take_ready() {
+    for p in opened.0.lock_safe().take_ready() {
         if !files.contains(&p) {
             files.push(p);
         }
@@ -2247,7 +2334,7 @@ pub fn run() {
             #[cfg(target_os = "macos")]
             tauri::RunEvent::Opened { urls } => {
                 let paths = urls.iter().filter_map(|u| u.to_file_path().ok()).map(|p| p.to_string_lossy().into_owned()).collect();
-                if let Some(now) = app.state::<OpenedFiles>().0.lock().unwrap().push(paths) {
+                if let Some(now) = app.state::<OpenedFiles>().0.lock_safe().push(paths) {
                     let _ = app.emit("open-files", now);
                 }
             }

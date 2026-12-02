@@ -99,6 +99,8 @@
     "badName": "Tên không hợp lệ",
     "frameRender": "Không kết xuất được khung hình: {{error}}",
     "badLanguage": "Ngôn ngữ không được hỗ trợ: {{pref}}",
-    "driveNotConnected": "Ổ đĩa chưa được kết nối: {{volume}}"
+    "driveNotConnected": "Ổ đĩa chưa được kết nối: {{volume}}",
+    "mediaUnreadable": "Không đọc được tệp video hoặc nhạc này (có thể bị hỏng hoặc định dạng không được hỗ trợ): {{detail}}",
+    "ffmpegExit": "ffmpeg kết thúc bất thường ({{how}})"
   }
 }

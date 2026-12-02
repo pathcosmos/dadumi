@@ -1,6 +1,6 @@
 # Dadumi 안정성 계획 (비정상 종료 수집 + 안정성 테스트)
 
-작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1·2단계 구현 완료**, 3~6단계 대기
+작성일: 2026-12-02 · 대상: `app/` (Tauri 2 + React) · 상태: **1~3단계 구현 완료**, 4~6단계 대기
 
 ## 1. 목표
 
@@ -50,7 +50,7 @@
 - zip: `dadumi.log*`, `last-signal.txt`, `crash-reports/*.ips`, `info.txt`(버전·macOS·칩·메모리·ffmpeg·언어). 홈 경로는 `~`, 다른 `/Users/<이름>`(이스케이프된 `\/Users\/` 포함)은 `<user>`. 확장 속성(`._` 파일)은 넣지 않는다. 마커는 넣지 않는다.
 - 남긴 것: 릴리스 빌드 백트레이스의 함수 이름(dSYM 보관)은 결정하지 않았다 → 6단계 릴리스 연결 때 정한다. `.ips`는 macOS가 이미 사용자 이름을 `USER`로 가려서 쓴다.
 
-### 3단계 — 정적 점검과 입력·환경 장애 주입 테스트
+### 3단계 — 정적 점검과 입력·환경 장애 주입 테스트 ✅ 구현 완료 (결과는 7절)
 - `unwrap/expect/lock().unwrap()`, 인덱싱, 정수 캐스트를 분류해 위험 순서 표를 만든다. 신규 코드에만 `clippy::unwrap_used` 경고.
 - 입력: 깨진·0바이트·잘린 mkv/mts, 오디오만 있는 파일, 해상도·fps 극단값.
 - 환경: 인코딩 중 원본 삭제, NAS 끊김, 디스크 가득 참(작은 디스크 이미지), 쓰기 권한 없음.
@@ -147,3 +147,54 @@ docs/stability-plan.md 1단계를 구현한다. app/src-tauri/src/diag.rs에 로
     - `kill -TERM` → `TERM 15`, 마커 삭제. 다시 실행하면 경고 없이 `INFO 지난 실행은 종료 요청(SIGTERM(15))으로 끝남`.
     - `dadumi --export-diagnostics` → zip 6개 항목(폴더 2, .ips, info.txt, last-signal.txt, dadumi.log), 압축을 푼 파일 어디에도 홈 경로·사용자 이름 없음.
   - 미확인: 화면 위쪽 안내(`CrashNotice`)가 실제로 보이는지와 메뉴에서 저장 창을 거친 내보내기(같은 `export_diagnostics` 경로를 CLI로만 확인), 실제 메모리 접근 오류·스택 넘침으로 난 SIGSEGV(보낸 시그널로만 확인), 릴리스(서명) 번들.
+- 2026-12-02: 3단계 수행 (브랜치 `stability-fault-tests`, `stability-crash-report` 위). 위험 코드 7건 수정, 장애 시험 추가, 결과는 7절.
+  - 검증: `cargo test --lib` 83개 통과(fault_tests 12개 추가), `vitest` 전체 335개 통과·9개 건너뜀(환경변수가 있어야 도는 기존 e2e), `tsc` 통과.
+
+## 7. 3단계 점검 결과 (2026-12-02)
+
+### 7.1 위험 코드 점검 (프로덕션 코드, `lib.rs`·`proxy.rs`·`mcp.rs`·`diag.rs`)
+
+`unwrap` 44(그중 `lock().unwrap()` 37) · `expect` 1 · 인덱싱 약 30 · `as` 캐스트 약 40곳을 읽고 분류했다. 위험도 순:
+
+| 순위 | 위치 | 패턴 | 터지는 조건 | 조치 |
+|---|---|---|---|---|
+| 1 | `lib.rs` `run_ffmpeg` 등 2곳 | `text[len-4000..]` 바이트 슬라이스 | ffmpeg stderr에 한글·이모지 파일 이름이 있고 자르는 자리가 글자 가운데일 때 panic. `async` 명령이라 화면의 `invoke`가 끝나지 않을 수 있음 | `tail_str`(문자 경계)로 교체 ✅ |
+| 2 | `lib.rs`·`proxy.rs`·`mcp.rs` | `lock().unwrap()` 37곳 | 어느 스레드든 잠금을 쥔 채 panic하면 잠금이 "독"이 되어, 창 닫기(`has_running`)·종료(`kill_all_and_cleanup`)까지 연쇄 panic → 앱을 끌 수 없음 | `lock_safe()`(독이어도 값 사용)로 교체 ✅ (테스트 코드 포함 44곳) |
+| 3 | stderr 읽기 8곳 | `lines().map_while(Result::ok)` | 유효하지 않은 UTF-8 줄에서 읽기가 멈춰 파이프가 차면 ffmpeg가 멈춤 (SMB·NAS의 옛 인코딩 파일 이름 등) | `lines_lossy`(깨진 글자로 바꿔 계속 읽기) ✅ |
+| 4 | `lib.rs` `measure_speed` | `s2.lock()[i].push` | 실행 수와 시리즈 수가 어긋나면 잠금을 쥔 채 인덱스 panic (→ 2번으로 연쇄) | `get_mut`으로 교체 ✅ |
+| 5 | `lib.rs` `render` 진행률 | `us / 1e6 / total_duration` | 전체 길이 0 → inf·NaN → JSON `null` | 길이 0이면 0으로 ✅ |
+| 6 | `lib.rs` `probe` | 오류 원문 그대로 | 손상 파일: `[mov,mp4 @ 0x7a…] moov atom not found` 같은 내부 표시·전체 경로가 화면에 | `unreadable_media`로 한 줄 정리 ✅ |
+| 7 | `lib.rs` `render`·`run_many` | 시그널로 죽으면 stderr 비어 있음 | `kill -9`된 ffmpeg → 빈 오류 문구 | `failure_text`로 종료 방식 표시 ✅ |
+| – | 이미 안전 | `ParallelStage` | 실행·길이·조각 수 불일치 | `stage_ok`가 `render` 앞에서 검사함 (확인) |
+| – | 이미 안전 | `child.stdout.take().unwrap()` 4곳 | `piped()`로 만든 직후라 `None`이 될 수 없음 | 그대로 |
+| – | 이미 안전 | `as` 캐스트 | Rust의 실수→정수 변환은 포화(NaN은 0), `as u32` 등은 wrap만 하고 panic 없음. `proxy_size`는 `u32::MAX`·0까지 시험 | 시험으로 확인 |
+| – | 의도된 것 | `expect("error while building tauri application")` | 시작 실패 | panic 훅이 로그에 남김 |
+| – | 안전 증명 | `diag.rs` 시그널 처리기 | 고정 크기 버퍼(32바이트, 최대 6+10+1 사용), 할당·잠금 없음 | 그대로 |
+
+### 7.2 항목별 결과
+
+| 항목 | 결과 | 시험 |
+|---|---|---|
+| 0바이트·절반 잘린·헤더 깨진 mp4/mkv/mts, 글 파일(.mp4) | **통과 + 고침**: 20개 파일 × 8개 기능(probe·썸네일·빠른 썸네일·사본·파형·음량·색 분석·프레임)에서 panic·멈춤 0. 다만 probe 오류가 내부 표시 포함 원문이어서 읽기 쉬운 문장으로 고침 | `fault_tests::media_fault_matrix_never_panics_or_hangs` |
+| 오디오만 있는 파일(.mp4) | **고침**: probe는 통과하지만 영상 정보가 없다. 화면이 영상으로 넣으면 나중에 인코딩이 "스트림 없음"으로 실패했음 → 넣을 때 막고 음악 목록을 안내 | 같은 행렬 + `App.tsx` 가드 |
+| 극단 해상도(16×16, 7680×4320)·fps(1, 240), 한글·이모지 이름 | **통과**: 모든 기능 성공 | 같은 행렬 |
+| 극단 입력값(`proxy_size`에 0·`u32::MAX`, 이상한 ffprobe JSON, NaN·무한대 길이) | **통과** | `proxy_size_and_bytes_survive_extreme_input`, `parse_source_survives_odd_ffprobe_json` |
+| 인코딩 중 원본 삭제 | **알려진 동작**: 같은 디스크의 파일은 ffmpeg가 이미 연 파일로 끝까지 성공. NAS·외장 드라이브가 빠지는 경우는 입출력 오류로 실패하며 "입출력 오류" 안내로 분류됨(문장으로만 시험, 실제 분리는 재현하지 못함) | `e2e-fault.test.ts` |
+| 디스크 가득 참 (`hdiutil` 4MB 이미지) | **통과 + 고침**: ffmpeg가 `No space left on device`로 실패, 최종 이름 파일 없음. 원문만 보이던 것에 "저장 공간 부족" 안내 추가 | `e2e-fault.test.ts`, `errorHint.test.ts` |
+| 쓰기 권한 없는 출력 폴더 | **통과 + 고침**: `Permission denied` → "쓰기 권한" 안내 | 같은 곳 |
+| 원본 없음 / 잘린 원본 / 0바이트·글 원본으로 인코딩 | **통과 + 고침**: 각각 "원본 없음"·"손상된 원본" 안내 | 같은 곳 |
+| 손상된 `.dadumi` (JSON 아님, null, 배열, 잘린 글, 이진, 다른 앱, 이상한 숫자·구간·곡, 2000단계 중첩) | **통과**: 모두 읽을 수 있는 오류 또는 조용한 정리, 던지는 예외 없음 | `queueFault.test.ts` |
+| 이전·미래 버전 스키마 (0, 2, 99, "1", null) | **통과**: 버전을 알리며 거부. 예전 이름(MiniCut)은 받음 | 같은 곳 |
+| 손상된 큐 JSON (빈 글, null, 객체, 잘린 JSON, 이진, 불러오기 실패) | **통과**: 빈 큐로 시작 | 같은 곳 |
+| 큐에 쓰레기 항목이 섞인 경우 | **고침**: 항목 하나만 깨져도 정상 작업까지 모두 사라졌음 → 작업 모양이 맞는 것만 살림 | 같은 곳 (재현 후 고침) |
+| 인코딩 중 ffmpeg `kill -9` | **통과 + 고침**: 시그널 9로 끝나고 최종 이름 파일 없음. 앱이 받는 오류 글이 비어 있던 것을 "ffmpeg가 비정상 종료했습니다 (signal 9)"로 | `e2e-fault.test.ts`, `failure_text_names_the_signal_when_stderr_is_empty` |
+| 앱 `kill -9` 뒤 고아 ffmpeg·`.part` | **통과**: 실제 ffmpeg 인코딩(10분짜리, 느린 프리셋)이 앱 역할 프로세스가 죽은 뒤 8초 안에 종료(시그널 9)되고 `.part`가 지워짐. ffmpeg만 죽으면 감시 프로세스는 `.part`를 건드리지 않음(지우는 것은 앱의 실패 처리) | `real_ffmpeg_is_reaped_and_part_removed_when_app_is_killed`, `reaper_ends_quietly_when_ffmpeg_is_killed_but_app_lives` |
+| 한글 파일 이름이 stderr에 있을 때 | **재현 + 고침**: 예전 슬라이스는 `byte index … is not a char boundary`로 panic (시험이 이를 기록) | `old_byte_slice_panics_on_multibyte_text`, `tail_str_never_splits_a_character` |
+| 깨진 UTF-8 stderr로 파이프가 막힘 | **재현 + 고침**: 예전 방식은 첫 깨진 줄에서 읽기를 멈춤(시험이 기록), 새 방식은 300KB를 다 비우고 자식이 끝남 | `lossy_lines_keep_reading_after_invalid_utf8`, `child_with_invalid_utf8_stderr_is_drained_and_exits` |
+| 잠금 독(poison) 연쇄 | **재현 + 고침** | `poisoned_lock_does_not_cascade` |
+
+### 7.3 알려진 한계·하지 못한 것
+- 실제 앱 전체(GUI+MCP)에서의 종합 장애 시험(`scripts/fault-app.py`)은 만들지 못했다. `render`의 실패 후 `.part` 삭제·이름 바꾸기 실패 경로는 `AppHandle`이 필요해 단위 시험이 어렵고, 코드 읽기와 위 구성요소별 시험으로만 확인했다 → 5단계 soak 하네스(MCP로 앱을 조작)에서 함께 다룬다.
+- NAS·SD카드가 인코딩 중 실제로 빠지는 상황은 하드웨어가 있어야 해서 재현하지 못했다 (오류 문장 분류만 시험).
+- "빠른 썸네일"은 키프레임이 영상 맨 앞 하나뿐인 영상(아주 긴 GOP)에서 실패한다. 일반 썸네일은 정상이고 화면은 계속 동작한다. 카메라 영상은 키프레임이 자주 있어 영향이 작다.
+- 오류 안내 문구(`queue.hint.*`)는 ffmpeg 영어 원문을 정규식으로 알아본다. ffmpeg가 문구를 바꾸면 안내가 안 뜰 뿐 오류 원문은 그대로 보인다.

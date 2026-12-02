@@ -99,6 +99,8 @@
     "badName": "ชื่อไม่ถูกต้อง",
     "frameRender": "เรนเดอร์เฟรมไม่ได้: {{error}}",
     "badLanguage": "ไม่รองรับภาษานี้: {{pref}}",
-    "driveNotConnected": "ไม่ได้เชื่อมต่อไดรฟ์: {{volume}}"
+    "driveNotConnected": "ไม่ได้เชื่อมต่อไดรฟ์: {{volume}}",
+    "mediaUnreadable": "อ่านไฟล์วิดีโอหรือเพลงนี้ไม่ได้ (อาจเสียหายหรือเป็นรูปแบบที่ไม่รองรับ): {{detail}}",
+    "ffmpegExit": "ffmpeg ปิดตัวลงผิดปกติ ({{how}})"
   }
 }

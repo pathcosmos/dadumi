@@ -99,6 +99,8 @@
     "badName": "Nome non valido",
     "frameRender": "Impossibile eseguire il rendering del fotogramma: {{error}}",
     "badLanguage": "Lingua non supportata: {{pref}}",
-    "driveNotConnected": "L'unità non è collegata: {{volume}}"
+    "driveNotConnected": "L'unità non è collegata: {{volume}}",
+    "mediaUnreadable": "Impossibile leggere questo file video o musicale (potrebbe essere danneggiato o in un formato non supportato): {{detail}}",
+    "ffmpegExit": "ffmpeg è terminato in modo anomalo ({{how}})"
   }
 }

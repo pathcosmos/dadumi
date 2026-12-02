@@ -244,5 +244,12 @@
   "permission": {
     "hint": "macOS bloqueó el acceso a este archivo o carpeta. Permite Dadumi en Ajustes del Sistema > Privacidad y seguridad > Archivos y carpetas y vuelve a intentarlo.",
     "open": "Abrir Ajustes"
+  },
+  "hint": {
+    "diskFull": "No hay espacio suficiente. Libera espacio en el disco de la carpeta de salida y vuelve a intentarlo.",
+    "noWriteAccess": "No se puede escribir en la carpeta de salida. Revisa sus permisos de escritura o elige otra carpeta.",
+    "sourceMissing": "No se encontró el archivo de origen. Comprueba si se movió o se eliminó, o si la unidad externa o el NAS está desconectado.",
+    "badMedia": "El archivo de origen está dañado o tiene un formato no compatible. Comprueba si otra app puede abrirlo.",
+    "ioError": "Se produjo un error de lectura o escritura. Revisa la unidad externa, la tarjeta SD o la conexión de red."
   }
 }

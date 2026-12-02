@@ -66,7 +66,8 @@
     "noOutputDir": "Hãy chọn thư mục xuất",
     "sameAsSource": "Tệp xuất trùng đường dẫn với một video gốc",
     "alreadyQueued": "Đã có tác vụ với cùng đường dẫn xuất trong hàng đợi",
-    "stoppedAfter_other": "Đã dừng sau khi thêm {{count}} tác vụ: {{error}}"
+    "stoppedAfter_other": "Đã dừng sau khi thêm {{count}} tác vụ: {{error}}",
+    "noVideoStream": "{{name}} không có video (chỉ có âm thanh). Hãy thêm vào danh sách nhạc"
   },
   "notice": {
     "measuringWait": "Đang đo hiệu năng mã hóa. Việc mã hóa sẽ bắt đầu ngay khi xong (dưới 20 giây)",

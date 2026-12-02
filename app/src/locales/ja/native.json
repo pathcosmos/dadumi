@@ -99,6 +99,8 @@
     "badName": "無効な名前",
     "frameRender": "フレームを作成できません: {{error}}",
     "badLanguage": "サポートされていない言語です: {{pref}}",
-    "driveNotConnected": "ドライブが接続されていません: {{volume}}"
+    "driveNotConnected": "ドライブが接続されていません: {{volume}}",
+    "mediaUnreadable": "動画・音楽ファイルを読み込めません(破損しているか、対応していない形式の可能性があります): {{detail}}",
+    "ffmpegExit": "ffmpeg が異常終了しました({{how}})"
   }
 }

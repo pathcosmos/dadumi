@@ -115,6 +115,14 @@ export function move(q: Queue, id: string, dir: -1 | 1): Queue {
   return c;
 }
 
+/** 저장된 큐의 항목이 작업으로 쓸 수 있는 모양인지 (손상된 파일의 쓰레기 항목을 거른다) */
+export const isJobShape = (j: unknown): j is Job => {
+  const x = j as Partial<Job> | null;
+  if (!x || typeof x !== "object" || typeof x.id !== "string" || typeof x.status !== "string") return false;
+  const p = x.project as Partial<Job["project"]> | undefined;
+  return !!p && Array.isArray(p.clips) && Array.isArray(p.music) && !!p.output && typeof p.output.path === "string";
+};
+
 /** 앱 재시작 시: 실행 중이던 작업은 중단된 것이므로 실패 처리(재시도 가능) */
 export const recover = (q: Queue, now: number): Queue =>
   q.map((j) =>

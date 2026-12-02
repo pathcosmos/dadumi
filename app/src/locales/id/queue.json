@@ -228,5 +228,12 @@
   "permission": {
     "hint": "macOS memblokir akses ke file atau folder ini. Izinkan Dadumi di Pengaturan Sistem > Privasi & Keamanan > File & Folder, lalu coba lagi.",
     "open": "Buka Pengaturan"
+  },
+  "hint": {
+    "diskFull": "Ruang penyimpanan tidak cukup. Kosongkan ruang pada disk yang berisi folder keluaran, lalu coba lagi.",
+    "noWriteAccess": "Tidak dapat menulis ke folder keluaran. Periksa izin tulis folder atau pilih folder lain.",
+    "sourceMissing": "File sumber tidak ditemukan. Periksa apakah dipindahkan atau dihapus, atau drive eksternal/NAS terputus.",
+    "badMedia": "File sumber rusak atau formatnya tidak didukung. Periksa apakah aplikasi lain bisa membukanya.",
+    "ioError": "Terjadi kesalahan baca/tulis. Periksa drive eksternal, kartu SD, atau koneksi jaringan."
   }
 }

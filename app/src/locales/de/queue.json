@@ -236,5 +236,12 @@
   "permission": {
     "hint": "macOS hat den Zugriff auf diese Datei oder diesen Ordner blockiert. Erlaube Dadumi unter Systemeinstellungen > Datenschutz & Sicherheit > Dateien und Ordner und versuche es erneut.",
     "open": "Einstellungen öffnen"
+  },
+  "hint": {
+    "diskFull": "Nicht genügend Speicherplatz. Schaffe auf dem Datenträger des Ausgabeordners Platz und versuche es erneut.",
+    "noWriteAccess": "Im Ausgabeordner kann nicht geschrieben werden. Prüfe die Schreibrechte des Ordners oder wähle einen anderen Ordner.",
+    "sourceMissing": "Die Quelldatei wurde nicht gefunden. Prüfe, ob sie verschoben oder gelöscht wurde oder ob das externe Laufwerk bzw. NAS getrennt ist.",
+    "badMedia": "Die Quelldatei ist beschädigt oder hat ein nicht unterstütztes Format. Prüfe, ob eine andere App sie öffnen kann.",
+    "ioError": "Beim Lesen oder Schreiben ist ein Fehler aufgetreten. Prüfe externes Laufwerk, SD-Karte oder Netzwerkverbindung."
   }
 }

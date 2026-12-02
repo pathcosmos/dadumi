@@ -99,6 +99,8 @@
     "badName": "Invalid name",
     "frameRender": "Couldn't render the frame: {{error}}",
     "badLanguage": "Unsupported language: {{pref}}",
-    "driveNotConnected": "The drive isn't connected: {{volume}}"
+    "driveNotConnected": "The drive isn't connected: {{volume}}",
+    "mediaUnreadable": "Can't read this video or music file (it may be damaged or in an unsupported format): {{detail}}",
+    "ffmpegExit": "ffmpeg ended abnormally ({{how}})"
   }
 }
