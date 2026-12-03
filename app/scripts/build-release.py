@@ -15,6 +15,11 @@
    공증 계정은 키체인에 저장한 프로필을 쓴다 (기본 이름 dadumi, --notary-profile 또는 DADUMI_NOTARY_PROFILE로 바꿈).
    한 번만:  xcrun notarytool store-credentials dadumi --apple-id <Apple ID> --team-id <팀 ID>   (앱 암호를 물어봄)
 
+7) 마지막에 스모크: 만든 앱을 실제로 띄워(임시 HOME) self_check를 돌리고, 로그에 PANIC·비정상 종료 기록이 없는지,
+   SIGTERM 뒤 running.lock이 지워지는지, 다시 띄워도 "정상 종료되지 않았음"이 없는지 확인한다. 서명·공증과 무관하게 돈다.
+     pnpm build:release --no-smoke              # 스모크 건너뛰기
+     python3 scripts/build-release.py --smoke-only [Dadumi.app]   # 빌드 없이 이미 만든 앱만 스모크
+
 6) 공증까지 하면 자동 업데이트용 파일도 만든다 (release/bundle/updater/):
    앱을 따로 공증해 결과를 붙이고(stapler) → Dadumi_<버전>_aarch64.app.tar.gz → Tauri 업데이트 키로 서명(.sig) → latest.json.
    설치된 앱은 GitHub 최신 릴리스의 latest.json을 보고 새 버전을 받는다 (tauri.conf.json plugins.updater).
@@ -321,6 +326,109 @@ def check(app, devid=False):
     return info, problems
 
 
+# ───────── 스모크: 만든 앱을 실제로 띄워 본다 ─────────
+
+LOG_SUB = os.path.join("Library", "Logs", "com.pathcosmos.dadumi")
+
+
+def _read(path):
+    try:
+        return open(path, encoding="utf-8", errors="replace").read()
+    except OSError:
+        return ""
+
+
+def _launch(exe, home, sock, tag, timeout, want_self_check):
+    """앱을 띄우고 시작(·self_check) 기록이 나올 때까지 기다린 뒤 SIGTERM으로 끝낸다. (결과 dict)"""
+    import signal, time
+    logdir = os.path.join(home, LOG_SUB)
+    logf = os.path.join(logdir, "dadumi.log")
+    lock = os.path.join(logdir, "running.lock")
+    before = len(_read(logf))
+    env = dict(os.environ, HOME=home, DADUMI_MCP_SOCKET=sock)
+    p = subprocess.Popen([exe], env=env, stdout=open(os.path.join(home, f"{tag}.out"), "w"), stderr=subprocess.STDOUT)
+    r = {"tag": tag, "pid": p.pid, "died_early": False, "lock_while_running": False, "self_check": None}
+    key = "self_check" if want_self_check else "시작 v"
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if p.poll() is not None:
+            r["died_early"] = True
+            break
+        r["lock_while_running"] = r["lock_while_running"] or os.path.exists(lock)
+        new = _read(logf)[before:]
+        if key in new and (not want_self_check or "self_check" in new):
+            break
+        time.sleep(0.5)
+    r["startup_s"] = round(time.time() - t0, 1)
+    if not r["died_early"]:
+        time.sleep(1)  # 시작 직후 기록이 마저 쓰이게
+        r["lock_while_running"] = r["lock_while_running"] or os.path.exists(lock)
+        p.send_signal(signal.SIGTERM)
+        try:
+            p.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            p.kill()
+            p.wait()
+            r["hung_on_term"] = True
+    r["exit"] = p.returncode
+    r["lock_removed"] = not os.path.exists(lock)
+    r["log"] = _read(logf)[before:]
+    return r
+
+
+def smoke(app, timeout=120):
+    """만든 앱 번들을 띄워 확인한다. 실패 항목 목록을 돌려준다 (빈 목록 = 통과)"""
+    exe = os.path.join(app, "Contents", "MacOS", "dadumi")
+    if not os.path.isfile(exe):
+        return [f"실행 파일이 없음: {exe}"]
+    home = tempfile.mkdtemp(prefix="dsmoke-", dir="/tmp")  # 소켓 경로가 짧아야 한다 (SUN_LEN)
+    sock = os.path.join(home, "m.sock")
+    rows, problems = [], []
+
+    def row(ok, name, detail=""):
+        rows.append((ok, name, detail))
+        if not ok:
+            problems.append(f"{name} {detail}".strip())
+
+    try:
+        print(f"\n스모크: {app}\n  임시 HOME {home}", flush=True)
+        a = _launch(exe, home, sock, "run1", timeout, True)
+        row(not a["died_early"], "앱이 켜져서 버팀", f"(종료 코드 {a['exit']})" if a["died_early"] else f"(pid {a['pid']}, {a['startup_s']}초)")
+        row("시작 v" in a["log"], "로그에 시작 기록")
+        row(a["lock_while_running"], "실행 중 running.lock 있음")
+        sc = re.search(r"self_check (.*)", a["log"])
+        row(bool(sc), "self_check가 돌았음", sc.group(1) if sc else "(로그에 없음)")
+        if sc:
+            f = dict(kv.split("=") for kv in sc.group(1).split())
+            row(f.get("ffmpeg") == "ok" and f.get("ffprobe") == "ok", "번들 ffmpeg·ffprobe 실행", f"ffmpeg={f.get('ffmpeg')} ffprobe={f.get('ffprobe')}")
+            # 하드웨어 인코더·VMAF는 이 Mac 사정(가상 머신·구형)에 따라 실패할 수 있어 알리기만 한다
+            for k in ("hevc", "h264", "vmaf"):
+                if f.get(k) != "ok":
+                    print(f"  주의: self_check {k}={f.get(k)} (이 Mac에서만의 문제일 수 있음, 통과 여부에는 넣지 않음)")
+        row("PANIC" not in a["log"], "로그에 PANIC 없음")
+        # 처리기가 마커를 지운 뒤 같은 시그널로 끝나므로 종료 코드는 0 또는 -15(SIGTERM)가 정상. 멈춰서 KILL해야 했다면 실패
+        row(a["exit"] in (0, -15) and not a.get("hung_on_term"), "SIGTERM에 제때 종료", f"(종료 코드 {a['exit']})")
+        row(a["lock_removed"], "정상 종료 뒤 running.lock 지워짐")
+        b = _launch(exe, home, sock, "run2", timeout, False)
+        row(not b["died_early"], "다시 켜짐")
+        row("정상 종료되지 않았음" not in b["log"], "다시 켰을 때 비정상 종료 기록 없음")
+        row("PANIC" not in b["log"], "두 번째 실행 로그에 PANIC 없음")
+        row(b["lock_removed"], "두 번째 종료 뒤 running.lock 지워짐")
+        last = os.path.join(home, LOG_SUB, "last-signal")
+        row(not os.path.exists(last) or "CRASH" not in _read(last), "last-signal에 CRASH 없음")
+        print()
+        for ok, name, detail in rows:
+            print(f"  {'✓' if ok else '✗'} {name} {detail}".rstrip())
+        if problems:
+            print(f"\n로그 ({home}/{LOG_SUB}/dadumi.log):\n{_read(os.path.join(home, LOG_SUB, 'dadumi.log'))}")
+    finally:
+        subprocess.run(["pkill", "-f", os.path.join(home, "")], capture_output=True)
+        if not problems:
+            shutil.rmtree(home, ignore_errors=True)
+    print(f"\n{'✓ 스모크 통과' if not problems else '✗ 스모크 실패'} ({sum(1 for r in rows if r[0])}/{len(rows)})")
+    return problems
+
+
 def main():
     ap = argparse.ArgumentParser(description="배포용 앱·dmg 만들기와 검사 (Developer ID면 공증까지)")
     ap.add_argument("--prebuilt", metavar="TAR_GZ", help=f"LGPL ffmpeg 압축 파일 (없으면 릴리스 {FFMPEG_TAG}에서 받음)")
@@ -331,7 +439,12 @@ def main():
     ap.add_argument("--updater-key", default=os.environ.get("DADUMI_UPDATER_KEY", DEFAULT_UPDATER_KEY),
                     help=f"자동 업데이트 서명 키 파일 (기본 {DEFAULT_UPDATER_KEY})")
     ap.add_argument("--no-updater", action="store_true", help="자동 업데이트 파일을 만들지 않음")
+    ap.add_argument("--no-smoke", action="store_true", help="끝에 앱을 띄워 보는 스모크를 건너뜀")
+    ap.add_argument("--smoke-only", nargs="?", const=os.path.join(BUNDLE, "macos", "Dadumi.app"), metavar="APP",
+                    help="빌드하지 않고 이미 만든 앱(기본: 마지막 릴리스 빌드)에 스모크만 실행")
     a = ap.parse_args()
+    if a.smoke_only:
+        sys.exit(1 if smoke(os.path.abspath(a.smoke_only)) else 0)
 
     identity = identity_line()
     devid = bool(identity and identity.startswith("Developer ID Application"))
@@ -403,6 +516,8 @@ def main():
         print("  자동 업데이트 파일은 공증한 빌드(Developer ID)에서만 만듭니다")
     else:
         print("  공증 전이므로 받은 사람은 처음 한 번 시스템 설정 > 개인정보 보호 및 보안 > '그래도 열기'가 필요합니다")
+    if not a.no_smoke and smoke(app):
+        sys.exit(1)
 
 
 if __name__ == "__main__":
